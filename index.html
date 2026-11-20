@@ -357,6 +357,13 @@
             <div class="text-[9px] text-emerald-400">THE SECOND COMING</div>
             <div class="text-[9px] text-orange-400/70">HP:250 GREEN EYE</div>
           </div>
+          <div id="charSirCosmic" class="char-card bg-slate-800 border border-violet-500/60 rounded-lg p-2 cursor-pointer hover:border-violet-300 transition-all text-center relative" onclick="buyChar('sir_cosmic')">
+            <div id="sirLock" class="absolute inset-0 bg-slate-900/85 rounded-lg flex flex-col items-center justify-center z-10 cursor-pointer"><span class="text-lg">🎡</span><span class="text-violet-300 text-[8px] font-bold text-center px-1 leading-tight">WHEEL<br>1%</span></div>
+            <div class="text-2xl">🌌</div>
+            <div class="font-bold text-violet-300 text-[11px]">SIR-COSMIC</div>
+            <div class="text-[9px] text-emerald-400">VOID SLASH 25</div>
+            <div class="text-[9px] text-violet-300/70">HP:320 GALAXY EYE</div>
+          </div>
         </div>
       </div>
 
@@ -366,12 +373,12 @@
           <h3 class="text-lg font-bold text-sky-300 mb-1">🎡 PRIZE WHEEL</h3>
           <p class="text-[10px] text-slate-400 mb-3">Free spin — every prize is rolled on the odds below.</p>
           <div class="relative mx-auto mb-3" style="width:200px;height:200px">
-            <div id="wheelDisc" style="width:200px;height:200px;border-radius:9999px;transition:transform 2.6s cubic-bezier(.17,.67,.16,1);background:conic-gradient(#f59e0b 0 31%,#a855f7 31% 56%,#0ea5e9 56% 76%,#38bdf8 76% 91%,#22d3ee 91% 100%);box-shadow:0 0 0 4px #1e293b,0 0 18px rgba(56,189,248,.5)"></div>
+            <div id="wheelDisc" style="width:200px;height:200px;border-radius:9999px;transition:transform 2.6s cubic-bezier(.17,.67,.16,1);background:conic-gradient(#f59e0b 0 30%,#a855f7 30% 55%,#0ea5e9 55% 75%,#38bdf8 75% 90%,#22d3ee 90% 99%,#7c3aed 99% 100%);box-shadow:0 0 0 4px #1e293b,0 0 18px rgba(56,189,248,.5)"></div>
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none"><div class="w-10 h-10 rounded-full bg-slate-900 border-2 border-sky-400 flex items-center justify-center text-lg">🎡</div></div>
             <div class="absolute left-1/2 -top-1 -translate-x-1/2 text-slate-100 text-xl pointer-events-none">▼</div>
           </div>
           <div id="wheelResult" class="text-sm font-bold text-emerald-300 h-5 mb-2"></div>
-          <div class="text-[9px] text-slate-400 leading-relaxed mb-3">31% 100 pts · 25% 2 boss pts · 20% 25 energy · 15% 2 ice cosmo · 9% ICE GOLEM skin</div>
+          <div class="text-[9px] text-slate-400 leading-relaxed mb-3">30% 🪙 POINT CACHE (+100 pts) · 25% 🏆 BOSS BANNER (+2 🏆)<br>20% ⚡ ENERGY CELL (+25 ⚡) · 15% ❄ ICE COSMO ×2<br>9% 🧊 ICE GOLEM skin · 1% 🌌 SIR-COSMIC character</div>
           <div class="flex gap-2 justify-center">
             <button id="wheelSpin" class="px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-sm active:scale-95">SPIN</button>
             <button id="wheelClose" class="px-5 py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-sm active:scale-95">CLOSE</button>
@@ -1135,6 +1142,8 @@
     let boughtSlayer = localStorage.getItem('sm_boughtSlayer') === 'true';
     let boughtTaoist = localStorage.getItem('sm_boughtTaoist') === 'true';
     let boughtAntidot = localStorage.getItem('sm_boughtAntidot') === 'true';
+    // Sir-Cosmic is never sold: the only way in is the 1% slice on the prize wheel.
+    let boughtSirCosmic = localStorage.getItem('sm_boughtSirCosmic') === 'true';
     function isCharBought(c) {
       if (c === 'fighter') return true;
       if (c === 'soldier') return boughtSoldier;
@@ -1150,6 +1159,7 @@
       if (c === 'slayer') return boughtSlayer;
       if (c === 'taoist') return boughtTaoist;
       if (c === 'antidot') return boughtAntidot;
+      if (c === 'sir_cosmic') return boughtSirCosmic;
       return false;
     }
     // Ultra is a one-off purchase: 5000 points and 10 boss points, kept for good.
@@ -1174,6 +1184,7 @@
       if (c === 'slayer') return; // permanent like ninja
       if (c === 'taoist') return; // permanent
       if (c === 'antidot') return; // permanent
+      if (c === 'sir_cosmic') return; // wheel-only, never burns out
       if (c === 'ultra') return; // bought outright, never burns out
       charUses[c] = (charUses[c] || 0) + 1;
       localStorage.setItem('sm_' + c + 'Uses', charUses[c]);
@@ -1205,6 +1216,19 @@
         boughtTaoist = true;
         try { localStorage.setItem('sm_boughtTaoist', 'true'); } catch (e) {}
         updateCharLockUI(); updateMenuPoints(); selectChar(c);
+        return;
+      }
+      // Sir-Cosmic cannot be bought at any price: the wheel is the only way in.
+      if (c === 'sir_cosmic') {
+        if (!boughtSirCosmic) {
+          var sirLockEl = document.getElementById('sirLock');
+          if (sirLockEl) {
+            sirLockEl.innerHTML = '<span class="text-lg">🎡</span><span class="text-violet-300 text-[8px] font-bold text-center px-1 leading-tight">WHEEL ONLY<br>1%</span>';
+            setTimeout(function () { updateCharLockUI(); }, 2500);
+          }
+          return;
+        }
+        selectChar(c);
         return;
       }
       if (c === 'soldier' && totalPoints >= 100) {
@@ -1322,6 +1346,8 @@
       if (taLock) taLock.classList.toggle('hidden', isCharBought('taoist'));
       var anLock = document.getElementById('antidotLock');
       if (anLock) anLock.classList.toggle('hidden', isCharBought('antidot'));
+      var scLock = document.getElementById('sirLock');
+      if (scLock) scLock.classList.toggle('hidden', isCharBought('sir_cosmic'));
       s.style.opacity = isCharBought('soldier') ? '1' : '1';
       sup.style.opacity = isCharBought('super') ? '1' : '1';
       mg.style.opacity = isCharBought('mage') ? '1' : '1';
@@ -1347,6 +1373,8 @@
       if (taEl) taEl.classList.toggle('selected', c === 'taoist');
       var anEl = document.getElementById('charAntidot');
       if (anEl) anEl.classList.toggle('selected', c === 'antidot');
+      var scEl = document.getElementById('charSirCosmic');
+      if (scEl) scEl.classList.toggle('selected', c === 'sir_cosmic');
     };
 
     // Soldier abilities
@@ -4160,6 +4188,7 @@
       else if (selectedChar === 'slayer') performSlayerSlash();
       else if (selectedChar === 'taoist') performTaoistSword();
       else if (selectedChar === 'antidot') performAntidotPunch();
+      else if (selectedChar === 'sir_cosmic') performSirVoidSlash();
       else performPunch();
     }
     function mobKick() {
@@ -4177,6 +4206,7 @@
       else if (selectedChar === 'slayer') performSlayerLunge();
       else if (selectedChar === 'taoist') performTaoistPulse();
       else if (selectedChar === 'antidot') performAntidotBlast();
+      else if (selectedChar === 'sir_cosmic') performSirWarp();
     }
     function mobAbility1() {
       if (selectedChar === 'soldier') performDash();
@@ -4191,6 +4221,7 @@
       else if (selectedChar === 'slayer') performSlayerBladeSlam();
       else if (selectedChar === 'taoist') performTaoistZombies();
       else if (selectedChar === 'antidot') performAntidotLaser();
+      else if (selectedChar === 'sir_cosmic') performSirConfuse();
     }
     function mobAbility2() {
       if (selectedChar === 'soldier') performGrenade();
@@ -4205,6 +4236,7 @@
       else if (selectedChar === 'slayer') performSlayerSuperSlash();
       else if (selectedChar === 'taoist') performTaoistSeal();
       else if (selectedChar === 'antidot') performAntidotGravity();
+      else if (selectedChar === 'sir_cosmic') performSirMeteor();
     }
     function mobAbility3() {
       if (selectedChar === 'soldier') performUltimate();
@@ -4219,6 +4251,7 @@
       else if (selectedChar === 'slayer') performSlayerUlt();
       else if (selectedChar === 'taoist') performTaoistUlt();
       else if (selectedChar === 'antidot') performAntidotUlt();
+      else if (selectedChar === 'sir_cosmic') performSirUlt();
     }
     function mobAbilityF() {
       if (selectedChar === 'soldier') spawnAllyGunner();
@@ -4233,6 +4266,7 @@
       else if (selectedChar === 'slayer') performSlayerMultiSlash();
       else if (selectedChar === 'taoist') performTaoistBigZombie();
       else if (selectedChar === 'antidot') performAntidotLunge();
+      else if (selectedChar === 'sir_cosmic') performSirDimension();
     }
     function mobAbilityE() {
       // Fighter's E slot is free, and on a phone it is the Hollow's sky-laser switch.
@@ -4246,6 +4280,7 @@
       else if (selectedChar === 'slayer') performSlayerTornado();
       else if (selectedChar === 'taoist') performTaoistAmulet();
       else if (selectedChar === 'antidot') performAntidotOrbRain();
+      else if (selectedChar === 'sir_cosmic') performSirSuperNova();
     }
     mobTap('mobBtn1', function() { if (gameState === 'playing') mobAbility1(); });
     mobTap('mobBtn2', function() { if (gameState === 'playing') mobAbility2(); });
@@ -6689,6 +6724,10 @@
         PLAYER_MAX_HP_CURRENT = ANTIDOT_HP;
         document.getElementById('charIcon').textContent = '🖋️';
         document.getElementById('charName').textContent = 'Antidot' + modeLabel;
+      } else if (selectedChar === 'sir_cosmic') {
+        PLAYER_MAX_HP_CURRENT = SIR_HP;
+        document.getElementById('charIcon').textContent = '🌌';
+        document.getElementById('charName').textContent = 'Sir-Cosmic' + modeLabel;
       } else {
         PLAYER_MAX_HP_CURRENT = MAGE_HP;
         document.getElementById('charIcon').textContent = '🧙';
@@ -7068,6 +7107,8 @@
       }
     }
     function spawnInitialDummies() {
+      // A fresh round also resets the void bestiary's clocks and its wave-60 boss.
+      voidSpawnTimer = 0; voidBossSpawned = false;
       if (gameMode === 'sandbox') { dummies = []; return; }
       dummies = gameMode === 'hard' || gameMode === 'insane' ? [createDummy(500), createDummy(650), createDummy(800)] : [createDummy(550), createDummy(700)];
     }
@@ -8877,6 +8918,33 @@
         ctx.beginPath(); ctx.moveTo(x, headY - 14); ctx.quadraticCurveTo(x + 7, headY - 20, x + 2, headY - 27); ctx.stroke();
         ctx.restore();
       }
+      // Sir-Cosmic's helmet is its own pass, after the skins, so it lands on any skin.
+      if (selectedChar === 'sir_cosmic') {
+        // ---- Sir-Cosmic: a void helmet over the head and one galaxy eye under it.
+        ctx.save();
+        ctx.fillStyle = SIR_ABYSS;
+        ctx.beginPath(); ctx.arc(x, headY, 14, Math.PI * 0.96, Math.PI * 2.04); ctx.fill();
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath(); ctx.arc(x, headY - 1, 14, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = SIR_VOID; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, headY - 1, 14, Math.PI, Math.PI * 2); ctx.stroke();
+        // Crest ridge
+        ctx.strokeStyle = SIR_STAR; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x - 12, headY - 6); ctx.lineTo(x, headY - 16); ctx.lineTo(x + 12, headY - 6); ctx.stroke();
+        // Galaxy eye: a star field wrapped in a violet gradient
+        var eyeX = x + 3 * (stick.facing || 1);
+        var gEye = ctx.createRadialGradient(eyeX, headY + 3, 1, eyeX, headY + 3, 8);
+        gEye.addColorStop(0, '#f5f3ff'); gEye.addColorStop(0.35, '#a5b4fc');
+        gEye.addColorStop(0.7, '#6366f1'); gEye.addColorStop(1, 'rgba(49,46,129,0)');
+        ctx.fillStyle = gEye;
+        ctx.beginPath(); ctx.arc(eyeX, headY + 3, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0b0416';
+        ctx.beginPath(); ctx.arc(x, headY + 4, 11, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(eyeX - 2, headY + 1, 1.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(eyeX + 3, headY + 5, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     }
 
     function drawDummy(d) {
@@ -9209,6 +9277,8 @@
       if (!mb.alive) return;
       const dx = mb.x + (mb.hitFlash > 0 ? Math.sin(time * 3.2) * 4 * Math.min(1, mb.hitFlash / 6) * (mb.x > stick.x ? 1 : -1) : 0);
       if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { drawChristmasBoss(mb, dx); return; }
+      // The void bestiary is one family with its own rig and HP plate.
+      if (mb.type && mb.type.indexOf('void_') === 0) { drawVoidEnemy(mb, dx); return; }
       if (mb.type === 'novarites') {
         // ----- star light: a warning column, then a four-point star drops through it -----
         novaStars.forEach(function(s) {
@@ -10107,6 +10177,8 @@
       // The tank and speed pair opt out — they stay the harmless fodder they are in normal
       // play instead of turning into late-wave executioners.
       if (deathDmgMult() > 1 && !noDeathScale) dmg = Math.max(1, Math.round(dmg * deathDmgMult()));
+      // Sir-Cosmic's black hole cripples whatever it swallowed: half the bite for 10s.
+      if (sirBlackHole > 0) dmg = Math.max(1, Math.round(dmg * SIR_ULT_WEAK));
       // The taoist's amulet can bless (-35% taken) or curse (+40% taken) him.
       if (selectedChar === 'taoist') dmg = Math.max(1, Math.floor(dmg * taoistTakenMult()));
       // Ultra's plating eats a fifth of every hit.
@@ -10768,6 +10840,8 @@
         if (mb.hitFlash > 0) mb.hitFlash--;
         // Santa, his helpers and his snowmen fight with their own moves.
         if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { updateChristmasEnemy(mb, dist); return; }
+        // The ten void enemies share one brain with four archetypes.
+        if (mb.type && mb.type.indexOf('void_') === 0) { updateVoidEnemy(mb, dist); return; }
         if (mb.type === 'necro') {
           // Necromancer: keep distance, summon zombies
           if (dist > 200) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
@@ -10999,6 +11073,9 @@
       updateNovaritesFx();
       // Christmas helpers, ice spikes, freeze timers and the helper skin's regen.
       updateWinterTick();
+      // Sir-Cosmic's void kit and the void bestiary keep their own clocks.
+      updateSirCosmic();
+      updateVoidBestiary();
       // His theme only lasts as long as he does — or until the round ends.
       if (tcMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'time_chainer'; }) || gameState !== 'playing')) stopTimeChainerMusic();
       // Novarites' last dance ends the moment he does — and putting him down pays one
@@ -12386,6 +12463,7 @@
         case 'slayer': return SLAYER_HP;
         case 'taoist': return taoistMaxHp();
         case 'antidot': return ANTIDOT_HP;
+        case 'sir_cosmic': return SIR_HP;
         default: return MAGE_HP;
       }
     }
@@ -14334,6 +14412,7 @@
       drawSpikes();
       dummies.forEach(d => drawDummy(d));
       miniBosses.forEach(mb => drawMiniBoss(mb));
+      drawSirFx();
       drawNovaritesOverlay();
       drawAllyGunners(); drawAllies(); drawBotStriders();
       // Cheeser cheese bullets
@@ -17567,6 +17646,12 @@
         if (e.key === '3') performAntidotUlt();
         if (e.key.toLowerCase() === 'f') performAntidotLunge();
         if (e.key.toLowerCase() === 'e') performAntidotOrbRain();
+      } else if (selectedChar === 'sir_cosmic') {
+        if (e.key === '1') performSirConfuse();
+        if (e.key === '2') performSirMeteor();
+        if (e.key === '3') performSirUlt();
+        if (e.key.toLowerCase() === 'e') performSirSuperNova();
+        if (e.key.toLowerCase() === 'f') performSirDimension();
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -17608,6 +17693,8 @@
         if (e.button === 2) performTaoistPulse(); else performTaoistSword();
       } else if (selectedChar === 'antidot') {
         if (e.button === 2) performAntidotBlast(); else performAntidotPunch();
+      } else if (selectedChar === 'sir_cosmic') {
+        if (e.button === 2) performSirWarp(); else performSirVoidSlash();
       }
     });
     canvas.addEventListener('mousemove', (e) => {
@@ -17684,6 +17771,10 @@
       ultraUltCasts = 0; ultraTimeStop = 0;
       ultraDashActive = false; ultraDashDist = 0; ultraDashDir = 1;
       cheeserThrowCD = 0; cheeserHealCD = 0; cheeserCheeseBullets = []; // cheeserMultishot persists across levels!
+      // Sir-Cosmic's kit is per-round: cooldowns, effects, meteors, orbs, the black hole.
+      sirSlashCD = 0; sirWarpCD = 0; sirConfuseCD = 0; sirMeteorCD = 0; sirNovaCD = 0; sirDimCD = 0;
+      sirSlashFx = 0; sirEffects = []; sirMeteors = []; sirNovas = [];
+      sirBlackHole = 0; sirBlackHoleTargets = [];
       phantomPunchCD = 0; phantomTeleportCD = 0; phantomTeleportWinding = false; phantomTeleportTimer = 0;
       phantomPossessCD = 0; phantomPossessProjectiles = []; phantomExplodeCD = 0;
       phantomDashCD = 0; phantomDashing = false; phantomDashDist = 0; phantomDashDir = 1;
@@ -17892,6 +17983,16 @@
         rows.push(['3', 'ORB BLAZE 2/0.15s · 10s · 5× BEAM', 'text-green-200']);
         rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
         rows.push(['PASSIVE', '250 HP · FAST · ORB/6s', 'text-green-600']);
+      } else if (selectedChar === 'sir_cosmic') {
+        rows.push(['L-CLICK', 'VOID SLASH 25', 'text-violet-300']);
+        rows.push(['R-CLICK', 'WARP (POISON+BURN)', 'text-violet-400']);
+        rows.push(['1', 'CONFUSE — THEY FIGHT EACH OTHER', 'text-fuchsia-300']);
+        rows.push(['2', 'METEOR 30×3', 'text-indigo-300']);
+        rows.push(['E', 'SUPERNOVA 20% + 1%/s', 'text-purple-300']);
+        rows.push(['F', 'DIMENSION REALITY 6s', 'text-indigo-200']);
+        rows.push(['3', 'BLACK HOLE 50% · -50% SPD/DMG · 10s', 'text-violet-200']);
+        rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
+        rows.push(['PASSIVE', '320 HP · VOID HELMET · GALAXY EYE', 'text-violet-400']);
       }
       rows.push(['ESC', 'PAUSE', 'text-slate-500']);
       rows.push(['TAB', 'SHOP', 'text-amber-400']);
@@ -17904,17 +18005,30 @@
     // Ice cosmo is the Christmas currency: Novarites pays one when he falls, the wheel and
     // Santa's gauntlet pay more. Super ice cosmo is the rare top-tier coin, and finishing
     // the gauntlet doubles its prize because of it.
+    // Every slice carries a NAME so the result line reads like an item you won, not a
+    // number you have to interpret: "🪙 POINT CACHE — +100 points".
     var WHEEL_SLICES = [
-      { label: '🪙 +100 points', share: 31, apply: function () { grantPoints(100); return '+100 pts'; } },
-      { label: '🏆 +2 boss points', share: 25, apply: function () { bossPoints += 2; savePoints(); return '+2 🏆'; } },
-      { label: '⚡ +25 energy', share: 20, apply: function () { addCandy(25); return '+25 ⚡'; } },
-      { label: '❄ +2 ice cosmo', share: 15, apply: function () { iceCosmo += 2; saveIceCosmo(); return '+2 ❄'; } },
-      { label: '🧊 ICE GOLEM skin!', share: 9, apply: function () { return grantSkin('ice_golem'); } }
+      { label: '🪙 POINT CACHE', share: 30, apply: function () { grantPoints(100); return '+100 points'; } },
+      { label: '🏆 BOSS BANNER', share: 25, apply: function () { bossPoints += 2; savePoints(); return '+2 boss points'; } },
+      { label: '⚡ ENERGY CELL', share: 20, apply: function () { addCandy(25); return '+25 energy'; } },
+      { label: '❄ ICE COSMO ×2', share: 15, apply: function () { iceCosmo += 2; saveIceCosmo(); return '+2 ice cosmo'; } },
+      { label: '🧊 ICE GOLEM SKIN', share: 9, apply: function () { return grantSkin('ice_golem'); } },
+      { label: '🌌 SIR-COSMIC', share: 1, apply: function () { return grantSirCosmic(); } }
     ];
     function grantSkin(id) {
-      if (ownedSkins[id]) { grantPoints(100); return 'already owned → +100 pts'; }
+      if (ownedSkins[id]) { grantPoints(100); return 'already owned → +100 points'; }
       ownedSkins[id] = true; saveSkins(); renderSkins();
       return 'SKIN UNLOCKED';
+    }
+    // The character slice. It is not a skin and cannot be bought, so the wheel is the only
+    // door: rolled at 1%, and a second roll pays 500 points instead.
+    function grantSirCosmic() {
+      if (boughtSirCosmic) { grantPoints(500); return 'already owned → +500 points'; }
+      boughtSirCosmic = true;
+      try { localStorage.setItem('sm_boughtSirCosmic', 'true'); } catch (e) {}
+      updateCharLockUI(); updateMenuPoints();
+      createTextParticle(CW / 2, 120, '🌌 SIR-COSMIC JOINS THE ROSTER', '#c4b5fd', 20);
+      return 'CHARACTER OWNED — pick him under CHARACTERS';
     }
     var wheelSpinning = false, wheelTurns = 0;
     function spinWheel() {
@@ -17934,9 +18048,493 @@
       setTimeout(function () {
         var extra = WHEEL_SLICES[idx].apply();
         wheelSpinning = false;
-        if (res) res.textContent = WHEEL_SLICES[idx].label + (extra ? ' · ' + extra : '');
+        if (res) res.textContent = WHEEL_SLICES[idx].label + (extra ? ' — ' + extra : '');
         updateMenuPoints(); updateCandyUI();
       }, 2700);
+    }
+
+    // ==================== SIR-COSMIC — THE VOID KNIGHT ====================
+    // A wheel-only character (1% slice). Under the void helmet sits one galaxy eye, and the
+    // whole kit is space: a slash of nothing, warp poison, confusion, meteors, a supernova,
+    // a dimension tear and a black hole for the ultimate. He is slower to kill than the
+    // Slayer and far more disruptive than the Ultra.
+    const SIR_HP = 320, SIR_SPEED_MULT = 1.1;
+    const SIR_SLASH_DMG = 25, SIR_SLASH_CD = 14, SIR_SLASH_RANGE = 92;
+    const SIR_WARP_CD = 330, SIR_WARP_RADIUS = 250;
+    const SIR_POISON_DMG = 2, SIR_POISON_TICK = 30, SIR_POISON_DUR = 360;   // 2 dmg / 0.5s, 6s
+    const SIR_BURN_DMG = 3, SIR_BURN_TICK = 20, SIR_BURN_DUR = 240;         // 3 dmg / 0.33s, 4s
+    const SIR_CONFUSE_CD = 480, SIR_CONFUSE_RADIUS = 360, SIR_CONFUSE_DUR = 300;
+    const SIR_CONFUSE_TICK = 60, SIR_CONFUSE_PCT = 0.06;
+    const SIR_METEOR_CD = 300, SIR_METEOR_COUNT = 3, SIR_METEOR_DMG = 30, SIR_METEOR_RADIUS = 74;
+    const SIR_NOVA_CD = 540, SIR_NOVA_PCT = 0.20, SIR_NOVA_DOT = 0.01, SIR_NOVA_FLOOR = 0.20;
+    const SIR_NOVA_RADIUS = 260, SIR_NOVA_DUR = 1200, SIR_NOVA_FALL = 26;
+    const SIR_DIM_CD = 600, SIR_DIM_DUR = 360, SIR_DIM_PCT = 0.10;
+    const SIR_ULT_PCT = 0.50, SIR_ULT_SLOW = 0.5, SIR_ULT_WEAK = 0.5, SIR_ULT_DUR = 600, SIR_ULT_RADIUS = 360;
+    const SIR_VOID = '#7c3aed', SIR_STAR = '#c4b5fd', SIR_ABYSS = '#0b0416';
+    var sirSlashCD = 0, sirWarpCD = 0, sirConfuseCD = 0, sirMeteorCD = 0, sirNovaCD = 0, sirDimCD = 0;
+    var sirSlashFx = 0, sirEffects = [], sirMeteors = [], sirNovas = [];
+    var sirBlackHole = 0, sirBlackHoleX = CW / 2, sirBlackHoleTargets = [];
+
+    // Every live thing the kit can touch, dummies and bosses alike.
+    function sirTargets() {
+      var out = [];
+      dummies.forEach(function (d) { if (d.alive) out.push(d); });
+      miniBosses.forEach(function (m) { if (m.alive) out.push(m); });
+      return out;
+    }
+    // Percentage damage routes through the normal damage helpers so kills, points and drops
+    // all still fire. Flat damage does too, so upgrades keep mattering.
+    function sirPctHit(t, pct, color) {
+      if (!t || !t.alive) return;
+      var amount = Math.max(1, Math.round((t.maxHp || t.hp || 1) * pct));
+      if (t.type) dealDamageToMiniBoss(t, amount, 'nova'); else dealDamageToDummy(t, amount, 'nova');
+      createTextParticle(t.x, GROUND_Y - 66, '-' + amount, color || SIR_STAR, 11);
+    }
+    function sirFlatHit(t, dmg, color) {
+      if (!t || !t.alive) return;
+      if (t.type) dealDamageToMiniBoss(t, dmg, 'void'); else dealDamageToDummy(t, dmg, 'void');
+      createTextParticle(t.x, GROUND_Y - 66, '-' + dmg, color || SIR_STAR, 10);
+    }
+    // Enemies act through their own AI, which both the dummy and mini-boss tickers respect:
+    // a stunned dummy and a sealed mini-boss do nothing. "No acting" is therefore one field.
+    function sirHold(t, frames) {
+      if (!t) return;
+      if (t.type) t.sealTimer = Math.max(t.sealTimer || 0, frames);
+      else t.stunTimer = Math.max(t.stunTimer || 0, frames);
+    }
+    function sirAddEffect(t, kind, dur) {
+      if (!t || !t.alive) return;
+      for (var i = 0; i < sirEffects.length; i++) {
+        if (sirEffects[i].t === t && sirEffects[i].kind === kind) { sirEffects[i].timer = dur; return; }
+      }
+      sirEffects.push({ t: t, kind: kind, timer: dur, tick: 0 });
+    }
+
+    // ---- M1: VOID SLASH — 25 damage in front of him, on the fighter's punch rhythm ----
+    function performSirVoidSlash() {
+      if (sirSlashCD > 0) return;
+      sirSlashCD = SIR_SLASH_CD; attackCooldown = 10;
+      stick.state = 'punch'; stick.animTime = 0;
+      var dir = stick.facing || 1;
+      var cx = stick.x + dir * SIR_SLASH_RANGE * 0.5;
+      hitBandScaled(cx, SIR_SLASH_RANGE * 0.75, SIR_SLASH_DMG, 'void');
+      sirSlashFx = 10;
+      ultraRing(cx, GROUND_Y - 44, 12, SIR_SLASH_RANGE, SIR_VOID, 'wave', 12);
+      ultraRing(cx, GROUND_Y - 44, 6, SIR_SLASH_RANGE * 0.6, SIR_STAR, 'ring', 10);
+      createTextParticle(stick.x, stick.y - 98, '⚔ VOID SLASH ' + SIR_SLASH_DMG, SIR_STAR, 14);
+    }
+    // ---- M2: WARP — poison and burning on everything in the ring ----
+    function performSirWarp() {
+      if (sirWarpCD > 0) return;
+      sirWarpCD = SIR_WARP_CD; attackCooldown = 16;
+      stick.state = 'grenade'; stick.animTime = 0;
+      ultCharge = Math.min(100, ultCharge + 4);
+      var hit = 0;
+      sirTargets().forEach(function (t) {
+        if (Math.abs(t.x - stick.x) > SIR_WARP_RADIUS) return;
+        sirAddEffect(t, 'poison', SIR_POISON_DUR);
+        sirAddEffect(t, 'burn', SIR_BURN_DUR);
+        hit++;
+        ultraRing(t.x, GROUND_Y - 42, 8, 38, '#4ade80', 'ring', 10);
+        createParticles(t.x, GROUND_Y - 34, 4, '#f97316');
+      });
+      ultraRing(stick.x, GROUND_Y - 20, 16, SIR_WARP_RADIUS, SIR_VOID, 'wave', 22);
+      ultraRing(stick.x, GROUND_Y - 20, 10, SIR_WARP_RADIUS * 0.6, '#4ade80', 'ring', 16);
+      createTextParticle(stick.x, stick.y - 100, '🌌 WARP — POISON + BURN ×' + hit, SIR_STAR, 16);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 220);
+    }
+    // ---- 1: CONFUSE — enemies stop fighting him and hit each other ----
+    function performSirConfuse() {
+      if (sirConfuseCD > 0) return;
+      sirConfuseCD = SIR_CONFUSE_CD; attackCooldown = 18;
+      stick.state = 'grenade'; stick.animTime = 0;
+      var hit = 0;
+      sirTargets().forEach(function (t) {
+        if (Math.abs(t.x - stick.x) > SIR_CONFUSE_RADIUS) return;
+        sirAddEffect(t, 'confuse', SIR_CONFUSE_DUR);
+        sirHold(t, 6);
+        hit++;
+        createTextParticle(t.x, GROUND_Y - 84, '😵', '#f472b6', 16);
+      });
+      ultraRing(stick.x, GROUND_Y - 30, 18, SIR_CONFUSE_RADIUS, '#f472b6', 'wave', 24);
+      createTextParticle(stick.x, stick.y - 100, '😵 CONFUSE ×' + hit + ' — THEY TURN ON EACH OTHER', '#f472b6', 16);
+    }
+    // ---- 2: METEOR — three rocks, 30 each where they land ----
+    function performSirMeteor() {
+      if (sirMeteorCD > 0) return;
+      sirMeteorCD = SIR_METEOR_CD; attackCooldown = 18;
+      stick.state = 'grenade'; stick.animTime = 0;
+      var pool = sirTargets().filter(function (t) { return Math.abs(t.x - stick.x) < 620; });
+      for (var i = 0; i < SIR_METEOR_COUNT; i++) {
+        var tx = pool[i] ? pool[i].x : Math.max(70, Math.min(CW - 70, stick.x + (stick.facing || 1) * (120 + i * 90)));
+        sirMeteors.push({ x: Math.max(50, Math.min(CW - 50, tx + (Math.random() - 0.5) * 46)), y: -60 - i * 70, vy: 3.4, timer: 150 });
+      }
+      createTextParticle(stick.x, stick.y - 100, '☄ METEOR ×' + SIR_METEOR_COUNT + ' — ' + SIR_METEOR_DMG + ' EACH', SIR_STAR, 16);
+      createParticles(stick.x, stick.y - 60, 10, SIR_VOID);
+    }
+    // ---- E: SUPERNOVA — 20% of max HP, then 1% a second down to a 20% floor ----
+    function performSirSuperNova() {
+      if (sirNovaCD > 0) return;
+      sirNovaCD = SIR_NOVA_CD; attackCooldown = 20;
+      stick.state = 'shoot'; stick.animTime = 0;
+      var nearX = ultraNearestEnemyX(stick.x);
+      var tx = nearX !== null ? nearX : Math.max(80, Math.min(CW - 80, stick.x + (stick.facing || 1) * 170));
+      sirNovas.push({ x: tx, y: -70, vy: 9, timer: 120 });
+      createTextParticle(stick.x, stick.y - 100, '✴ SUPERNOVA — 20% + 1% / s', '#c4b5fd', 16);
+    }
+    // ---- F: DIMENSION REALITY — every enemy is thrown in and out of portals for 6s ----
+    function performSirDimension() {
+      if (sirDimCD > 0) return;
+      sirDimCD = SIR_DIM_CD; attackCooldown = 22;
+      stick.state = 'grenade'; stick.animTime = 0;
+      var hit = 0;
+      sirTargets().forEach(function (t) {
+        sirAddEffect(t, 'banish', SIR_DIM_DUR);
+        sirHold(t, 6);
+        sirPctHit(t, SIR_DIM_PCT * 0.5, '#818cf8');
+        hit++;
+        ultraRing(t.x, GROUND_Y - 36, 10, 46, '#818cf8', 'ring', 14);
+      });
+      ultraRing(stick.x, GROUND_Y - 30, 20, CW, '#818cf8', 'wave', 26);
+      createTextParticle(stick.x, stick.y - 100, '🌀 DIMENSION REALITY ×' + hit + ' — 6s', '#818cf8', 16);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 260);
+    }
+    // ---- 3: BLACK HOLE (ult) — 50% of max HP, then -50% speed and -50% bite for 10s ----
+    function performSirUlt() {
+      if (!ultReady || sirBlackHole > 0) return;
+      ultReady = false; ultCharge = 0;
+      ultBar.style.width = '0%'; ultBarText.textContent = '0%';
+      sirBlackHole = SIR_ULT_DUR; sirBlackHoleX = stick.x; sirBlackHoleTargets = [];
+      sirTargets().forEach(function (t) {
+        if (Math.abs(t.x - sirBlackHoleX) > SIR_ULT_RADIUS) return;
+        sirPctHit(t, SIR_ULT_PCT, '#a78bfa');
+        if (typeof t.__sirSlow === 'undefined') t.__sirSlow = t.speed;
+        t.speed = t.__sirSlow * SIR_ULT_SLOW;
+        sirHold(t, 20);
+        sirBlackHoleTargets.push(t);
+      });
+      createTextParticle(CW / 2, 60, '🕳 BLACK HOLE', '#c4b5fd', 30);
+      createTextParticle(CW / 2, 90, '50% HP · -50% SPEED · -50% THEIR DAMAGE · 10s', '#a78bfa', 13);
+      ultraRing(sirBlackHoleX, GROUND_Y - 46, 24, SIR_ULT_RADIUS, '#4c1d95', 'wave', 30);
+      ultraRing(sirBlackHoleX, GROUND_Y - 46, 12, SIR_ULT_RADIUS * 0.5, '#c4b5fd', 'ring', 22);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 420);
+    }
+
+    function updateSirCosmic() {
+      if (sirSlashCD > 0) sirSlashCD--;
+      if (sirWarpCD > 0) sirWarpCD--;
+      if (sirConfuseCD > 0) sirConfuseCD--;
+      if (sirMeteorCD > 0) sirMeteorCD--;
+      if (sirNovaCD > 0) sirNovaCD--;
+      if (sirDimCD > 0) sirDimCD--;
+      if (sirSlashFx > 0) sirSlashFx--;
+      var i;
+      // ---- black hole: hold them, drag them in, then hand their speed back ----
+      if (sirBlackHole > 0) {
+        sirBlackHole--;
+        for (i = 0; i < sirBlackHoleTargets.length; i++) {
+          var bt = sirBlackHoleTargets[i];
+          if (!bt || !bt.alive) continue;
+          var pull = Math.sign(sirBlackHoleX - bt.x);
+          if (Math.abs(bt.x - sirBlackHoleX) > 24) bt.x += pull * 1.4;
+          sirHold(bt, 3);
+        }
+        if (sirBlackHole === 0) {
+          for (i = 0; i < sirBlackHoleTargets.length; i++) {
+            var rt = sirBlackHoleTargets[i];
+            if (rt && typeof rt.__sirSlow !== 'undefined') { rt.speed = rt.__sirSlow; rt.__sirSlow = undefined; }
+          }
+          sirBlackHoleTargets = [];
+          createTextParticle(stick.x, stick.y - 96, '🕳 BLACK HOLE CLOSED', '#a78bfa', 14);
+        }
+      }
+      // ---- timed effects ----
+      for (i = sirEffects.length - 1; i >= 0; i--) {
+        var e = sirEffects[i];
+        if (!e.t || !e.t.alive) { sirEffects.splice(i, 1); continue; }
+        e.timer--; e.tick++;
+        if (e.kind === 'poison' && e.tick % SIR_POISON_TICK === 0) sirFlatHit(e.t, SIR_POISON_DMG, '#4ade80');
+        else if (e.kind === 'burn' && e.tick % SIR_BURN_TICK === 0) sirFlatHit(e.t, SIR_BURN_DMG, '#f97316');
+        else if (e.kind === 'nova') {
+          var floorHp = (e.t.maxHp || 1) * SIR_NOVA_FLOOR;
+          if (e.tick % 60 === 0 && e.t.hp > floorHp) sirPctHit(e.t, SIR_NOVA_DOT, '#a78bfa');
+          if (e.t.hp <= floorHp) e.timer = 0;
+        } else if (e.kind === 'confuse') {
+          sirHold(e.t, 4);
+          if (e.tick % SIR_CONFUSE_TICK === 0) {
+            var other = null;
+            for (var k = 0; k < dummies.length; k++) {
+              var dk = dummies[k];
+              if (dk !== e.t && dk.alive && Math.abs(dk.x - e.t.x) < 170) { other = dk; break; }
+            }
+            if (!other) for (var k2 = 0; k2 < miniBosses.length; k2++) {
+              var mk = miniBosses[k2];
+              if (mk !== e.t && mk.alive && Math.abs(mk.x - e.t.x) < 170) { other = mk; break; }
+            }
+            if (other) {
+              sirPctHit(other, SIR_CONFUSE_PCT, '#f472b6');
+              sirPctHit(e.t, SIR_CONFUSE_PCT * 0.5, '#f472b6');
+              createTextParticle(e.t.x, GROUND_Y - 78, '😵🤜', '#f472b6', 13);
+            }
+          }
+        } else if (e.kind === 'banish') {
+          sirHold(e.t, 4);
+          if (e.tick % 90 === 0) {
+            ultraRing(e.t.x, GROUND_Y - 34, 8, 40, '#818cf8', 'ring', 12);
+            createParticles(e.t.x, GROUND_Y - 30, 4, '#818cf8');
+          }
+        }
+        if (e.timer <= 0) {
+          if (e.kind === 'banish') sirPctHit(e.t, SIR_DIM_PCT, '#818cf8');
+          if (e.kind === 'nova') createParticles(e.t.x, GROUND_Y - 40, 6, '#a78bfa');
+          sirEffects.splice(i, 1);
+        }
+      }
+      // ---- meteors ----
+      for (i = sirMeteors.length - 1; i >= 0; i--) {
+        var m = sirMeteors[i];
+        m.timer--; m.vy += 0.7; m.y += m.vy;
+        if (m.y >= GROUND_Y - 12 || m.timer <= 0) {
+          hitBandScaled(m.x, SIR_METEOR_RADIUS, SIR_METEOR_DMG, 'meteor');
+          createExplosion(m.x, GROUND_Y - 14, SIR_METEOR_RADIUS * 0.85, '#8b5cf6');
+          ultraRing(m.x, GROUND_Y - 14, 10, SIR_METEOR_RADIUS, '#c4b5fd', 'ring', 14);
+          canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 160);
+          sirMeteors.splice(i, 1);
+        }
+      }
+      // ---- supernova orbs ----
+      for (i = sirNovas.length - 1; i >= 0; i--) {
+        var n = sirNovas[i];
+        n.timer--; n.y += n.vy;
+        if (n.y >= GROUND_Y - 16 || n.timer <= 0) {
+          createExplosion(n.x, GROUND_Y - 16, SIR_NOVA_RADIUS * 0.5, '#a78bfa');
+          ultraRing(n.x, GROUND_Y - 16, 14, SIR_NOVA_RADIUS, '#c4b5fd', 'wave', 20);
+          sirTargets().forEach(function (t) {
+            if (Math.abs(t.x - n.x) > SIR_NOVA_RADIUS) return;
+            sirPctHit(t, SIR_NOVA_PCT, '#c4b5fd');
+            sirAddEffect(t, 'nova', SIR_NOVA_DUR);
+          });
+          createTextParticle(n.x, GROUND_Y - 120, '✴ SUPERNOVA — 20% · THEN 1% / s', '#c4b5fd', 15);
+          canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 260);
+          sirNovas.splice(i, 1);
+        }
+      }
+    }
+
+    // World-space FX for the kit: meteors, orbs, the black hole and the slash crescent.
+    function drawSirFx() {
+      var i;
+      for (i = 0; i < sirMeteors.length; i++) {
+        var m = sirMeteors[i];
+        ctx.save();
+        ctx.fillStyle = 'rgba(168,85,247,0.25)';
+        ctx.beginPath(); ctx.moveTo(m.x - 8, m.y - 30); ctx.lineTo(m.x + 8, m.y - 30); ctx.lineTo(m.x, m.y + 6); ctx.closePath(); ctx.fill();
+        var mg = ctx.createRadialGradient(m.x, m.y, 2, m.x, m.y, 20);
+        mg.addColorStop(0, '#f5f3ff'); mg.addColorStop(0.5, '#a78bfa'); mg.addColorStop(1, 'rgba(76,29,149,0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath(); ctx.arc(m.x, m.y, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4c1d95';
+        ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      for (i = 0; i < sirNovas.length; i++) {
+        var n = sirNovas[i];
+        ctx.save();
+        var ng = ctx.createRadialGradient(n.x, n.y, 2, n.x, n.y, 26);
+        ng.addColorStop(0, '#ffffff'); ng.addColorStop(0.4, '#c4b5fd'); ng.addColorStop(1, 'rgba(99,102,241,0)');
+        ctx.fillStyle = ng;
+        ctx.beginPath(); ctx.arc(n.x, n.y, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      if (sirBlackHole > 0) {
+        var cx = sirBlackHoleX, cy = GROUND_Y - 60;
+        var pulse = 0.82 + 0.18 * Math.sin(time * 0.18);
+        ctx.save();
+        ctx.globalAlpha = 0.35 * pulse; ctx.fillStyle = '#7c3aed';
+        ctx.beginPath(); ctx.ellipse(cx, cy, 70 * pulse, 46 * pulse, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        var bh = ctx.createRadialGradient(cx, cy, 2, cx, cy, 40);
+        bh.addColorStop(0, '#000000'); bh.addColorStop(0.55, '#1e1b4b'); bh.addColorStop(1, 'rgba(124,58,237,0)');
+        ctx.fillStyle = bh;
+        ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(196,181,253,0.8)'; ctx.lineWidth = 2;
+        for (var s = 0; s < 3; s++) {
+          ctx.globalAlpha = 0.5 - s * 0.12;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 26 + s * 12 + Math.sin(time * 0.1 + s) * 4, 14 + s * 9, time * 0.02 + s, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+      if (sirSlashFx > 0) {
+        var a = sirSlashFx / 10;
+        var dir = stick.facing || 1;
+        ctx.save();
+        ctx.globalAlpha = a * 0.8; ctx.strokeStyle = SIR_STAR; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(stick.x + dir * 26, GROUND_Y - 52, 40 + (1 - a) * 26, -0.9 + (dir > 0 ? 0 : Math.PI), 0.9 + (dir > 0 ? 0 : Math.PI));
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // ==================== THE VOID BESTIARY ====================
+    // Ten enemies, weakest to strongest, from every mode. They are mini-bosses so they get
+    // the shared update loop, seal/stun support, hit flashes and death rewards for free.
+    var VOID_BESTIARY = [
+      { id: 'drift',    name: 'VOID DRIFT',    hp: 60,   spd: 1.7, dmg: 5,  style: 'melee',  r: 12, color: '#a78bfa' },
+      { id: 'crawler',  name: 'VOID CRAWLER',  hp: 100,  spd: 2.0, dmg: 7,  style: 'melee',  r: 13, color: '#8b5cf6' },
+      { id: 'spitter',  name: 'VOID SPITTER',  hp: 150,  spd: 1.0, dmg: 9,  style: 'shoot',  r: 14, color: '#6366f1' },
+      { id: 'lurker',   name: 'VOID LURKER',   hp: 210,  spd: 1.4, dmg: 12, style: 'melee',  r: 16, color: '#7c3aed' },
+      { id: 'sentinel', name: 'VOID SENTINEL', hp: 290,  spd: 0.9, dmg: 14, style: 'shoot',  r: 18, color: '#4f46e5' },
+      { id: 'brute',    name: 'VOID BRUTE',    hp: 390,  spd: 0.8, dmg: 18, style: 'slam',   r: 22, color: '#6d28d9' },
+      { id: 'weaver',   name: 'VOID WEAVER',   hp: 520,  spd: 1.1, dmg: 16, style: 'shoot3', r: 20, color: '#9333ea' },
+      { id: 'reaver',   name: 'VOID REAVER',   hp: 700,  spd: 1.5, dmg: 22, style: 'dash',   r: 24, color: '#5b21b6' },
+      { id: 'colossus', name: 'VOID COLOSSUS', hp: 950,  spd: 0.6, dmg: 26, style: 'slam',   r: 30, color: '#4c1d95' },
+      { id: 'monarch',  name: 'VOID MONARCH',  hp: 1200, spd: 0.9, dmg: 30, style: 'shoot3', r: 34, color: '#312e81' }
+    ];
+    const VOID_BOSS = { id: 'sovereign', name: 'VOID SOVEREIGN', hp: 9000, spd: 0.7, dmg: 34, style: 'slam', r: 44, color: '#2e1065', boss: true };
+    var voidSpawnTimer = 0, voidBossSpawned = false;
+
+    function voidTier() {
+      var cap = deathOn() ? 1 + Math.floor(wave / 5) : 1 + Math.floor(wave / 7);
+      cap = Math.max(1, Math.min(VOID_BESTIARY.length, cap));
+      var pick = cap - 1 - Math.floor(Math.random() * 2);
+      return Math.max(0, Math.min(VOID_BESTIARY.length - 1, pick));
+    }
+    function spawnVoidEnemy(forceIdx) {
+      var idx = (typeof forceIdx === 'number') ? forceIdx : voidTier();
+      var spec = VOID_BESTIARY[idx];
+      var fromLeft = Math.random() > 0.5;
+      var x = fromLeft ? 40 : CW - 40;
+      var hp = spec.hp;
+      if (insaneOn()) hp = insaneHp(hp);
+      if (deathOn()) hp = deathHeavyHp(hp);
+      miniBosses.push({
+        x: x, y: GROUND_Y, hp: hp, maxHp: hp, speed: spec.spd * skinEnemySpd(),
+        attackCD: 70, hitFlash: 0, alive: true, facing: fromLeft ? 1 : -1,
+        type: 'void_' + spec.id, animTime: 0, vy: 0, spec: spec, state: 'chase'
+      });
+      createTextParticle(CW / 2, 52, '🌌 ' + spec.name + ' — ' + hp + ' HP', spec.color, 15);
+      createParticles(x, GROUND_Y, 12, spec.color);
+    }
+    function spawnVoidBoss() {
+      var hp = deathOn() ? Math.round(VOID_BOSS.hp * deathBossHpMult()) : VOID_BOSS.hp;
+      miniBosses.push({
+        x: CW / 2, y: GROUND_Y, hp: hp, maxHp: hp, speed: VOID_BOSS.spd,
+        attackCD: 90, hitFlash: 0, alive: true, facing: -1,
+        type: 'void_sovereign', animTime: 0, vy: 0, spec: VOID_BOSS, state: 'chase', volleyCD: 120
+      });
+      createTextParticle(CW / 2, 56, '👑 VOID SOVEREIGN — WAVE ' + wave, '#c4b5fd', 28);
+      createTextParticle(CW / 2, 88, hp + ' HP · SLAM · VOID VOLLEY', '#a78bfa', 14);
+      createParticles(CW / 2, GROUND_Y, 40, '#7c3aed');
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 700);
+    }
+    function updateVoidBestiary() {
+      if (gameMode === 'sandbox' || campaignMode || phantomMissionActive) return;
+      if (deathOn() && wave >= 60 && !voidBossSpawned) { voidBossSpawned = true; spawnVoidBoss(); }
+      voidSpawnTimer++;
+      var cap = Math.min(5, 2 + Math.floor(wave / 8));
+      var alive = 0;
+      miniBosses.forEach(function (m) { if (m.alive && m.type && m.type.indexOf('void_') === 0) alive++; });
+      if (voidSpawnTimer >= (deathOn() ? 660 : 900)) {
+        voidSpawnTimer = 0;
+        if (alive < cap) spawnVoidEnemy();
+      }
+    }
+    // One brain, four archetypes: melee, shooter, slammer and dasher.
+    function updateVoidEnemy(mb, dist) {
+      var spec = mb.spec || VOID_BESTIARY[0];
+      mb.animTime = (mb.animTime || 0) + 1;
+      mb.attackCD--;
+      var facing = Math.sign(stick.x - mb.x);
+      if (spec.style === 'melee' || spec.style === 'slam' || spec.style === 'dash') {
+        if (dist > (spec.style === 'slam' ? 82 : 56)) mb.x += facing * mb.speed;
+        if (mb.attackCD <= 0 && dist < (spec.style === 'slam' ? 120 : 74)) {
+          if (spec.style === 'slam') {
+            damagePlayer(spec.dmg, spec.color);
+            createExplosion(mb.x, GROUND_Y - 18, 96, spec.color);
+            createTextParticle(mb.x, GROUND_Y - 96, '🌌 SLAM', spec.color, 16);
+            mb.attackCD = 120;
+          } else {
+            damagePlayer(spec.dmg, spec.color);
+            mb.attackCD = 80;
+          }
+        }
+        if (spec.style === 'dash' && mb.attackCD === 45 && dist > 130 && dist < 340) {
+          mb.x += facing * 70;
+          createParticles(mb.x, GROUND_Y - 34, 8, spec.color);
+          ultraRing(mb.x, GROUND_Y - 34, 8, 50, '#c4b5fd', 'ring', 10);
+        }
+      } else {
+        if (dist < 210) mb.x -= facing * mb.speed;
+        else if (dist > 340) mb.x += facing * mb.speed;
+        if (mb.attackCD <= 0 && dist < 470) {
+          var shots = spec.style === 'shoot3' ? 3 : 1;
+          var base = Math.atan2((stick.y - 35) - (GROUND_Y - 42), stick.x - mb.x);
+          for (var i = 0; i < shots; i++) {
+            var off = (i - (shots - 1) / 2) * 0.17;
+            bullets.push({ x: mb.x, y: GROUND_Y - 42, vx: Math.cos(base + off) * 7, vy: Math.sin(base + off) * 7, dmg: spec.dmg, life: 150, alive: true, isVoid: true });
+          }
+          createParticles(mb.x + facing * 16, GROUND_Y - 42, 5, spec.color);
+          mb.attackCD = 110;
+        }
+      }
+      // The wave-60 sovereign adds a radial void volley.
+      if (spec.boss) {
+        mb.volleyCD = (mb.volleyCD || 120) - 1;
+        if (mb.volleyCD <= 0) {
+          mb.volleyCD = 210;
+          for (var v = 0; v < 7; v++) {
+            var va = Math.PI * (0.15 + 0.7 * (v / 6));
+            bullets.push({ x: mb.x, y: GROUND_Y - 70, vx: Math.cos(va) * 6, vy: Math.sin(va) * 6, dmg: spec.dmg, life: 170, alive: true, isVoid: true });
+          }
+          createTextParticle(mb.x, GROUND_Y - 120, '👑 VOID VOLLEY', '#c4b5fd', 16);
+        }
+      }
+      mb.x = Math.max(30, Math.min(CW - 30, mb.x));
+    }
+    function drawVoidEnemy(mb, dx) {
+      if (dx < -90 || dx > CW + 90) return;
+      var spec = mb.spec || VOID_BESTIARY[0];
+      var r = spec.r, hit = mb.hitFlash > 0;
+      var bob = Math.sin((mb.animTime || 0) * 0.12) * 2;
+      ctx.save();
+      ctx.globalAlpha = 0.2; ctx.fillStyle = spec.color;
+      ctx.beginPath(); ctx.arc(dx, GROUND_Y - r * 1.6, r * 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = hit ? '#fff' : spec.color;
+      ctx.lineWidth = Math.max(3, r * 0.26);
+      var shY = GROUND_Y - r * 1.15 + bob, hipY = GROUND_Y - r * 0.55 + bob, headY = GROUND_Y - r * 1.95 + bob;
+      ctx.beginPath();
+      ctx.moveTo(dx, headY + r * 0.55); ctx.lineTo(dx, hipY);
+      ctx.moveTo(dx, shY); ctx.lineTo(dx - r * 0.85, GROUND_Y - r * 0.5);
+      ctx.moveTo(dx, shY); ctx.lineTo(dx + r * 0.85, GROUND_Y - r * 0.5);
+      ctx.moveTo(dx, hipY); ctx.lineTo(dx - r * 0.55, GROUND_Y - 2);
+      ctx.moveTo(dx, hipY); ctx.lineTo(dx + r * 0.55, GROUND_Y - 2);
+      ctx.stroke();
+      // Hood, and the single void eye under it
+      ctx.fillStyle = SIR_ABYSS;
+      ctx.beginPath(); ctx.arc(dx, headY, r * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = hit ? '#fff' : spec.color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = hit ? '#fff' : '#ede9fe';
+      ctx.beginPath(); ctx.arc(dx + (mb.facing || 1) * r * 0.16, headY, r * 0.15, 0, Math.PI * 2); ctx.fill();
+      if (spec.boss) {
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(dx - r * 0.5, headY - r * 0.55); ctx.lineTo(dx - r * 0.2, headY - r * 0.95); ctx.lineTo(dx, headY - r * 0.6); ctx.lineTo(dx + r * 0.2, headY - r * 0.95); ctx.lineTo(dx + r * 0.5, headY - r * 0.55); ctx.stroke();
+      }
+      // Name plate and HP bar
+      var bw = Math.max(46, r * 2.6), pct = Math.max(0, mb.hp / mb.maxHp);
+      ctx.fillStyle = '#f5f3ff'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(spec.name, dx, headY - r * 0.9);
+      ctx.fillStyle = '#1e1b4b'; ctx.fillRect(dx - bw / 2 - 1, headY - r * 0.75, bw + 2, 6);
+      ctx.fillStyle = spec.color; ctx.fillRect(dx - bw / 2, headY - r * 0.74, bw * pct, 4);
+      ctx.fillStyle = '#ddd6fe'; ctx.font = '8px monospace';
+      ctx.fillText(Math.ceil(mb.hp) + ' / ' + mb.maxHp, dx, headY - r * 0.75 + 16);
+      ctx.textAlign = 'start';
+      ctx.restore();
     }
 
     // ==================== START ====================
