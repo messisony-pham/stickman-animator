@@ -368,8 +368,8 @@
       </div>
 
       <!-- Prize wheel -->
-      <div id="wheelScreen" class="fixed inset-0 z-[60] hidden bg-black/80 items-center justify-center p-4 flex">
-        <div class="w-full max-w-sm rounded-2xl border-2 border-sky-500/60 bg-slate-900 p-4 text-center">
+      <div id="wheelScreen" class="fixed inset-0 z-[60] hidden bg-black/80 items-center justify-center p-4 flex overflow-y-auto">
+        <div class="w-full max-w-sm max-h-[94vh] overflow-y-auto rounded-2xl border-2 border-sky-500/60 bg-slate-900 p-4 text-center">
           <h3 class="text-lg font-bold text-sky-300 mb-1">🎡 PRIZE WHEEL</h3>
           <p class="text-[10px] text-slate-400 mb-3">Every spin costs <b class="text-sky-300">1 ❄ ice cosmo</b>. Every slice is named and coloured below.</p>
           <div class="relative mx-auto mb-3" style="width:200px;height:200px">
@@ -8921,29 +8921,48 @@
       }
       // Sir-Cosmic's helmet is its own pass, after the skins, so it lands on any skin.
       if (selectedChar === 'sir_cosmic') {
-        // ---- Sir-Cosmic: a void helmet over the head and one galaxy eye under it.
+        // ---- Sir-Cosmic: a void helmet swallows the whole head, one galaxy eye burns
+        //      inside it, and a violet star rim keeps the silhouette readable.
         ctx.save();
+        // A faint nebula behind the helmet, so the void reads at stickman scale.
+        var aura = ctx.createRadialGradient(x, headY, 2, x, headY, 30);
+        aura.addColorStop(0, 'rgba(124,58,237,0.42)');
+        aura.addColorStop(0.6, 'rgba(99,102,241,0.16)');
+        aura.addColorStop(1, 'rgba(30,27,75,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(x, headY, 30, 0, Math.PI * 2); ctx.fill();
+        // The helmet itself: solid void, covering the stickman's own head ring entirely.
         ctx.fillStyle = SIR_ABYSS;
-        ctx.beginPath(); ctx.arc(x, headY, 14, Math.PI * 0.96, Math.PI * 2.04); ctx.fill();
-        ctx.fillStyle = '#1e1b4b';
-        ctx.beginPath(); ctx.arc(x, headY - 1, 14, Math.PI, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = SIR_VOID; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x, headY - 1, 14, Math.PI, Math.PI * 2); ctx.stroke();
-        // Crest ridge
-        ctx.strokeStyle = SIR_STAR; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(x - 12, headY - 6); ctx.lineTo(x, headY - 16); ctx.lineTo(x + 12, headY - 6); ctx.stroke();
-        // Galaxy eye: a star field wrapped in a violet gradient
-        var eyeX = x + 3 * (stick.facing || 1);
-        var gEye = ctx.createRadialGradient(eyeX, headY + 3, 1, eyeX, headY + 3, 8);
-        gEye.addColorStop(0, '#f5f3ff'); gEye.addColorStop(0.35, '#a5b4fc');
-        gEye.addColorStop(0.7, '#6366f1'); gEye.addColorStop(1, 'rgba(49,46,129,0)');
+        ctx.beginPath(); ctx.arc(x, headY, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = SIR_VOID; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(x, headY, 16.5, 0, Math.PI * 2); ctx.stroke();
+        // Inner star rim
+        ctx.strokeStyle = 'rgba(196,181,253,0.5)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, headY, 12.5, 0, Math.PI * 2); ctx.stroke();
+        // Crest ridge across the brow
+        ctx.strokeStyle = SIR_STAR; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(x - 11, headY - 7); ctx.lineTo(x, headY - 17); ctx.lineTo(x + 11, headY - 7); ctx.stroke();
+        // Visor slit: the face is a band of night, not a mouth
+        ctx.fillStyle = '#12061f';
+        ctx.beginPath(); ctx.ellipse(x, headY + 2, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+        // Galaxy eye: a small swirling star field set into the visor
+        var eyeX = x + 2.5 * (stick.facing || 1);
+        var gEye = ctx.createRadialGradient(eyeX, headY + 2, 0.4, eyeX, headY + 2, 6);
+        gEye.addColorStop(0, '#ffffff'); gEye.addColorStop(0.25, '#c7d2fe');
+        gEye.addColorStop(0.55, '#6366f1'); gEye.addColorStop(1, 'rgba(49,46,129,0)');
         ctx.fillStyle = gEye;
-        ctx.beginPath(); ctx.arc(eyeX, headY + 3, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0b0416';
-        ctx.beginPath(); ctx.arc(x, headY + 4, 11, 0, Math.PI); ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.arc(eyeX - 2, headY + 1, 1.1, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(eyeX + 3, headY + 5, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(eyeX, headY + 2, 6, 0, Math.PI * 2); ctx.fill();
+        // A hard white core so the eye still reads when the fight is dim and busy
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(eyeX, headY + 2, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(199,210,254,0.6)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(eyeX, headY + 2, 7.2, 0, Math.PI * 2); ctx.stroke();
+        // Stardust caught in the eye
+        ctx.fillStyle = '#eef2ff';
+        ctx.beginPath(); ctx.arc(eyeX - 2.4, headY - 0.6, 0.75, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a5b4fc';
+        ctx.beginPath(); ctx.arc(eyeX + 2.2, headY + 4.4, 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(eyeX + 3.6, headY - 1.2, 0.55, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
     }
@@ -18013,12 +18032,12 @@
     // Each slice carries the colour it is painted on the disc, a short label that rides on
     // the wheel itself, and a plain-language "what you get" line for the colour key.
     var WHEEL_SLICES = [
-      { label: '🪙 POINT CACHE', short: '100 🪙', color: '#f59e0b', ink: '#0b1020', share: 30, what: '+100 points', apply: function () { grantPoints(100); return '+100 points'; } },
-      { label: '🏆 BOSS BANNER', short: '2 🏆', color: '#a855f7', ink: '#f8fafc', share: 25, what: '+2 boss points', apply: function () { bossPoints += 2; savePoints(); return '+2 boss points'; } },
-      { label: '⚡ ENERGY CELL', short: '25 ⚡', color: '#0ea5e9', ink: '#0b1020', share: 20, what: '+25 energy', apply: function () { addCandy(25); return '+25 energy'; } },
-      { label: '❄ ICE COSMO ×2', short: '2 ❄', color: '#38bdf8', ink: '#0b1020', share: 15, what: '+2 ice cosmo', apply: function () { iceCosmo += 2; saveIceCosmo(); return '+2 ice cosmo'; } },
+      { label: '🪙 POINT CACHE', short: '100', color: '#f59e0b', ink: '#0b1020', share: 30, what: '+100 points', apply: function () { grantPoints(100); return '+100 points'; } },
+      { label: '🏆 BOSS BANNER', short: '+2', color: '#a855f7', ink: '#f8fafc', share: 25, what: '+2 boss points', apply: function () { bossPoints += 2; savePoints(); return '+2 boss points'; } },
+      { label: '⚡ ENERGY CELL', short: '+25', color: '#0ea5e9', ink: '#0b1020', share: 20, what: '+25 energy', apply: function () { addCandy(25); return '+25 energy'; } },
+      { label: '❄ ICE COSMO ×2', short: 'ICE 2', color: '#38bdf8', ink: '#0b1020', share: 15, what: '+2 ice cosmo', apply: function () { iceCosmo += 2; saveIceCosmo(); return '+2 ice cosmo'; } },
       { label: '🧊 ICE GOLEM SKIN', short: 'GOLEM', color: '#22d3ee', ink: '#0b1020', share: 9, what: 'the Ice Golem skin', apply: function () { return grantSkin('ice_golem'); } },
-      { label: '🌌 SIR-COSMIC', short: 'COSMIC', color: '#7c3aed', ink: '#f8fafc', share: 1, what: 'the Sir-Cosmic character', apply: function () { return grantSirCosmic(); } }
+      { label: '🌌 SIR-COSMIC', short: 'SIR', color: '#7c3aed', ink: '#f8fafc', share: 1, what: 'the Sir-Cosmic character', apply: function () { return grantSirCosmic(); } }
     ];
     // Names and colours, painted on the disc and spelled out underneath it.
     function renderWheelUI() {
@@ -18028,9 +18047,15 @@
         for (var i = 0; i < WHEEL_SLICES.length; i++) {
           var s = WHEEL_SLICES[i];
           var mid = (start + s.share / 2) * 3.6;
+          // The 9% and 1% slices are slivers: a shared radius would stack their labels on
+          // top of each other, so they sit at staggered depths — the sliver in close to
+          // the hub, the golem slice out at the rim.
+          var radius = s.share >= 12 ? 70 : (i % 2 ? 44 : 84);
+          // The counter-rotation keeps each label upright at rest instead of running at its
+          // slice's angle, which is what makes the tiny slivers readable on a phone.
           html += '<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(' + mid.toFixed(2) +
-            'deg) translateY(-70px);font-size:8px;font-weight:800;color:' + s.ink +
-            ';text-shadow:0 1px 0 rgba(255,255,255,.35);white-space:nowrap;letter-spacing:-.2px">' + s.short + '</span>';
+            'deg) translateY(-' + radius + 'px) rotate(' + (-mid).toFixed(2) + 'deg);font-size:' + (s.share >= 12 ? 9 : 8) + 'px;font-weight:800;color:' + s.ink +
+            ';text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.25);white-space:nowrap;letter-spacing:-.2px">' + s.short + '</span>';
           start += s.share;
         }
         labels.innerHTML = html;
@@ -18039,7 +18064,7 @@
       if (legend) {
         legend.innerHTML = WHEEL_SLICES.map(function (s) {
           return '<div class="flex items-center gap-1 mb-[2px]"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + s.color +
-            '"></span><b class="text-slate-100">' + s.label + '</b><span class="text-slate-400">— ' + s.share + '% — ' + s.what + '</span></div>';
+            '"></span><b class="text-slate-100">' + s.label + '</b><span class="text-slate-400">' + s.share + '% · ' + s.what + '</span></div>';
         }).join('');
       }
       var cost = document.getElementById('wheelCost');
