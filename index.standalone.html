@@ -211,6 +211,16 @@
       opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
     }
     #novaritesSecret:hover, #novaritesSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(129,140,248,0.85); }
+    /* Christmas boss trigger, the same quiet corner as the star. */
+    #santaSecret {
+      position: fixed; right: 50px; bottom: 8px; z-index: 60;
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(76,5,25,0.5); border: 1px solid rgba(251,113,133,0.45);
+      color: #fecdd3; font-size: 15px; line-height: 1; cursor: pointer;
+      opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
+    }
+    #santaSecret:hover, #santaSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(251,113,133,0.85); }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -219,13 +229,14 @@
   <div id="menuScreen" class="fixed inset-0 bg-slate-900 overflow-y-auto z-50">
     <!-- Secret boss trigger. Deliberately easy to miss: a dim star in the corner. -->
     <button id="novaritesSecret" title="???" aria-label="Secret">✦</button>
+    <button id="santaSecret" title="Santa" aria-label="Santa">🎅</button>
     <div class="min-h-full w-full flex flex-col items-center justify-center px-3 py-6 text-center fade-in">
       <div id="menuLogo" class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-2xl shadow-orange-500/40">
         <span class="font-mono text-4xl font-bold text-slate-900">S</span>
       </div>
       <h1 id="menuTitle" class="text-4xl font-bold tracking-tight mb-2">Stick Fighter Universe</h1>
       <p id="menuSub" class="text-slate-400 text-sm mb-2">Choose your character</p>
-      <div id="menuPoints" class="text-xs text-slate-500 mb-4 flex gap-4 justify-center flex-wrap"><span>🪙 <span id="menuTotalPoints" class="text-amber-400 font-bold">0</span> pts</span><span>🏆 <span id="menuBossPoints" class="text-purple-400 font-bold">0</span> boss pts</span><span id="menuCandyWrap" title="Energy points — earned by killing enemies">⚡ <span id="menuEnergy" class="text-sky-400 font-bold">0</span> energy</span><span id="menuRankWrap" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span></div>
+      <div id="menuPoints" class="text-xs text-slate-500 mb-4 flex gap-4 justify-center flex-wrap"><span>🪙 <span id="menuTotalPoints" class="text-amber-400 font-bold">0</span> pts</span><span>🏆 <span id="menuBossPoints" class="text-purple-400 font-bold">0</span> boss pts</span><span id="menuCandyWrap" title="Energy points — earned by killing enemies">⚡ <span id="menuEnergy" class="text-sky-400 font-bold">0</span> energy</span><span id="menuRankWrap" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span><span title="Ice cosmo — beating Novarites pays one">❄ <span id="menuIceCosmo" class="text-cyan-300 font-bold">0</span> ice</span><span title="Super ice cosmo — the Christmas jackpot">🧊 <span id="menuSuperCosmo" class="text-cyan-200 font-bold">0</span> super</span></div>
 
       <!-- Record strip: answers "what am I working toward" on the menu itself — rank
            progress, best wave, streak and badge count, read straight from the save. -->
@@ -244,7 +255,10 @@
 
       <!-- Character Select Grid -->
       <div class="mb-6">
-        <p class="text-slate-400 text-xs font-bold mb-2 text-center">SELECT CHARACTER</p>
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <p class="text-slate-400 text-xs font-bold text-center">SELECT CHARACTER</p>
+          <button id="wheelBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-[10px] font-bold shadow active:scale-95">🎡 WHEEL</button>
+        </div>
         <div id="charGrid" class="grid grid-cols-4 gap-2 max-w-xl mx-auto">
           <div id="charFighter" class="char-card selected bg-slate-800 border border-slate-600 rounded-lg p-2 cursor-pointer hover:border-sky-400 transition-all text-center" onclick="buyChar('fighter')">
             <div class="text-2xl">👊</div>
@@ -346,6 +360,35 @@
         </div>
       </div>
 
+      <!-- Prize wheel -->
+      <div id="wheelScreen" class="fixed inset-0 z-[60] hidden bg-black/80 items-center justify-center p-4 flex">
+        <div class="w-full max-w-sm rounded-2xl border-2 border-sky-500/60 bg-slate-900 p-4 text-center">
+          <h3 class="text-lg font-bold text-sky-300 mb-1">🎡 PRIZE WHEEL</h3>
+          <p class="text-[10px] text-slate-400 mb-3">Free spin — every prize is rolled on the odds below.</p>
+          <div class="relative mx-auto mb-3" style="width:200px;height:200px">
+            <div id="wheelDisc" style="width:200px;height:200px;border-radius:9999px;transition:transform 2.6s cubic-bezier(.17,.67,.16,1);background:conic-gradient(#f59e0b 0 31%,#a855f7 31% 56%,#0ea5e9 56% 76%,#38bdf8 76% 91%,#22d3ee 91% 100%);box-shadow:0 0 0 4px #1e293b,0 0 18px rgba(56,189,248,.5)"></div>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none"><div class="w-10 h-10 rounded-full bg-slate-900 border-2 border-sky-400 flex items-center justify-center text-lg">🎡</div></div>
+            <div class="absolute left-1/2 -top-1 -translate-x-1/2 text-slate-100 text-xl pointer-events-none">▼</div>
+          </div>
+          <div id="wheelResult" class="text-sm font-bold text-emerald-300 h-5 mb-2"></div>
+          <div class="text-[9px] text-slate-400 leading-relaxed mb-3">31% 100 pts · 25% 2 boss pts · 20% 25 energy · 15% 2 ice cosmo · 9% ICE GOLEM skin</div>
+          <div class="flex gap-2 justify-center">
+            <button id="wheelSpin" class="px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-sm active:scale-95">SPIN</button>
+            <button id="wheelClose" class="px-5 py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-sm active:scale-95">CLOSE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Santa's spike gauntlet -->
+      <div id="santaGameScreen" class="fixed inset-0 z-[70] hidden bg-slate-900/95 flex-col items-center justify-center p-3">
+        <h3 class="text-lg font-bold text-sky-200 mb-1">❄️ SNOW SPIKE GAUNTLET</h3>
+        <p class="text-[10px] text-slate-400 mb-2 text-center">Hold ← ↑ ↓ → to raise your shield in that lane — one lane at a time. 3 hearts, 45 seconds.</p>
+        <canvas id="santaGameCanvas" width="600" height="360" class="rounded-xl border-2 border-sky-500/50 bg-slate-800" style="max-width:100%"></canvas>
+        <div class="text-[11px] text-slate-300 mt-2">Hearts <b id="sgHearts" class="text-rose-400">♥♥♥</b> · <b id="sgTimer">45</b>s · <b id="sgScore" class="text-sky-300">0</b> blocked</div>
+        <div id="sgResult" class="text-sm font-bold text-emerald-300 mt-1 h-5 text-center"></div>
+        <button id="sgClose" class="mt-2 px-4 py-1.5 rounded-lg bg-slate-700 text-slate-200 text-xs font-bold hidden">CLOSE</button>
+      </div>
+
       <div class="flex gap-3 justify-center mb-4 flex-wrap">
         <button id="modeEasy" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-cyan-400 font-bold text-sm transition-all">🟢 EASY</button>
         <button id="modeNormal" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-emerald-500 text-emerald-400 font-bold text-sm transition-all">🟢 NORMAL</button>
@@ -354,6 +397,7 @@
         <button id="modeBossRush" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-orange-400 font-bold text-sm transition-all">🔥 BOSS RUSH</button>
         <button id="modeDeath" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-800 border-2 border-slate-600 text-rose-400 font-bold text-sm transition-all">☠️ DEATH</button>
         <button id="modeSandbox" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-fuchsia-400 font-bold text-sm transition-all">🧪 SANDBOX</button>
+        <button id="modeChristmas" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-sky-300 font-bold text-sm transition-all">🎄 CHRISTMAS</button>
       </div>
       <div id="deathBestLine" class="text-[10px] text-rose-400/80 mb-3">☠️ DEATH — 100 waves · best wave 0</div>
       <!-- PLAY sits directly under the mode row: the primary action should never need a
@@ -469,6 +513,7 @@
           <button id="bgSetMoistHill" class="bgSettingBtn py-2 rounded-lg bg-slate-700 border-2 border-slate-600 text-white text-xs font-bold transition-all hover:border-slate-400">⛰️ Moist Hill</button>
           <button id="bgSetShockyRoad" class="bgSettingBtn py-2 rounded-lg bg-slate-700 border-2 border-slate-600 text-white text-xs font-bold transition-all hover:border-slate-400">⚡ Shocky Road</button>
           <button id="bgSetMultiverse" class="bgSettingBtn py-2 rounded-lg bg-slate-700 border-2 border-fuchsia-500 text-fuchsia-200 text-xs font-bold transition-all hover:border-fuchsia-300">🌌 Multiverse</button>
+          <button id="bgSetSnow" class="bgSettingBtn py-2 rounded-lg bg-slate-700 border-2 border-sky-500 text-sky-200 text-xs font-bold transition-all hover:border-sky-300">❄️ Snow</button>
           <button id="bgSetCheese" class="bgSettingBtn bgSetLocked py-2 rounded-lg bg-slate-700 border-2 border-slate-600 text-white text-xs font-bold transition-all hover:border-slate-400">🧀 Cheese 🔒</button>
         </div>
         <p id="bgCheeseHint" class="text-[9px] text-slate-500 mt-1 text-center hidden">🧀 Unlock Cheese background with code: CHEESEHOLY</p>
@@ -1668,6 +1713,17 @@
     }
     // Kill rewards. A boss is worth two enemies' worth (0.5 vs 0.25).
     function addEnergyForKill(n) { addCandy((n || 1) * ENERGY_PER_KILL); }
+    // ---- Ice cosmo: the Christmas currency -----------------------------------------
+    let iceCosmo = loadNum('sm_iceCosmo');
+    let superIceCosmo = loadNum('sm_superIceCosmo');
+    function updateIceUI() {
+      var a = document.getElementById('menuIceCosmo'); if (a) a.textContent = iceCosmo;
+      var b = document.getElementById('menuSuperCosmo'); if (b) b.textContent = superIceCosmo;
+    }
+    function saveIceCosmo() {
+      try { localStorage.setItem('sm_iceCosmo', iceCosmo); localStorage.setItem('sm_superIceCosmo', superIceCosmo); } catch (e) {}
+      updateIceUI();
+    }
     // The kill counter already paid one enemy's share for a boss kill, so this tops the
     // payout up to a full half point. Enemy = 0.25, boss = 0.5, every time.
     function addEnergyForBoss() { addCandy(ENERGY_PER_BOSS - ENERGY_PER_KILL); }
@@ -1697,7 +1753,11 @@
       { id: 'phantom_reaper', char: 'phantom', name: 'Reaper', emoji: '☠️', cost: 20, desc: '×1.5 DMG & SPD' },
       // The two newest: a fast storm bruiser and a gold-plated tank.
       { id: 'storm_warden', char: 'fighter', name: 'Storm Warden', emoji: '⚡', cost: 18, desc: '+22% DMG · +18% SPD' },
-      { id: 'pharaoh', char: 'soldier', name: 'Pharaoh', emoji: '👑', cost: 22, desc: '+30% HP · +12% DMG' }
+      { id: 'pharaoh', char: 'soldier', name: 'Pharaoh', emoji: '👑', cost: 22, desc: '+30% HP · +12% DMG' },
+      // The Christmas set: the wheel's jackpot, a walking blizzard, and Santa's runner.
+      { id: 'ice_golem', char: 'fighter', name: 'Ice Golem', emoji: '🧊', cost: 24, desc: 'Hits slow 35% · 25% freeze 3s' },
+      { id: 'snowman_skin', char: 'soldier', name: 'Snowman', emoji: '⛄', cost: 22, desc: 'Every enemy −20% SPD' },
+      { id: 'xmas_helper', char: 'fighter', name: 'Santa’s Helper', emoji: '🎅', cost: 26, desc: '×1.8 SPD · heal 1% HP/s' }
     ];
     let ownedSkins = {};
     try { ownedSkins = JSON.parse(localStorage.getItem('sm_ownedSkins') || '{}'); } catch (e) { ownedSkins = {}; }
@@ -1717,10 +1777,26 @@
       if (selectedSkin === 'pharaoh') return 1.12;
       return 1;
     }
-    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult(); }
+    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1); }
     // One HP hook for every skin on every character (was split between the fighter's
     // 100 and the soldier's 90 before skins went universal).
     function skinHpMult() { return selectedSkin === 'fighter_zombie' ? 1.25 : selectedSkin === 'soldier_skeleton' ? 1.2 : selectedSkin === 'pharaoh' ? 1.3 : 1; }
+    // Snowman: the whole arena runs cold, and every enemy spawns 20% slower.
+    function skinEnemySpd() { return selectedSkin === 'snowman_skin' ? 0.8 : 1; }
+    // Ice Golem: a hit chills the target by 35%, and a quarter of hits freeze it for three
+    // seconds. A freeze is just speed 0 with its old speed remembered, so the enemy loop
+    // needs no special case: it stops walking and starts again when the timer runs out.
+    var frozenTargets = [];
+    function chillTarget(t) {
+      if (!t || t.__chill || t.speed === 0) return;
+      t.speed = (t.speed || 1) * 0.65;
+      t.__chill = true;
+      if (Math.random() < 0.25) {
+        frozenTargets.push({ obj: t, speed: t.speed, t: 180 });
+        t.speed = 0;
+        createTextParticle(t.x, GROUND_Y - 74, '❄ FROZEN 3s', '#bae6fd', 12);
+      }
+    }
     // Called from every damage path. The Vampire skin heals for the full hit; the shop's
     // Lifesteal upgrade adds 1% of the damage per level on top, for any skin or character.
     // The shop share is pooled, because 1% of a 7-damage hit is 0.07 HP — rounding each
@@ -2864,9 +2940,9 @@
       if (section === 'outro' && local >= 6) {
         _mNote(ac, dest, local === 7 ? 110.00 : 220.00, 'triangle', 0.08, t0, step * 12);
       }
-      // The singer is part of the song itself, so the boss fight and the music player
-      // both get the vocal — not just the playtest track.
-      novaSing(ac, dest, t0, bar, step);
+      // Only the lyric version of the track sings. The boss theme itself is instrumental,
+      // so Novarites fights to the ballroom band alone.
+      if (novaSings) novaSing(ac, dest, t0, bar, step);
     }
     // ---- "Last Dance" — the sung vocal ------------------------------------------------
     // The 48-bar ballroom carries a written vocal melody, in every version, so the boss
@@ -3294,6 +3370,29 @@
       }
       if (bar % 4 === 3) _mNoise(ac, dest, t0 + step * 14, 0.2, 3000, 0.05);
     }
+    // ===== SNOW — "Jingle Bells" (132 BPM, C major). Sleigh bells on the eighths, a
+    // walking bass and the tune itself on a bright bell, so the snow map has its own carol.
+    var JINGLE_MEL = [523.25, 523.25, 523.25, 0, 523.25, 523.25, 523.25, 0, 523.25, 659.25, 392.00, 440.00, 493.88, 0, 0, 0];
+    var JINGLE_CHORDS = [
+      [130.81, 196.00, 261.63], // C
+      [174.61, 220.00, 261.63], // F
+      [196.00, 246.94, 293.66], // G
+      [130.81, 196.00, 261.63]  // C
+    ];
+    function jingleBar(ac, dest, t0, bar, step) {
+      var chord = JINGLE_CHORDS[bar % JINGLE_CHORDS.length];
+      _mViolin(ac, dest, chord[2], 0.02, t0, step * 16);
+      for (var s = 0; s < 16; s++) {
+        var t = t0 + s * step;
+        // Sleigh bells: a short hiss on every eighth, louder on the beat.
+        _mNoise(ac, dest, t, 0.05, 6400, s % 2 ? 0.014 : 0.024);
+        if (s % 4 === 0) _mKick(ac, dest, t, 0.24);
+        if (s % 4 === 2) _mSnare(ac, dest, t, 0.12);
+        if (s % 2 === 0) _mNote(ac, dest, chord[0] / 2 * (s % 4 === 0 ? 1 : 1.5), 'square', 0.07, t, step * 0.9);
+        var jm = JINGLE_MEL[s];
+        if (jm) { _mNote(ac, dest, jm, 'triangle', 0.06, t, step * 1.6); _mNote(ac, dest, jm * 2, 'sine', 0.018, t, step * 1.2); }
+      }
+    }
     var THEME_TRACKS = {
       chill: { bpm: 84, vol: 0.3, rain: false, bar: chillBar },
       neondrive: { bpm: 118, vol: 0.3, rain: false, bar: neonDriveBar },
@@ -3319,7 +3418,9 @@
       // it sits under combat sounds. 0.6 is about +5 dB over the old 0.34.
       novarites: { bpm: 126, vol: 0.6, rain: false, hall: true, bar: novaritesBar, bars: 48, lyricBar: novaBossLyricBar },
       // The playtest: identical ballroom, plus a vocal line and on-screen lyrics.
-      novarites_lyric: { bpm: 126, vol: 0.6, rain: false, hall: true, bar: novaritesVocalBar, bars: 48, lyricBar: novaritesLyricBar }
+      novarites_lyric: { bpm: 126, vol: 0.6, rain: false, hall: true, bar: novaritesVocalBar, bars: 48, lyricBar: novaritesLyricBar },
+      // The snow map's carol, and the music Christmas mode plays.
+      snowy: { bpm: 132, vol: 0.3, rain: false, bar: jingleBar },
     };
     function startThemeMusic(theme) {
       if (!theme) return;
@@ -3330,6 +3431,7 @@
         var ac = new (window.AudioContext || window.webkitAudioContext)();
         if (ac.state === 'suspended') ac.resume();
         themeCtx = ac; themePlaying = true; themeCurrent = theme;
+        novaSings = theme === 'novarites_lyric';
         var master = ac.createGain(); master.gain.value = T.vol * effMusicVol(); themeMaster = master; themeBaseVol = T.vol;
         if (T.hall) {
           // The ballroom's air: a short delay loop fed back through a high-pass. The voice
@@ -3382,6 +3484,9 @@
     // voice singing every syllable on its written note (scripts/make_last_dance_vocal.cjs).
     // If the file cannot be fetched (an offline copy), the synth voice keeps singing.
     var novaVocalBuffer = null, novaVocalLoading = false, novaVocalOn = false, novaDuck = 1;
+    // Whether the synth singer is part of the current arrangement: true for the lyric
+    // playtest only, false for the boss theme, which is instrumental.
+    var novaSings = false;
     function applyDuck() { if (themeMaster) themeMaster.gain.value = themeBaseVol * effMusicVol() * (novaDuck || 1); }
     function startNovaVocal(ac, dest, when, theme) {
       function play(buf) {
@@ -3425,6 +3530,7 @@
       themeMaster = null;
       themePlaying = false; themeCurrent = null;
       novaVocalOn = false; novaDuck = 1;
+      novaSings = false;
       clearLyrics();
     }
     function themeForBg(bg) {
@@ -3441,11 +3547,13 @@
         case 'cave': return 'cave';
         case 'landscape': return 'landscape';
         case 'multiverse': return 'multiverse';
+        case 'snow': return 'snowy';
         default: return 'chill'; // plain + house
       }
     }
     function applyThemeMusic() {
-      var theme = themeForBg(gameMode === 'bossrush' ? 'boss' : bgMode);
+      // Christmas mode is played on the snow map, with the jingle that belongs to it.
+      var theme = themeForBg(gameMode === 'christmas' ? 'snow' : gameMode === 'bossrush' ? 'boss' : bgMode);
       stopBossMusic();
       startThemeMusic(theme);
     }
@@ -3809,6 +3917,8 @@
       document.getElementById('modeBossRush').className = m === 'bossrush' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-orange-500 text-orange-400 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-orange-400 font-bold text-sm transition-all';
       document.getElementById('modeDeath').className = m === 'death' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-800 border-2 border-rose-500 text-rose-400 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-800 border-2 border-slate-600 text-rose-400 font-bold text-sm transition-all';
       document.getElementById('modeSandbox').className = m === 'sandbox' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-fuchsia-500 text-fuchsia-400 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-fuchsia-400 font-bold text-sm transition-all';
+      var xmasBtn = document.getElementById('modeChristmas');
+      if (xmasBtn) xmasBtn.className = m === 'christmas' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-sky-400 text-sky-300 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-sky-300 font-bold text-sm transition-all';
     }
     document.getElementById('modeEasy').addEventListener('click', () => selectMode('easy'));
     document.getElementById('modeNormal').addEventListener('click', () => selectMode('normal'));
@@ -3817,6 +3927,7 @@
     document.getElementById('modeBossRush').addEventListener('click', () => selectMode('bossrush'));
     document.getElementById('modeDeath').addEventListener('click', () => selectMode('death'));
     document.getElementById('modeSandbox').addEventListener('click', () => selectMode('sandbox'));
+    document.getElementById('modeChristmas').addEventListener('click', () => selectMode('christmas'));
     // Background mode (persisted)
     var bgMode = localStorage.getItem('sm_bgMode') || 'plain';
     function selectBg(b) {
@@ -3826,7 +3937,7 @@
         btn.classList.remove('ring-2', 'ring-amber-400');
         btn.classList.add('border-slate-600');
       });
-      var map = { plain: 'bgSetPlain', boss: 'bgSetBoss', rain: 'bgSetRain', house: 'bgSetHouse', desert: 'bgSetDesert', cave: 'bgSetCave', landscape: 'bgSetLandscape', volcano: 'bgSetVolcano', flame_pit: 'bgSetFlamePit', dark_grave: 'bgSetDarkGrave', blood_bath: 'bgSetBloodBath', moist_hill: 'bgSetMoistHill', shocky_road: 'bgSetShockyRoad', cheese: 'bgSetCheese', multiverse: 'bgSetMultiverse' };
+      var map = { plain: 'bgSetPlain', boss: 'bgSetBoss', rain: 'bgSetRain', house: 'bgSetHouse', desert: 'bgSetDesert', cave: 'bgSetCave', landscape: 'bgSetLandscape', volcano: 'bgSetVolcano', flame_pit: 'bgSetFlamePit', dark_grave: 'bgSetDarkGrave', blood_bath: 'bgSetBloodBath', moist_hill: 'bgSetMoistHill', shocky_road: 'bgSetShockyRoad', cheese: 'bgSetCheese', multiverse: 'bgSetMultiverse', snow: 'bgSetSnow' };
       var el = document.getElementById(map[b]);
       if (el) { el.classList.add('ring-2', 'ring-amber-400'); el.classList.remove('border-slate-600'); }
     }
@@ -4163,6 +4274,7 @@
     var bgDesertBtn = document.getElementById('bgSetDesert'); if (bgDesertBtn) bgDesertBtn.addEventListener('click', function() { selectBg('desert'); });
     var bgCaveBtn = document.getElementById('bgSetCave'); if (bgCaveBtn) bgCaveBtn.addEventListener('click', function() { selectBg('cave'); });
     var bgMultiBtn = document.getElementById('bgSetMultiverse'); if (bgMultiBtn) bgMultiBtn.addEventListener('click', function() { selectBg('multiverse'); });
+    var bgSnowBtn = document.getElementById('bgSetSnow'); if (bgSnowBtn) bgSnowBtn.addEventListener('click', function() { selectBg('snow'); });
     var bgLandscapeBtn = document.getElementById('bgSetLandscape'); if (bgLandscapeBtn) bgLandscapeBtn.addEventListener('click', function() { selectBg('landscape'); });
     document.getElementById('bgSetVolcano').addEventListener('click', function() { selectBg('volcano'); });
     document.getElementById('bgSetFlamePit').addEventListener('click', function() { selectBg('flame_pit'); });
@@ -6895,7 +7007,7 @@
       if (deathHpMult() > 1) baseHp = Math.round(baseHp * deathHpMult());
       return {
         x, y: opts.y || GROUND_Y, hp: baseHp, maxHp: baseHp,
-        speed: opts.speed || DUMMY_SPD, attackCD: 30 + Math.floor(Math.random() * 30),
+        speed: (opts.speed || DUMMY_SPD) * skinEnemySpd(), attackCD: 30 + Math.floor(Math.random() * 30),
         hitFlash: 0, facing: x > stick.x ? -1 : 1, alive: true,
         isKamikaze: opts.isKamikaze || false, isGunner: opts.isGunner || false,
         isSummoner: opts.isSummoner || false, isSummon: opts.isSummon || false,
@@ -9096,6 +9208,7 @@
     function drawMiniBoss(mb) {
       if (!mb.alive) return;
       const dx = mb.x + (mb.hitFlash > 0 ? Math.sin(time * 3.2) * 4 * Math.min(1, mb.hitFlash / 6) * (mb.x > stick.x ? 1 : -1) : 0);
+      if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { drawChristmasBoss(mb, dx); return; }
       if (mb.type === 'novarites') {
         // ----- star light: a warning column, then a four-point star drops through it -----
         novaStars.forEach(function(s) {
@@ -10043,6 +10156,7 @@
 
     function dealDamageToDummy(d, dmg, source) {
       dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
+      if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
       createParticles(d.x, GROUND_Y - 30, 6, c);
@@ -10150,7 +10264,23 @@
         }
         return;
       }
+      // Santa raises a shield between casts in phase 2: it swallows the hit and throws 2%
+      // of the player's maximum HP back at them.
+      if (mb.type === 'santa' && mb.phase === 2 && mb.shieldUp) {
+        mb.shieldUp = 0; mb.blockCD = 150;
+        createTextParticle(mb.x, GROUND_Y - 96, '🛡 BLOCKED', '#93c5fd', 14);
+        var defl = Math.max(1, Math.round(PLAYER_MAX_HP_CURRENT * 0.02));
+        damagePlayer(defl, '#bae6fd');
+        createTextParticle(stick.x, stick.y - 92, '↩ DEFLECTED ' + defl, '#7dd3fc', 12);
+        return;
+      }
       mb.hp -= dmg; mb.hitFlash = 6; vampireHeal(dmg);
+      if (selectedSkin === 'ice_golem' && mb.hp > 0) chillTarget(mb);
+      if (mb.type === 'santa') {
+        // Phase 1 ends at zero and he rises colder, not dead. Phase 2 is the real end.
+        if (mb.phase === 1) { mb.hp = 0; return; }
+        if (mb.hp <= 0 && !santaGamePending) santaGamePending = true;
+      }
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(mb.x, GROUND_Y - 55, '-' + dmg, c, 14);
       createParticles(mb.x, GROUND_Y - 30, 6, c);
@@ -10636,6 +10766,8 @@
         const dist = Math.abs(stick.x - mb.x);
         mb.facing = stick.x < mb.x ? -1 : 1;
         if (mb.hitFlash > 0) mb.hitFlash--;
+        // Santa, his helpers and his snowmen fight with their own moves.
+        if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { updateChristmasEnemy(mb, dist); return; }
         if (mb.type === 'necro') {
           // Necromancer: keep distance, summon zombies
           if (dist > 200) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
@@ -10865,10 +10997,22 @@
       updateTimeChainerBlasts();
       // So do Novarites' stars, plasma beam and nightmare gas.
       updateNovaritesFx();
+      // Christmas helpers, ice spikes, freeze timers and the helper skin's regen.
+      updateWinterTick();
       // His theme only lasts as long as he does — or until the round ends.
       if (tcMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'time_chainer'; }) || gameState !== 'playing')) stopTimeChainerMusic();
-      // Novarites' last dance ends the moment he does.
-      if (novaMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'novarites'; }) || gameState !== 'playing')) stopNovaritesMusic();
+      // Novarites' last dance ends the moment he does — and putting him down pays one
+      // ice cosmo, the Christmas currency.
+      if (novaMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'novarites'; }) || gameState !== 'playing')) {
+        var novaWon = !miniBosses.some(function(m) { return m.alive && m.type === 'novarites'; });
+        stopNovaritesMusic();
+        if (novaWon && gameState === 'playing') {
+          iceCosmo += 1;
+          saveIceCosmo();
+          createTextParticle(CW / 2, 150, '❄ +1 ICE COSMO', '#7dd3fc', 20);
+          updateMenuPoints();
+        }
+      }
     }
 
     // ==================== THE MASTER MAGE ====================
@@ -13106,7 +13250,58 @@
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.globalAlpha = 0.4;
       for (let i = 0; i < 8; i++) { const a = (Math.PI * 2 / 8) * i + time * 0.005; ctx.beginPath(); ctx.moveTo(780 + Math.cos(a) * 24, 60 + Math.sin(a) * 24); ctx.lineTo(780 + Math.cos(a) * 38, 60 + Math.sin(a) * 38); ctx.stroke(); }
       ctx.globalAlpha = 1;
-      var activeBg = gameMode === 'bossrush' ? 'boss' : bgMode;
+      // The snow map is Christmas mode's arena, and it is also where Santa himself fights.
+      var activeBg = (gameMode === 'christmas' || miniBosses.some(function (m) { return m.alive && m.type === 'santa'; })) ? 'snow' : gameMode === 'bossrush' ? 'boss' : bgMode;
+      if (activeBg === 'snow') {
+        // ===== A still, cold night: moon, a pine ridge, a snowman and drifting flakes =====
+        ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, CW, GROUND_Y);
+        ctx.fillStyle = 'rgba(226,232,240,0.14)'; ctx.beginPath(); ctx.arc(150, 78, 46, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(150, 78, 26, 0, Math.PI * 2); ctx.fill();
+        // Two snow ridges, pale on top so they read as drifts
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.quadraticCurveTo(170, GROUND_Y - 130, 360, GROUND_Y); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(400, GROUND_Y); ctx.quadraticCurveTo(630, GROUND_Y - 170, CW, GROUND_Y); ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.quadraticCurveTo(170, GROUND_Y - 130, 360, GROUND_Y); ctx.lineTo(0, GROUND_Y); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(400, GROUND_Y); ctx.quadraticCurveTo(630, GROUND_Y - 170, CW, GROUND_Y); ctx.lineTo(CW, GROUND_Y); ctx.fill();
+        // Snow-laden pines
+        for (var sp_ = 0; sp_ < 3; sp_++) {
+          var spx2 = [120, 790, 655][sp_], sph = [96, 120, 74][sp_];
+          ctx.fillStyle = '#14532d';
+          for (var tier = 0; tier < 3; tier++) {
+            var tw = 40 - tier * 10, ty = GROUND_Y - sph + tier * 24;
+            ctx.beginPath(); ctx.moveTo(spx2, ty); ctx.lineTo(spx2 - tw, ty + 28); ctx.lineTo(spx2 + tw, ty + 28); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath(); ctx.moveTo(spx2, ty); ctx.lineTo(spx2 - tw * 0.55, ty + 15); ctx.lineTo(spx2 + tw * 0.55, ty + 15); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#14532d';
+          }
+          ctx.fillStyle = '#5b3a1a'; ctx.fillRect(spx2 - 3, GROUND_Y - 22, 6, 22);
+        }
+        // The snowman watching from the middle of the field
+        var smx = 500;
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(smx, GROUND_Y - 17, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(smx, GROUND_Y - 42, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(smx, GROUND_Y - 57, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(smx - 3, GROUND_Y - 59, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(smx + 3, GROUND_Y - 59, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.moveTo(smx, GROUND_Y - 56); ctx.lineTo(smx + 9, GROUND_Y - 54); ctx.lineTo(smx, GROUND_Y - 52); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(smx - 9, GROUND_Y - 44); ctx.lineTo(smx - 24, GROUND_Y - 52); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(smx + 9, GROUND_Y - 44); ctx.lineTo(smx + 24, GROUND_Y - 52); ctx.stroke();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(smx - 10, GROUND_Y - 34, 20, 4);
+        // Falling snow
+        for (var fl = 0; fl < 80; fl++) {
+          var fx = (fl * 101 + time * 0.5) % (CW + 20) - 10;
+          var fy = (fl * 53 + time * (0.7 + (fl % 5) * 0.14)) % GROUND_Y;
+          ctx.globalAlpha = 0.3 + (fl % 4) * 0.16;
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(fx, fy, 1.3 + (fl % 3) * 0.6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
       if (activeBg === 'plain' || activeBg === 'rain') {
         // Trees
         ctx.fillStyle = '#5b3a1a'; ctx.fillRect(180, GROUND_Y - 80, 8, 80);
@@ -15900,6 +16095,390 @@
     }
     window.startNovaritesFight = startNovaritesFight;
 
+    // ==================== CHRISTMAS ====================
+    // A winter event and the boss that ends it. Santa's little helpers run in and swing for
+    // 10; snowmen hang back and lob snowballs for 5; Santa himself is a two-phase fight
+    // that drops the player into a spike gauntlet when he falls.
+    var xmasSpawnTimer = 150, santaSpikes = [], santaGamePending = false, santaHealTick = 0;
+    var SANTA_HP_1 = 5000, SANTA_HP_2 = 4500, SANTA_SLAM_DMG = 20, SANTA_ORB_DMG = 40;
+    var SANTA_SPIKE_COUNT = 5, SANTA_SPIKE_DMG = 12;
+
+    function spawnElf(x) {
+      miniBosses.push({ x: x, y: GROUND_Y, hp: 60, maxHp: 60, speed: 2.1 * skinEnemySpd(), attackCD: 45, hitFlash: 0, facing: x > stick.x ? -1 : 1, alive: true, type: 'elf', animTime: 0, vy: 0, contactCD: 0 });
+      createParticles(x, GROUND_Y, 8, '#22c55e');
+      createTextParticle(x, GROUND_Y - 62, '🎁 SANTA’S HELPER', '#22c55e', 12);
+    }
+    function spawnSnowmanEnemy(x) {
+      miniBosses.push({ x: x, y: GROUND_Y, hp: 80, maxHp: 80, speed: 1.2 * skinEnemySpd(), attackCD: 70, hitFlash: 0, facing: x > stick.x ? -1 : 1, alive: true, type: 'snowman_enemy', animTime: 0, vy: 0, contactCD: 0 });
+      createParticles(x, GROUND_Y, 8, '#e2e8f0');
+      createTextParticle(x, GROUND_Y - 62, '⛄ SNOWMAN', '#bae6fd', 12);
+    }
+    function spawnSanta() {
+      miniBosses.push({ x: CW - 180, y: GROUND_Y, hp: SANTA_HP_1, maxHp: SANTA_HP_1, speed: 1.1,
+        attackCD: 90, hitFlash: 0, facing: -1, alive: true, type: 'santa', animTime: 0, vy: 0,
+        state: 'chase', phase: 1, cast: 0, atkCount: 0, blockCD: 0, shieldUp: 0, contactCD: 0 });
+      santaSpikes = [];
+      createTextParticle(CW / 2, 70, '🎅 SANTA', '#fecdd3', 28);
+      createTextParticle(CW / 2, 100, 'PHASE 1 · ' + SANTA_HP_1 + ' HP · SNOW SLAM · ICE SPIKES', '#fda4af', 12);
+      createTextParticle(CW / 2, 124, 'PHASE 2 · ' + SANTA_HP_2 + ' HP · SNOWBALL ORB · BLOCK · DEFLECT', '#94a3b8', 11);
+    }
+    // The helpers: the elf closes in and swings, the snowman keeps its distance and throws.
+    function updateChristmasEnemy(mb, dist) {
+      if (mb.type === 'elf') {
+        if (dist > 40) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
+        mb.attackCD--;
+        if (mb.attackCD <= 0 && dist < 52) {
+          damagePlayer(10, '#22c55e');
+          mb.attackCD = 55;
+          createTextParticle(mb.x, GROUND_Y - 72, '🎁 10', '#22c55e', 12);
+        }
+      } else if (mb.type === 'snowman_enemy') {
+        if (dist < 210) mb.x -= Math.sign(stick.x - mb.x) * mb.speed;
+        else if (dist > 330) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
+        mb.attackCD--;
+        if (mb.attackCD <= 0 && dist < 430) {
+          mb.attackCD = 90;
+          bullets.push({ x: mb.x, y: GROUND_Y - 42, vx: Math.sign(stick.x - mb.x) * 4.6, vy: -0.6, dmg: 5, life: 190, alive: true, isSnowball: true });
+          createParticles(mb.x, GROUND_Y - 42, 5, '#e2e8f0');
+        }
+      } else {
+        updateSanta(mb, dist);
+      }
+    }
+    // Santa: a slow, heavy bruiser. Phase 1 is a snow slam (20) that seeds five ice spikes,
+    // and a second volley of spikes. Phase 2 adds the snowball orb (40) and a shield that
+    // blocks a hit and deflects 2% of the player's maximum HP.
+    function updateSanta(mb, dist) {
+      if (mb.state === undefined) mb.state = 'chase';
+      if (mb.phase === undefined) mb.phase = 1;
+      if (mb.cast === undefined) mb.cast = 0;
+      if (mb.atkCount === undefined) mb.atkCount = 0;
+      if (mb.blockCD === undefined) mb.blockCD = 0;
+      if (mb.contactCD === undefined) mb.contactCD = 0;
+      mb.animTime++;
+      if (mb.contactCD > 0) mb.contactCD--;
+      if (mb.blockCD > 0) mb.blockCD--;
+      var p2 = mb.phase === 2;
+      if (p2 && mb.state === 'chase' && mb.blockCD <= 0) mb.shieldUp = 1;
+      switch (mb.state) {
+        case 'chase':
+          mb.facing = stick.x < mb.x ? -1 : 1;
+          if (dist > 190) mb.x += Math.sign(stick.x - mb.x) * mb.speed * (p2 ? 1.35 : 1);
+          else if (dist < 130) mb.x -= Math.sign(stick.x - mb.x) * mb.speed * 0.6;
+          mb.attackCD--;
+          if (mb.attackCD <= 0) {
+            mb.cast = 0;
+            mb.atkCount++;
+            // Phase 1 rotates two moves; phase 2 can use both and adds the orb.
+            var rot = p2 ? mb.atkCount % 3 : mb.atkCount % 2;
+            mb.state = rot === 0 ? 'slam' : rot === 1 ? 'spikes' : 'orb';
+            if (mb.state === 'slam') createTextParticle(mb.x, GROUND_Y - 200, '❄ SNOW SLAM', '#e0f2fe', 16);
+            else if (mb.state === 'spikes') createTextParticle(mb.x, GROUND_Y - 200, '❄ ICE SPIKES', '#bae6fd', 16);
+            else createTextParticle(mb.x, GROUND_Y - 200, '⛄ SNOWBALL ORB', '#e2e8f0', 16);
+          }
+          break;
+        case 'slam':
+          mb.cast++;
+          if (mb.cast === 22) {
+            createExplosion(mb.x, GROUND_Y - 40, 90, '#e0f2fe');
+            if (Math.abs(stick.x - mb.x) < 130) damagePlayer(SANTA_SLAM_DMG, '#bae6fd');
+            for (var si = 0; si < SANTA_SPIKE_COUNT; si++) {
+              santaSpikes.push({ x: (si + 0.5) * (CW / SANTA_SPIKE_COUNT), life: 150, grow: 0, hit: false });
+            }
+            mb.state = 'chase'; mb.attackCD = 110; mb.cast = 0;
+          }
+          break;
+        case 'spikes':
+          mb.cast++;
+          if (mb.cast === 26) {
+            for (var si2 = 0; si2 < SANTA_SPIKE_COUNT; si2++) santaSpikes.push({ x: (si2 + 0.5) * (CW / SANTA_SPIKE_COUNT), life: 120, grow: 0, hit: false });
+            createTextParticle(mb.x, GROUND_Y - 170, '❄!', '#bae6fd', 18);
+            mb.state = 'chase'; mb.attackCD = 100; mb.cast = 0;
+          }
+          break;
+        case 'orb':
+          mb.cast++;
+          if (mb.cast === 34) {
+            var ang = Math.atan2(stick.y - 35 - (GROUND_Y - 46), stick.x - mb.x);
+            bullets.push({ x: mb.x, y: GROUND_Y - 46, vx: Math.cos(ang) * 4.2, vy: Math.sin(ang) * 4.2, dmg: SANTA_ORB_DMG, life: 220, alive: true, isSnowball: true, big: true });
+            createParticles(mb.x, GROUND_Y - 46, 12, '#e2e8f0');
+            mb.state = 'chase'; mb.attackCD = 120; mb.cast = 0;
+          }
+          break;
+      }
+      // Running out of health in phase 1 is not death: he rises into phase 2 instead.
+      if (mb.phase === 1 && mb.hp <= 0) {
+        mb.phase = 2; mb.hp = SANTA_HP_2; mb.maxHp = SANTA_HP_2; mb.hitFlash = 0;
+        mb.state = 'chase'; mb.attackCD = 90; mb.shieldUp = 1;
+        createExplosion(mb.x, GROUND_Y - 60, 130, '#f472b6');
+        createParticles(mb.x, GROUND_Y - 40, 40, '#fda4af');
+        createTextParticle(CW / 2, 120, '🎅 PHASE 2', '#f9a8d4', 26);
+        createTextParticle(CW / 2, 150, 'SNOWBALL ORB · BLOCK · DEFLECT 2%', '#e2e8f0', 12);
+      }
+    }
+    function drawChristmasBoss(mb, dx) {
+      var hit = mb.hitFlash > 0;
+      // Santa's ice spikes, drawn first so they sit under the fighters.
+      for (var s2 = 0; s2 < santaSpikes.length; s2++) {
+        var sp = santaSpikes[s2];
+        var h = 46 * sp.grow;
+        ctx.fillStyle = sp.hit ? '#94a3b8' : '#bae6fd';
+        ctx.beginPath(); ctx.moveTo(sp.x, GROUND_Y - h); ctx.lineTo(sp.x + 9, GROUND_Y); ctx.lineTo(sp.x - 9, GROUND_Y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath(); ctx.moveTo(sp.x, GROUND_Y - h); ctx.lineTo(sp.x + 3, GROUND_Y - h * 0.4); ctx.lineTo(sp.x - 2, GROUND_Y - h * 0.5); ctx.closePath(); ctx.fill();
+      }
+      if (mb.type === 'elf') {
+        ctx.fillStyle = hit ? '#fff' : '#22c55e'; ctx.fillRect(dx - 8, GROUND_Y - 46, 16, 26);
+        ctx.fillStyle = hit ? '#fff' : '#16a34a'; ctx.fillRect(dx - 12, GROUND_Y - 52, 24, 7);
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(dx, GROUND_Y - 58, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.moveTo(dx - 9, GROUND_Y - 66); ctx.lineTo(dx + 9, GROUND_Y - 66); ctx.lineTo(dx, GROUND_Y - 78); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = hit ? '#fff' : '#166534'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(dx - 10, GROUND_Y - 40); ctx.lineTo(dx - 22, GROUND_Y - 26); ctx.stroke();
+      } else if (mb.type === 'snowman_enemy') {
+        ctx.fillStyle = hit ? '#fff' : '#f8fafc';
+        ctx.beginPath(); ctx.arc(dx, GROUND_Y - 16, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(dx, GROUND_Y - 40, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(dx, GROUND_Y - 54, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(dx - 3, GROUND_Y - 56, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(dx + 3, GROUND_Y - 56, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 53); ctx.lineTo(dx + 8, GROUND_Y - 51); ctx.lineTo(dx, GROUND_Y - 49); ctx.closePath(); ctx.fill();
+      } else {
+        var bodyY = GROUND_Y - 78;
+        ctx.fillStyle = hit ? '#fff' : '#b91c1c'; ctx.fillRect(dx - 20, bodyY + 12, 40, 46);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(dx - 20, bodyY + 44, 40, 8);
+        ctx.fillStyle = hit ? '#fff' : '#fde68a'; ctx.beginPath(); ctx.arc(dx, bodyY - 2, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(dx, bodyY + 5, 13, 0.05, Math.PI - 0.05); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(dx - 5, bodyY - 5, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(dx + 5, bodyY - 5, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(dx, bodyY - 10, 14, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(dx + 13, bodyY - 12, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(dx + 22, bodyY + 20); ctx.lineTo(dx + 34, bodyY - 12); ctx.stroke();
+        if (mb.phase === 2 && mb.shieldUp) {
+          ctx.strokeStyle = 'rgba(147,197,253,0.85)'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(dx, bodyY + 30, 36, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+        }
+        // HP bar, blue in the second phase
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(dx - 32, GROUND_Y - 106, 64, 6);
+        ctx.fillStyle = mb.phase === 2 ? '#38bdf8' : '#f87171';
+        ctx.fillRect(dx - 32, GROUND_Y - 106, 64 * Math.max(0, mb.hp / mb.maxHp), 6);
+        return;
+      }
+      // Helpers get a small health bar too.
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(dx - 16, GROUND_Y - 76, 32, 4);
+      ctx.fillStyle = '#4ade80'; ctx.fillRect(dx - 16, GROUND_Y - 76, 32 * Math.max(0, mb.hp / mb.maxHp), 4);
+    }
+
+    // ---- the winter tick: spikes, freezes, the helper skin's regen, and the spawner ----
+    function updateWinterTick() {
+      for (var si = santaSpikes.length - 1; si >= 0; si--) {
+        var sp = santaSpikes[si];
+        sp.life--;
+        sp.grow = Math.min(1, sp.grow + 0.06);
+        if (!sp.hit && sp.grow > 0.6 && Math.abs(stick.x - sp.x) < 22 && gameState === 'playing') {
+          sp.hit = true;
+          damagePlayer(SANTA_SPIKE_DMG, '#bae6fd');
+        }
+        if (sp.life <= 0) santaSpikes.splice(si, 1);
+      }
+      for (var fi = frozenTargets.length - 1; fi >= 0; fi--) {
+        var ft = frozenTargets[fi];
+        ft.t--;
+        if (ft.t <= 0) { if (ft.obj) ft.obj.speed = ft.speed; frozenTargets.splice(fi, 1); }
+      }
+      if (selectedSkin === 'xmas_helper' && gameState === 'playing' && playerHP > 0 && playerHP < PLAYER_MAX_HP_CURRENT) {
+        santaHealTick++;
+        if (santaHealTick >= 60) {
+          santaHealTick = 0;
+          playerHP = Math.min(PLAYER_MAX_HP_CURRENT, playerHP + Math.max(1, Math.round(PLAYER_MAX_HP_CURRENT * 0.01)));
+          updateHPBar();
+        }
+      } else {
+        santaHealTick = 0;
+      }
+      if (gameMode === 'christmas' && gameState === 'playing') {
+        xmasSpawnTimer--;
+        if (xmasSpawnTimer <= 0) {
+          xmasSpawnTimer = 150;
+          var aliveX = 0;
+          for (var xi = 0; xi < miniBosses.length; xi++) {
+            var xm = miniBosses[xi];
+            if (xm.alive && (xm.type === 'elf' || xm.type === 'snowman_enemy')) aliveX++;
+          }
+          if (aliveX < 4) {
+            var sx2 = Math.random() > 0.5 ? -20 : CW + 20;
+            if (Math.random() > 0.4) spawnElf(sx2); else spawnSnowmanEnemy(sx2);
+          }
+        }
+      }
+      // Santa's fall opens the gauntlet once the arena is clear of him.
+      if (santaGamePending && !miniBosses.some(function (m) { return m.alive && m.type === 'santa'; })) {
+        santaGamePending = false;
+        santaSpikes = [];
+        startSantaMinigame();
+      }
+    }
+
+    // ==================== SANTA'S SPIKE GAUNTLET ====================
+    // Four lanes, four arrows. Hold an arrow to raise the shield in that lane — one lane at
+    // a time — and last 45 seconds with three hearts. Survive and it pays 500 points, five
+    // boss points and two super ice cosmo, doubled because it pays super ice cosmo.
+    var santaGame = null, santaGameRAF = 0;
+    function startSantaMinigame() {
+      var scr = document.getElementById('santaGameScreen');
+      var cv = document.getElementById('santaGameCanvas');
+      if (!scr || !cv) return;
+      scr.classList.remove('hidden');
+      var res = document.getElementById('sgResult'); if (res) res.textContent = '';
+      var closeBtn = document.getElementById('sgClose'); if (closeBtn) closeBtn.classList.add('hidden');
+      gameState = 'paused';
+      santaGame = { hearts: 3, blocked: 0, elapsed: 0, spikes: [], spawnIn: 1.4, shield: -1, over: false, last: performance.now(), keys: {} };
+      var keyLane = { ArrowLeft: 0, ArrowUp: 1, ArrowDown: 2, ArrowRight: 3 };
+      function onDown(e) {
+        if (!santaGame || keyLane[e.key] === undefined) return;
+        e.preventDefault();
+        santaGame.keys[e.key] = true;
+      }
+      function onUp(e) {
+        if (!santaGame || keyLane[e.key] === undefined) return;
+        santaGame.keys[e.key] = false;
+      }
+      santaGame.kd = onDown; santaGame.ku = onUp;
+      document.addEventListener('keydown', onDown);
+      document.addEventListener('keyup', onUp);
+      var c2 = cv.getContext('2d');
+      function frame(now) {
+        if (!santaGame) return;
+        var g = santaGame;
+        var dt = Math.min(0.05, (now - g.last) / 1000);
+        g.last = now;
+        if (!g.over) {
+          g.elapsed += dt;
+          g.shield = g.keys.ArrowLeft ? 0 : g.keys.ArrowUp ? 1 : g.keys.ArrowDown ? 2 : g.keys.ArrowRight ? 3 : -1;
+          g.spawnIn -= dt;
+          if (g.spawnIn <= 0) {
+            g.spawnIn = Math.max(0.55, 1.45 - g.elapsed * 0.012);
+            var lane = Math.floor(Math.random() * 4);
+            g.spikes.push({ lane: lane, d: 0 });
+            if (g.elapsed > 20 && Math.random() < 0.35) g.spikes.push({ lane: (lane + 2) % 4, d: 0 });
+          }
+          for (var i = g.spikes.length - 1; i >= 0; i--) {
+            var s3 = g.spikes[i];
+            s3.d += dt * 120;
+            if (s3.d >= 132) {
+              if (g.shield === s3.lane) g.blocked++;
+              else g.hearts--;
+              g.spikes.splice(i, 1);
+            }
+          }
+          var heartsEl = document.getElementById('sgHearts');
+          if (heartsEl) heartsEl.textContent = '♥'.repeat(Math.max(0, g.hearts)) + '♡'.repeat(Math.max(0, 3 - g.hearts));
+          var te = document.getElementById('sgTimer'); if (te) te.textContent = Math.max(0, Math.ceil(45 - g.elapsed));
+          var se = document.getElementById('sgScore'); if (se) se.textContent = g.blocked;
+          if (g.hearts <= 0) { g.over = true; endSantaGame(false); }
+          else if (g.elapsed >= 45) { g.over = true; endSantaGame(true); }
+        }
+        drawSantaGame(c2, g);
+        if (!g.over) santaGameRAF = requestAnimationFrame(frame);
+      }
+      santaGameRAF = requestAnimationFrame(frame);
+    }
+    function drawSantaGame(c2, g) {
+      var W = 600, H = 360, cx = 300, cy = 180;
+      c2.fillStyle = '#0f172a'; c2.fillRect(0, 0, W, H);
+      c2.fillStyle = 'rgba(226,232,240,0.45)';
+      for (var i = 0; i < 40; i++) {
+        var fx = (i * 137 + g.elapsed * 40) % W, fy = (i * 71 + g.elapsed * (20 + (i % 5) * 6)) % H;
+        c2.beginPath(); c2.arc(fx, fy, 1.4, 0, Math.PI * 2); c2.fill();
+      }
+      var angles = [Math.PI, -Math.PI / 2, Math.PI / 2, 0]; // left, up, down, right
+      for (var L = 0; L < 4; L++) {
+        var a = angles[L];
+        c2.strokeStyle = g.shield === L ? 'rgba(56,189,248,0.9)' : 'rgba(148,163,184,0.22)';
+        c2.lineWidth = g.shield === L ? 5 : 2;
+        c2.beginPath();
+        c2.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
+        c2.lineTo(cx + Math.cos(a) * 162, cy + Math.sin(a) * 162);
+        c2.stroke();
+        if (g.shield === L) {
+          c2.strokeStyle = '#38bdf8'; c2.lineWidth = 9;
+          c2.beginPath(); c2.arc(cx, cy, 54, a - 0.55, a + 0.55); c2.stroke();
+        }
+      }
+      for (var k = 0; k < g.spikes.length; k++) {
+        var sp = g.spikes[k], aa = angles[sp.lane], r = 168 - sp.d;
+        c2.save();
+        c2.translate(cx + Math.cos(aa) * r, cy + Math.sin(aa) * r);
+        c2.rotate(aa + Math.PI / 2);
+        c2.fillStyle = '#bae6fd';
+        c2.beginPath(); c2.moveTo(0, -30); c2.lineTo(11, 12); c2.lineTo(-11, 12); c2.closePath(); c2.fill();
+        c2.restore();
+      }
+      c2.fillStyle = '#e2e8f0'; c2.beginPath(); c2.arc(cx, cy, 17, 0, Math.PI * 2); c2.fill();
+      c2.font = '20px serif'; c2.textAlign = 'center'; c2.fillText('🎅', cx, cy + 7);
+      c2.fillStyle = '#94a3b8'; c2.font = '13px sans-serif';
+      c2.fillText('←', cx - 200, cy + 5); c2.fillText('→', cx + 200, cy + 5);
+      c2.fillText('↑', cx, cy - 178); c2.fillText('↓', cx, cy + 188);
+      c2.textAlign = 'start';
+    }
+    function endSantaGame(win) {
+      var res = document.getElementById('sgResult');
+      var closeBtn = document.getElementById('sgClose');
+      if (win) {
+        // 500 points, 5 boss points, 2 super ice cosmo — and the super ice cosmo doubles it.
+        var pts = 500 * 2, boss = 5 * 2, sup = 2;
+        grantPoints(pts);
+        bossPoints += boss;
+        superIceCosmo += sup;
+        savePoints(); saveIceCosmo();
+        if (res) res.textContent = '❄️ SURVIVED — +' + pts + ' pts · +' + boss + ' 🏆 · +' + sup + ' 🧊 (×2) · ' + santaGame.blocked + ' blocked';
+      } else {
+        if (res) res.textContent = '💥 Out of hearts — no prize this time.';
+      }
+      if (closeBtn) closeBtn.classList.remove('hidden');
+      updateMenuPoints(); updateCandyUI();
+    }
+    function closeSantaGame() {
+      var scr = document.getElementById('santaGameScreen');
+      if (scr) scr.classList.add('hidden');
+      if (santaGame) {
+        document.removeEventListener('keydown', santaGame.kd);
+        document.removeEventListener('keyup', santaGame.ku);
+      }
+      santaGame = null;
+      if (santaGameRAF) { cancelAnimationFrame(santaGameRAF); santaGameRAF = 0; }
+      if (gameState === 'paused') { gameState = 'playing'; resumeGameLoop(); }
+    }
+    function startSantaFight() {
+      if (gameState === 'playing' || gameState === 'paused') return;
+      selectMode('normal');
+      document.getElementById('campaignScreen').classList.add('hidden');
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('playBtn').click();
+      miniBosses = []; dummies = []; bullets = []; enemyGrenades = []; pickups = [];
+      santaSpikes = []; santaGamePending = false;
+      spawnSanta();
+      resumeGameLoop();
+    }
+    window.startSantaFight = startSantaFight;
+    window.startSantaMinigame = startSantaMinigame;
+    (function wireWinterUI() {
+      var wb = document.getElementById('wheelBtn');
+      if (wb) wb.addEventListener('click', function () { document.getElementById('wheelScreen').classList.remove('hidden'); });
+      var wc = document.getElementById('wheelClose');
+      if (wc) wc.addEventListener('click', function () { document.getElementById('wheelScreen').classList.add('hidden'); });
+      var ws = document.getElementById('wheelSpin');
+      if (ws) ws.addEventListener('click', spinWheel);
+      var ss = document.getElementById('santaSecret');
+      if (ss) ss.addEventListener('click', startSantaFight);
+      var sc = document.getElementById('sgClose');
+      if (sc) sc.addEventListener('click', closeSantaGame);
+    })();
+
     function startPhantomMission() {
       document.getElementById('campaignScreen').classList.add('hidden');
       menuScreen.classList.add('hidden');
@@ -17321,12 +17900,52 @@
       }).join('');
     }
 
+    // ==================== ICE COSMO + THE PRIZE WHEEL ====================
+    // Ice cosmo is the Christmas currency: Novarites pays one when he falls, the wheel and
+    // Santa's gauntlet pay more. Super ice cosmo is the rare top-tier coin, and finishing
+    // the gauntlet doubles its prize because of it.
+    var WHEEL_SLICES = [
+      { label: '🪙 +100 points', share: 31, apply: function () { grantPoints(100); return '+100 pts'; } },
+      { label: '🏆 +2 boss points', share: 25, apply: function () { bossPoints += 2; savePoints(); return '+2 🏆'; } },
+      { label: '⚡ +25 energy', share: 20, apply: function () { addCandy(25); return '+25 ⚡'; } },
+      { label: '❄ +2 ice cosmo', share: 15, apply: function () { iceCosmo += 2; saveIceCosmo(); return '+2 ❄'; } },
+      { label: '🧊 ICE GOLEM skin!', share: 9, apply: function () { return grantSkin('ice_golem'); } }
+    ];
+    function grantSkin(id) {
+      if (ownedSkins[id]) { grantPoints(100); return 'already owned → +100 pts'; }
+      ownedSkins[id] = true; saveSkins(); renderSkins();
+      return 'SKIN UNLOCKED';
+    }
+    var wheelSpinning = false, wheelTurns = 0;
+    function spinWheel() {
+      if (wheelSpinning) return;
+      var roll = Math.random() * 100, acc = 0, idx = WHEEL_SLICES.length - 1;
+      for (var i = 0; i < WHEEL_SLICES.length; i++) { acc += WHEEL_SLICES[i].share; if (roll < acc) { idx = i; break; } }
+      var disc = document.getElementById('wheelDisc'), res = document.getElementById('wheelResult');
+      if (!disc) return;
+      wheelSpinning = true;
+      if (res) res.textContent = '';
+      // Land the pointer (top, 12 o'clock) in the middle of the winning slice.
+      var start = 0;
+      for (var j = 0; j < idx; j++) start += WHEEL_SLICES[j].share;
+      var mid = start + WHEEL_SLICES[idx].share / 2;
+      wheelTurns += 5;
+      disc.style.transform = 'rotate(' + (wheelTurns * 360 + (360 - mid)) + 'deg)';
+      setTimeout(function () {
+        var extra = WHEEL_SLICES[idx].apply();
+        wheelSpinning = false;
+        if (res) res.textContent = WHEEL_SLICES[idx].label + (extra ? ' · ' + extra : '');
+        updateMenuPoints(); updateCandyUI();
+      }, 2700);
+    }
+
     // ==================== START ====================
     function updateMenuPoints() {
       var mp = document.getElementById('menuTotalPoints');
       var mb = document.getElementById('menuBossPoints');
       if (mp) mp.textContent = totalPoints;
       if (mb) mb.textContent = bossPoints;
+      updateIceUI();
       updateRankUI();
       updateTraitUI();
     }
@@ -17428,6 +18047,7 @@
       { id: 'timechainer',   name: 'Clockwork Warden',        sub: 'Time Chainer · boss theme' },
       { id: 'novarites',     name: 'Last Dance of the Sleepwalker', sub: 'Novarites · secret boss theme, sung' },
       { id: 'novarites_lyric', name: 'Last Dance (Vocal Playtest)', sub: 'Novarites · sung choir vocal + lyrics' },
+      { id: 'snowy',         name: 'Jingle Bells in the Snow', sub: 'Snow' },
       { id: 'multiverse',    name: 'Multiverse Collapse',     sub: 'Multiverse · synth banger' },
       // Bonus tracks: no map owns them, so they play wherever you like.
       { id: 'neondrive',     name: 'Neon Skyline',            sub: 'Bonus track · no map' },
@@ -18090,7 +18710,7 @@
       plain: '🌳 Plain', boss: '🔥 Boss', rain: '🌧️ Rain', house: '🏠 House', desert: '🏜️ Desert',
       cave: '🦇 Cave', landscape: '🏞️ Landscape', volcano: '🌋 Volcano', flame_pit: '🔥 Flame Pit',
       dark_grave: '🪦 Grave', blood_bath: '🩸 Blood Bath', moist_hill: '⛰️ Moist Hill',
-      shocky_road: '⚡ Shocky Road', cheese: '🧀 Cheese', multiverse: '🌌 Multiverse'
+      shocky_road: '⚡ Shocky Road', cheese: '🧀 Cheese', multiverse: '🌌 Multiverse', snow: '❄️ Snow'
     };
     function hideAll(ids) { ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.add('hidden'); }); }
     function openCustomizeTab(tab) {
