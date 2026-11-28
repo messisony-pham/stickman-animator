@@ -578,6 +578,8 @@
           <button id="codeRedeemBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition-all active:scale-95">🎁 Redeem</button>
         </div>
         <p id="codeStatus" class="text-[10px] text-slate-500 mt-1"></p>
+        <button id="codeListBtn" type="button" class="mt-2 w-full py-1 rounded-lg bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200 transition-all hover:bg-slate-600">📋 Show all codes</button>
+        <div id="codeList" class="hidden mt-2 text-[10px] text-slate-300 bg-slate-900/80 border border-slate-700 rounded-lg p-2 max-h-32 overflow-y-auto space-y-0.5"></div>
       </div>
       <button id="closeSettings" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all">✅ Done</button>
     </div>
@@ -1966,6 +1968,8 @@
       return r.rank.icon + ' ' + r.rank.name;
     }
     let ghostDodgeCharges = 0, ghostDodgeTimer = 0, lastKillsAwarded = 0;
+    // Abyss trait: once per round the first death becomes a ghost revival.
+    let abyssGhost = false, abyssGhostUsed = false;
     const SKIN_COST_MULT = 2;          // each skin's energy price is 2x its base cost
 
     // ==================== ENCHANTED TRAITS ====================
@@ -1989,7 +1993,11 @@
       { id: 'absolute',  name: 'Absolute',  emoji: '🛡️', rarity: 'legendary', weight: 2 / 2,  mult: 3.0,  color: '#fbbf24', desc: '3s IMMORTAL every 10s' },
       { id: 'cosmic',    name: 'Cosmic',    emoji: '🌌',  rarity: 'legendary', weight: 2 / 2,  mult: 3.5,  color: '#818cf8' },
       { id: 'cheese',    name: 'Cheese',    emoji: '🧀',  rarity: 'mythic',    weight: 0.5,    mult: 5.0,  color: '#eab308' },
-      { id: 'adapt',     name: 'Adapt',     emoji: '🧬',  rarity: 'mythic',    weight: 0.25,   mult: 7.5,  color: '#22d3ee', desc: '×7.5 DMG — the strongest roll in the game' }
+      { id: 'adapt',     name: 'Adapt',     emoji: '🧬',  rarity: 'mythic',    weight: 0.25,   mult: 7.5,  color: '#22d3ee', desc: '×7.5 DMG — the strongest roll in the game' },
+      { id: 'rainbow',   name: 'Rainbow',   emoji: '🌈',  rarity: 'legendary', weight: 1,      mult: 3.0,  color: '#f472b6', desc: '×3 DMG' },
+      { id: 'zenith',    name: 'Zenith',    emoji: '☀️', rarity: 'mythic',    weight: 0.35,   mult: 4.0,  color: '#fde68a', desc: '×4 DMG · light pillar every 12s: SPEED buff + 10 DMG' },
+      { id: 'abyss',     name: 'Abyss',     emoji: '🌑',  rarity: 'mythic',    weight: 0.35,   mult: 4.0,  color: '#a78bfa', desc: '×4 DMG · revive once as a ghost: ×3 ATK SPEED, −20% DMG' },
+      { id: 'sacred_cheese', name: 'Sacred Cheese', emoji: '🧀', rarity: 'godly', weight: 0.2, mult: 10.0, color: '#fde047', desc: 'GODLY · ×10 DMG · ×1.5 SPEED' }
     ];
     const RARITY_META = {
       common:    { label: 'Common',    color: '#94a3b8' },
@@ -1997,7 +2005,8 @@
       rare:      { label: 'Rare',      color: '#38bdf8' },
       epic:      { label: 'Epic',      color: '#a855f7' },
       legendary: { label: 'Legendary', color: '#fbbf24' },
-      mythic:    { label: 'Mythic',    color: '#f472b6' }
+      mythic:    { label: 'Mythic',    color: '#f472b6' },
+      godly:     { label: 'Godly',     color: '#fde047' }
     };
     const TRAIT_TOTAL_WEIGHT = TRAITS.reduce(function (s, t) { return s + t.weight; }, 0);
     let ownedTraits = {};
@@ -2017,6 +2026,8 @@
         mult = Math.round(mult * 1.5 * 10) / 10;
       }
       if (selectedChar === 'slayer' && slayerUltActive) mult = Math.round(mult * 2 * 10) / 10; // Sacred Sword ×2 dmg
+      // Abyss ghost form: three times the attack speed costs a fifth of the damage.
+      if (abyssGhost) mult = Math.round(mult * 0.8 * 100) / 100;
       return mult;
     }
     // Absolute trait: 3s of immortality every 10s (600 frames cycle, 180 frames immortal)
@@ -2036,7 +2047,7 @@
       var rar = RARITY_META[picked.rarity];
       var comp = '';
       if (!isNew) {
-        if (picked.rarity === 'legendary' || picked.rarity === 'mythic') { bossPoints += 1; savePoints(); comp = ' <span style="color:#fbbf24">→ +1 🏆 boss point</span>'; }
+        if (picked.rarity === 'legendary' || picked.rarity === 'mythic' || picked.rarity === 'godly') { bossPoints += 1; savePoints(); comp = ' <span style="color:#fbbf24">→ +1 🏆 boss point</span>'; }
         else { grantPoints(100); comp = ' <span style="color:#fbbf24">→ +100 🪙 points</span>'; }
       }
       if (status) { status.innerHTML = (isNew ? '🌟 NEW! ' : '🔁 Duplicate ') + '<b style="color:' + rar.color + '">' + picked.emoji + ' ' + picked.name + '</b> <span style="color:' + rar.color + '">(' + rar.label + ')</span> — DMG ×' + picked.mult + ' • owned ' + ownedTraitCount() + '/' + TRAITS.length + comp; status.style.color = '#e2e8f0'; }
@@ -2073,6 +2084,32 @@
             + '</div>';
         }).join('');
       }
+    }
+
+    // ==================== ZENITH LIGHT PILLARS ====================
+    // Zenith calls down a light pillar every 12 seconds: it hands the player a speed buff
+    // and burns every enemy caught in the beam for a flat 10 damage.
+    var ZENITH_PERIOD = 720, ZENITH_LIGHT_DMG = 10, ZENITH_LIGHT_RADIUS = 190, zenithTimer = ZENITH_PERIOD;
+    function updateZenithLights() {
+      if (equippedTrait !== 'zenith' || gameState !== 'playing') { zenithTimer = ZENITH_PERIOD; return; }
+      zenithTimer--;
+      if (zenithTimer > 0) return;
+      zenithTimer = ZENITH_PERIOD;
+      zenithStrike();
+    }
+    function zenithStrike() {
+      var px = stick.x;
+      createExplosion(px, GROUND_Y - 90, 70, '#fde68a');
+      createParticles(px, GROUND_Y - 40, 30, '#fef08a');
+      createTextParticle(px, GROUND_Y - 152, '☀️ ZENITH LIGHT', '#fde68a', 18);
+      for (var zi = 0; zi < 22; zi++) {
+        createTextParticle(px + (Math.random() - 0.5) * 150, GROUND_Y - 20 - Math.random() * 180, '✦', '#fef9c3', 12);
+      }
+      pickupSpeedTimer = Math.max(pickupSpeedTimer, PICKUP_SPEED_DUR);
+      createTextParticle(px, GROUND_Y - 128, '💨 SPEED ×' + PICKUP_SPEED_MULT, '#22d3ee', 14);
+      dummies.forEach(function (d) { if (d.alive && Math.abs(d.x - px) < ZENITH_LIGHT_RADIUS) dealDamageToDummy(d, ZENITH_LIGHT_DMG, 'zenith'); });
+      miniBosses.forEach(function (mb) { if (mb.alive && Math.abs(mb.x - px) < ZENITH_LIGHT_RADIUS) dealDamageToMiniBoss(mb, ZENITH_LIGHT_DMG, 'zenith'); });
+      if (boss && boss.alive && Math.abs(boss.x - px) < ZENITH_LIGHT_RADIUS) dealDamageToBoss(ZENITH_LIGHT_DMG, 'zenith');
     }
 
     // ==================== SHOP UPGRADES (permanent across runs) ====================
@@ -6616,7 +6653,33 @@
       'TRAIT!': { points: 0, bossPts: 5, freeTraitRoll: 1 },
       '2212022019.192010': { points: 30000, bossPts: 1000 },
       'THEMINHCOOL65': { points: 650, bossPts: 0 },
+      'ARD3356SS': { points: 0, bossPts: 0, traits: ['rainbow', 'zenith', 'abyss', 'sacred_cheese'], traitEquip: 'sacred_cheese' },
+      'CHRISTMAS': { points: 0, bossPts: 0, ice: 5, superIce: 1 },
     };
+    // Every code, spelled out with what it pays — the settings panel renders this list.
+    function codeRewardLabel(r) {
+      var bits = [];
+      if (r.points) bits.push('+' + r.points + ' 🪙');
+      if (r.bossPts) bits.push('+' + r.bossPts + ' 🏆');
+      if (r.ice) bits.push('+' + r.ice + ' ❄ ice cosmo');
+      if (r.superIce) bits.push('+' + r.superIce + ' 🧊 super cosmo');
+      if (r.ally === 'healer') bits.push('free Healer ally');
+      if (r.bg) bits.push('cheese background');
+      if (r.cheeser) bits.push('CHEESER character');
+      if (r.traits) bits.push('🌈 Rainbow · ☀️ Zenith · 🌑 Abyss · 🧀 Sacred Cheese');
+      if (r.freeTraitRoll) bits.push('+ free trait roll');
+      return bits.length ? bits.join(' · ') : 'nothing';
+    }
+    function renderCodeList() {
+      var box = document.getElementById('codeList');
+      if (!box) return;
+      var rows = [];
+      for (var k in CODE_REWARDS) {
+        if (!Object.prototype.hasOwnProperty.call(CODE_REWARDS, k)) continue;
+        rows.push('<div><b style="color:#fcd34d">' + k + '</b> — ' + codeRewardLabel(CODE_REWARDS[k]) + '</div>');
+      }
+      box.innerHTML = rows.join('');
+    }
     function redeemCode() {
       var input = document.getElementById('codeInput');
       var status = document.getElementById('codeStatus');
@@ -6630,7 +6693,18 @@
       grantPoints(reward.points); bossPoints += reward.bossPts; savePoints();
       // Special rewards
       var msg = '';
-      if (reward.ally === 'healer') {
+      if (reward.traits) {
+        reward.traits.forEach(function (id) { ownedTraits[id] = true; });
+        saveOwnedTraits();
+        if (reward.traitEquip) { equippedTrait = reward.traitEquip; localStorage.setItem('sm_equippedTrait', equippedTrait); }
+        updateTraitUI();
+        msg = '✅ 🌈 RAINBOW · ☀️ ZENITH · 🌑 ABYSS · 🧀 SACRED CHEESE unlocked — Sacred Cheese equipped!';
+      } else if (reward.ice) {
+        iceCosmo += reward.ice;
+        superIceCosmo += reward.superIce || 0;
+        saveIceCosmo(); updateCandyUI();
+        msg = '✅ +' + reward.ice + ' ❄ ICE COSMO & +' + (reward.superIce || 0) + ' 🧊 SUPER COSMO!';
+      } else if (reward.ally === 'healer') {
         shopUpgrades.summonHealer = SHOP_MAX_LEVELS.summonHealer;
         saveUpgrades();
         msg = '✅ Free Healer Ally unlocked!';
@@ -6662,6 +6736,16 @@
     document.getElementById('codeRedeemBtn').addEventListener('click', redeemCode);
     document.getElementById('codeInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') redeemCode(); });
     document.getElementById('traitRollBtn').addEventListener('click', rollTrait);
+    (function wireCodeList() {
+      var btn = document.getElementById('codeListBtn');
+      var box = document.getElementById('codeList');
+      if (!btn || !box) return;
+      renderCodeList();
+      btn.addEventListener('click', function () {
+        var open = box.classList.toggle('hidden') === false;
+        btn.textContent = open ? '📋 Hide codes' : '📋 Show all codes';
+      });
+    })();
     updateTraitUI();
     document.getElementById('playBtn').addEventListener('click', () => {
       menuScreen.classList.add('hidden'); gameUI.classList.remove('hidden'); gameUI.classList.add('flex');
@@ -10248,13 +10332,15 @@
       createParticles(stick.x, stick.y - 30, 5, color || '#f87171');
       canvasWrap.classList.add('shake'); setTimeout(() => canvasWrap.classList.remove('shake'), 200);
       if (playerHP <= playerHpFloor()) {
+        // Abyss: death is a costume change — one ghost revival per round.
+        if (equippedTrait === 'abyss' && !abyssGhostUsed) { reviveAbyss(); return; }
         // Taoist: death is not the end — one revival at half health, every round.
         if (selectedChar === 'taoist' && !taoistReviveUsed) { reviveTaoist(); return; }
         gameState = 'gameover'; createParticles(stick.x, stick.y - 30, 30, '#ef4444'); if (campaignMode) { var gos = document.getElementById('gameoverScreen');        var dlv = campaignLvDef(); document.getElementById('gameoverMsg').textContent = 'You were defeated in ' + (dlv ? dlv.name : ('Level ' + campaignLevel)); gos.classList.remove('hidden'); } }
     }
 
     function dealDamageToDummy(d, dmg, source) {
-      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
@@ -10276,7 +10362,7 @@
     }
 
     function dealDamageToBoss(dmg, source, srcX) {
-      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult()); vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult()); vampireHeal(dmg);
       // Also hit sentinel if source is close
       if (sentinel && sentinel.alive) {
         var sx = srcX !== undefined ? srcX : stick.x;
@@ -10346,7 +10432,7 @@
     }
 
     function dealDamageToMiniBoss(mb, dmg, source) {
-      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult());
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult());
       // The Ancient Colossal shrugs off half of everything thrown at it.
       if (mb.dmgReduction) dmg = Math.max(1, Math.floor(dmg * (1 - mb.dmgReduction)));
       // Novarites' 100-point shield soaks every hit at 70% reduction until it breaks.
@@ -10378,7 +10464,7 @@
       if (mb.type === 'santa') {
         // Phase 1 ends at zero and he rises colder, not dead. Phase 2 is the real end.
         if (mb.phase === 1) { mb.hp = 0; return; }
-        if (mb.hp <= 0 && !santaGamePending) santaGamePending = true;
+        if (mb.hp <= 0 && !santaGamePending) { santaGamePending = true; scheduleSantaMinigame(); }
       }
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(mb.x, GROUND_Y - 55, '-' + dmg, c, 14);
@@ -11742,6 +11828,8 @@
       if (pickupJumpTimer > 0) pickupJumpTimer--;
       let targetVx = 0;
       var spdMult = (getShopUpgradeEffect('speed') + MOVE_SPEED_BONUS / MOVE_SPEED) * skinSpeedMult(); if (pickupSpeedTimer > 0) spdMult *= PICKUP_SPEED_MULT; if (selectedChar === 'ultra') spdMult *= ULTRA_SPEED_MULT; if (selectedChar === 'antidot') spdMult *= ANTIDOT_SPEED_MULT; spdMult *= lvSpeedMult();
+      // Sacred Cheese: the godly roll moves half again as fast.
+      if (equippedTrait === 'sacred_cheese') spdMult *= 1.5;
       // ---- Sprint ------------------------------------------------------------
       // Deliberately works with NO extra button: holding a direction for ~half a second
       // breaks into a sprint, and SHIFT breaks into it instantly on a keyboard. That way
@@ -11782,7 +11870,7 @@
         else if (Math.abs(stick.vx) > 0.5) stick.state = sprinting ? 'sprint' : 'walk';
         else stick.state = 'idle';
       }
-      if (attackCooldown > 0) { attackCooldown -= getShopUpgradeEffect('atkSpeed') > 0 ? (1 / getShopUpgradeEffect('atkSpeed')) : 1; if (attackCooldown < 0) attackCooldown = 0; if (attackCooldown === 0 && (stick.state === 'shoot' || stick.state === 'kick' || stick.state === 'grenade')) stick.state = Math.abs(stick.vx) > 0.5 ? 'walk' : 'idle'; }
+      if (attackCooldown > 0) { attackCooldown -= (getShopUpgradeEffect('atkSpeed') > 0 ? (1 / getShopUpgradeEffect('atkSpeed')) : 1) * (abyssGhost ? 3 : 1); if (attackCooldown < 0) attackCooldown = 0; if (attackCooldown === 0 && (stick.state === 'shoot' || stick.state === 'kick' || stick.state === 'grenade')) stick.state = Math.abs(stick.vx) > 0.5 ? 'walk' : 'idle'; }
       // Sprint needs a wind-down: releasing the direction resets the counter, and the
       // state can never stick on 'sprint' while standing still.
       if (!sprinting && stick.state === 'sprint') stick.state = Math.abs(stick.vx) > 0.5 ? 'walk' : 'idle';
@@ -13304,9 +13392,10 @@
       // Ultra's 3rd-ult time stop freezes every enemy (they do not walk, shoot or summon),
       // while the player, his abilities and his own projectiles keep running.
       var frozen = ultraTimeFrozen();
-      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
+      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
       // A taoist with his revival intact never stays dead: this catches every damage path
       // that sets 'gameover' directly (boss auras, airstrikes, bone hands, campaign deaths).
+      if (gameState === 'gameover' && equippedTrait === 'abyss' && !abyssGhostUsed) { gameState = 'playing'; reviveAbyss(); }
       if (gameState === 'gameover' && selectedChar === 'taoist' && !taoistReviveUsed) { gameState = 'playing'; reviveTaoist(); }
       // A death has to END the round on screen. gameLoop only re-arms itself while the
       // state is 'playing', so whichever frame flipped the state to 'gameover' was the
@@ -16421,11 +16510,10 @@
           }
         }
       }
-      // Santa's fall opens the gauntlet once the arena is clear of him.
+      // Santa's fall opens the gauntlet once the arena is clear of him (idempotent).
       if (santaGamePending && !miniBosses.some(function (m) { return m.alive && m.type === 'santa'; })) {
-        santaGamePending = false;
         santaSpikes = [];
-        startSantaMinigame();
+        scheduleSantaMinigame();
       }
     }
 
@@ -16433,15 +16521,33 @@
     // Four lanes, four arrows. Hold an arrow to raise the shield in that lane — one lane at
     // a time — and last 45 seconds with three hearts. Survive and it pays 500 points, five
     // boss points and two super ice cosmo, doubled because it pays super ice cosmo.
-    var santaGame = null, santaGameRAF = 0;
+    var santaGame = null, santaGameRAF = 0, santaGameTimer = 0;
+    // Santa's fall opens the gauntlet. The handoff runs on a short timer instead of polling
+    // the mini-boss list from the fight loop: polling could miss the frame he was removed
+    // (and stopped completely with him), which left the arena frozen instead of opening
+    // the game. The timer also lets his death particles finish first.
+    function scheduleSantaMinigame() {
+      if (santaGameTimer) return;
+      santaGameTimer = window.setTimeout(function () {
+        santaGameTimer = 0;
+        if (santaGame || gameState === 'gameover') return;
+        startSantaMinigame();
+      }, 450);
+    }
     function startSantaMinigame() {
+      if (santaGame) return;
+      if (santaGameTimer) { clearTimeout(santaGameTimer); santaGameTimer = 0; }
+      santaGamePending = false;
       var scr = document.getElementById('santaGameScreen');
       var cv = document.getElementById('santaGameCanvas');
       if (!scr || !cv) return;
+      // Freeze the fight before the panel paints so only the gauntlet loop runs.
+      gameState = 'paused';
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = 0; }
       scr.classList.remove('hidden');
+      scr.style.display = 'flex';
       var res = document.getElementById('sgResult'); if (res) res.textContent = '';
       var closeBtn = document.getElementById('sgClose'); if (closeBtn) closeBtn.classList.add('hidden');
-      gameState = 'paused';
       santaGame = { hearts: 3, blocked: 0, elapsed: 0, spikes: [], spawnIn: 1.4, shield: -1, over: false, last: performance.now(), keys: {} };
       var keyLane = { ArrowLeft: 0, ArrowUp: 1, ArrowDown: 2, ArrowRight: 3 };
       function onDown(e) {
@@ -16550,7 +16656,7 @@
     }
     function closeSantaGame() {
       var scr = document.getElementById('santaGameScreen');
-      if (scr) scr.classList.add('hidden');
+      if (scr) { scr.classList.add('hidden'); scr.style.display = ''; }
       if (santaGame) {
         document.removeEventListener('keydown', santaGame.kd);
         document.removeEventListener('keyup', santaGame.ku);
@@ -16567,6 +16673,7 @@
       document.getElementById('playBtn').click();
       miniBosses = []; dummies = []; bullets = []; enemyGrenades = []; pickups = [];
       santaSpikes = []; santaGamePending = false;
+      if (santaGameTimer) { clearTimeout(santaGameTimer); santaGameTimer = 0; }
       spawnSanta();
       resumeGameLoop();
     }
@@ -17125,6 +17232,19 @@
     // ==================== TAOIST ABILITIES ====================
     // One revival per round, at half health, with a short grace window so the same wave
     // cannot instantly kill him again.
+    // Abyss: the first death of the round is a costume change. He comes back as a ghost —
+    // three times the attack speed, but a fifth of his damage is left behind.
+    function reviveAbyss() {
+      abyssGhostUsed = true; abyssGhost = true;
+      playerHP = Math.max(1, Math.floor(PLAYER_MAX_HP_CURRENT * 0.5));
+      updateHPBar();
+      gracePeriod = 120;
+      createExplosion(stick.x, GROUND_Y - 40, 90, '#7c3aed');
+      createParticles(stick.x, GROUND_Y - 30, 40, '#a78bfa');
+      createTextParticle(CW / 2, 118, '🌑 ABYSS GHOST', '#a78bfa', 26);
+      createTextParticle(CW / 2, 148, '×3 ATK SPEED · −20% DMG', '#c4b5fd', 12);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 600);
+    }
     function reviveTaoist() {
       taoistReviveUsed = true;
       var revivePct = taoistAscendedNow() ? TAOIST_REVIVE_PCT_ASCENDED : TAOIST_REVIVE_PCT;
@@ -17782,6 +17902,8 @@
       ninjaUltCD = 0; ninjaUltActive = false; ninjaUltTimer = 0; ninjaUltSlashTimer = 0; ninjaKunais = []; ninjaSlashTrails = [];
       botJetpackCD = 0; botJetpackFlying = false; botJetpackTimer = 0;
       pickupSpeedTimer = 0; pickupDmgTimer = 0; pickupJumpTimer = 0; pickupWingTimer = 0;
+      // Abyss/zenith trait state is per-round too.
+      abyssGhost = false; abyssGhostUsed = false; zenithTimer = ZENITH_PERIOD;
       ghostDodgeCharges = 5; ghostDodgeTimer = 0; lastKillsAwarded = 0;
       botLaserActive = false; botLaserTimer = 0; botLaserTickTimer = 0;
       botStriderCD = 0;      botNuclearCD = 0; botNuclearSpeedTimer = 0; MOVE_SPEED_BONUS = 0; botStunTimer = 0;
