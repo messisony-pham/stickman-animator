@@ -16590,14 +16590,18 @@
           g.elapsed += dt;
           // Touch buttons take priority; the arrow keys drive the same one-lane shield.
           g.shield = g.touchLane >= 0 ? g.touchLane : (g.keys.ArrowLeft ? 0 : g.keys.ArrowUp ? 1 : g.keys.ArrowDown ? 2 : g.keys.ArrowRight ? 3 : -1);
-          g.spawnIn -= dt;
-          if (g.spawnIn <= 0) {
-            g.spawnIn = Math.max(0.55, 1.45 - g.elapsed * 0.012);
-            var lane = Math.floor(Math.random() * 4);
-            g.spikes.push({ lane: lane, d: 0, v: 120 });
-            // The paired spike crawls in at half speed, so it lands about a second after the
-            // first one — enough time to swing the shield across to its lane.
-            if (g.elapsed > 20 && Math.random() < 0.35) g.spikes.push({ lane: (lane + 2) % 4, d: 0, v: 58 });
+          // Only one volley is allowed on the field at a time: the spawn timer pauses while
+          // any spike is still travelling, so the next wave waits until the arena is clear.
+          if (g.spikes.length === 0) {
+            g.spawnIn -= dt;
+            if (g.spawnIn <= 0) {
+              g.spawnIn = Math.max(0.55, 1.45 - g.elapsed * 0.012);
+              var lane = Math.floor(Math.random() * 4);
+              g.spikes.push({ lane: lane, d: 0, v: 120 });
+              // The paired spike crawls in at half speed, so it lands about a second after the
+              // first one — enough time to swing the shield across to its lane.
+              if (g.elapsed > 20 && Math.random() < 0.35) g.spikes.push({ lane: (lane + 2) % 4, d: 0, v: 58 });
+            }
           }
           for (var i = g.spikes.length - 1; i >= 0; i--) {
             var s3 = g.spikes[i];
