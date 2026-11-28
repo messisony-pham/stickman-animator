@@ -1491,7 +1491,9 @@
     const PHANTOM_HP = 100, PHANTOM_MIN_HP = -150;
     const PHANTOM_PUNCH_DMG = 9, PHANTOM_PUNCH_CD = 14, PHANTOM_PUNCH_RANGE = 60;
     const PHANTOM_TELEPORT_WINDUP = 60, PHANTOM_TELEPORT_CD = 240;
-    const PHANTOM_POSSESS_DMG = 15, PHANTOM_POSSESS_CD = 600, PHANTOM_POSSESS_DUR = 240;
+    // Possess takes the enemy's controls for 5 seconds (300 frames) instead of deleting it,
+    // so it can never one-shot a target or erase a mini-boss like Novarites.
+    const PHANTOM_POSSESS_DMG = 15, PHANTOM_POSSESS_CD = 600, PHANTOM_POSSESS_DUR = 300;
     const PHANTOM_EXPLODE_DMG = 20, PHANTOM_EXPLODE_CD = 300, PHANTOM_EXPLODE_RADIUS = 150;
     const PHANTOM_DASH_DMG = 10, PHANTOM_DASH_CD = 240, PHANTOM_DASH_DIST = 220, PHANTOM_DASH_SPD = 26;
     const PHANTOM_RAIN_DMG = 2, PHANTOM_RAIN_CD = 600, PHANTOM_RAIN_DUR = 360, PHANTOM_RAIN_TICK = 6;
@@ -10530,6 +10532,8 @@
         if (gracePeriod > 0) return;
         // Stun check (bots nuclear)
         if (d.stunTimer && d.stunTimer > 0) { d.stunTimer--; d.hitFlash = 2; return; }
+        // Phantom possess: the target is under the player's control and does nothing.
+        if (d.possessTimer > 0) { d.possessTimer--; d.hitFlash = 2; return; }
         // Taoist seal: a talisman freezes the enemy in place — no walking, no attacking.
         if (d.sealTimer && d.sealTimer > 0) { d.sealTimer--; d.hitFlash = 2; return; }
         const dist = Math.abs(stick.x - d.x);
@@ -10601,6 +10605,7 @@
       dummies.forEach(d => {
         if (!d.alive || !d.isCrossbow) return;
         if (gracePeriod > 0) return;
+        if (d.possessTimer > 0) { d.possessTimer--; d.hitFlash = 2; return; }
         d.flyTime++;
         const dist = Math.abs(stick.x - d.x);
         d.facing = stick.x < d.x ? -1 : 1;
@@ -10635,6 +10640,7 @@
       dummies.forEach(d => {
         if (!d.alive || !d.isKamikaze) return;
         if (gracePeriod > 0) return;
+        if (d.possessTimer > 0) { d.possessTimer--; d.hitFlash = 2; return; }
         const dist = Math.abs(stick.x - d.x);
         d.facing = stick.x < d.x ? -1 : 1;
         d.x += Math.sign(stick.x - d.x) * KAMIKAZE_SPD;
@@ -10948,6 +10954,8 @@
       miniBosses.forEach(mb => {
         if (!mb.alive || gracePeriod > 0) return;
         if (mb.sealTimer > 0) { mb.sealTimer--; mb.hitFlash = 2; return; }
+        // Phantom possess holds a mini-boss still for five seconds.
+        if (mb.possessTimer > 0) { mb.possessTimer--; mb.hitFlash = 2; return; }
         const dist = Math.abs(stick.x - mb.x);
         mb.facing = stick.x < mb.x ? -1 : 1;
         if (mb.hitFlash > 0) mb.hitFlash--;
@@ -16541,6 +16549,10 @@
       var scr = document.getElementById('santaGameScreen');
       var cv = document.getElementById('santaGameCanvas');
       if (!scr || !cv) return;
+      // The panel is authored inside the menu overlay, which is hidden while a fight runs —
+      // a hidden ancestor kept the gauntlet invisible, so the game just froze instead.
+      // Move it under <body> before showing it so it always paints above the fight.
+      if (scr.parentNode !== document.body) document.body.appendChild(scr);
       // Freeze the fight before the panel paints so only the gauntlet loop runs.
       gameState = 'paused';
       if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = 0; }
@@ -16992,8 +17004,14 @@
 
     function possessEnemy(ex) {
       createParticles(ex, GROUND_Y - 30, 16, '#7c3aed');
-      createTextParticle(ex, GROUND_Y - 78, '🌑 POSSESSED!', '#a78bfa', 16);
+      createTextParticle(ex, GROUND_Y - 78, '🌑 POSSESSED! 5s', '#a78bfa', 16);
       allies.push({ x: ex, y: GROUND_Y, type: 'attacker', hp: 200, maxHp: 200, attackCD: ALLY_ATTACKER_CD, life: PHANTOM_POSSESS_DUR, hitFlash: 0, alive: true, facing: -1, speed: 1.0 });
+    }
+    // Control for five seconds: the target stays alive (and killable) but stops acting until
+    // the timer runs out. Never set alive = false here — that was the one-shot bug.
+    function controlEnemy(target) {
+      target.possessTimer = PHANTOM_POSSESS_DUR;
+      target.attackCD = Math.max(target.attackCD || 0, PHANTOM_POSSESS_DUR);
     }
     function performPhantomPunch() {
       if (phantomPunchCD > 0 || stick.state === 'dash') return;
@@ -17075,8 +17093,8 @@
         p.x += p.vx; p.y += p.vy; p.timer--;
         if (p.timer <= 0) return;
         var hit = false;
-        dummies.forEach(function(d) { if (!hit && d.alive && Math.abs(p.x - d.x) < 26 && Math.abs(p.y - (GROUND_Y - 30)) < 45) { hit = true; d.alive = false; possessEnemy(d.x); } });
-        miniBosses.forEach(function(mb) { if (!hit && mb.alive && Math.abs(p.x - mb.x) < 26 && Math.abs(p.y - (GROUND_Y - 30)) < 50) { hit = true; mb.alive = false; possessEnemy(mb.x); } });
+        dummies.forEach(function(d) { if (!hit && d.alive && Math.abs(p.x - d.x) < 26 && Math.abs(p.y - (GROUND_Y - 30)) < 45) { hit = true; controlEnemy(d); possessEnemy(d.x); } });
+        miniBosses.forEach(function(mb) { if (!hit && mb.alive && Math.abs(p.x - mb.x) < 26 && Math.abs(p.y - (GROUND_Y - 30)) < 50) { hit = true; controlEnemy(mb); possessEnemy(mb.x); } });
         if (!hit && boss && boss.alive && Math.abs(p.x - boss.x) < 30) { hit = true; createParticles(p.x, p.y, 12, '#7c3aed'); }
         if (hit) p.timer = 0;
       });
