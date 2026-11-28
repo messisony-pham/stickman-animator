@@ -6773,6 +6773,19 @@
       }
       var st = document.getElementById('adminStatus');
       if (st) st.textContent = adminOn ? '🛡 Admin ON — CHEESER unlocked, every code revealed.' : '';
+      // The code list is an admin-only reveal: without admin ON there is no Show button,
+      // so the codes stay hidden for everyone else.
+      var lb = document.getElementById('codeListBtn');
+      if (lb) {
+        lb.classList.toggle('hidden', !adminOn);
+        lb.textContent = adminOn ? '📋 Hide codes' : '📋 Show all codes';
+      }
+      if (!adminOn) {
+        // Also drop the rendered rows, so the codes are not sitting in the DOM while
+        // admin mode is off.
+        var cb = document.getElementById('codeList');
+        if (cb) { cb.classList.add('hidden'); cb.innerHTML = ''; }
+      }
     }
     function applyAdminPerks() {
       // CHEESER is otherwise a secret code plus 100 boss points.
@@ -6823,8 +6836,9 @@
       var btn = document.getElementById('codeListBtn');
       var box = document.getElementById('codeList');
       if (!btn || !box) return;
-      renderCodeList();
+      if (adminOn) renderCodeList();
       btn.addEventListener('click', function () {
+        if (!adminOn) return; // codes are only revealed while admin mode is on
         var open = box.classList.toggle('hidden') === false;
         btn.textContent = open ? '📋 Hide codes' : '📋 Show all codes';
       });
