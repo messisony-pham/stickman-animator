@@ -586,6 +586,8 @@
         <p id="codeStatus" class="text-[10px] text-slate-500 mt-1"></p>
         <button id="codeListBtn" type="button" class="mt-2 w-full py-1 rounded-lg bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200 transition-all hover:bg-slate-600">📋 Show all codes</button>
         <div id="codeList" class="hidden mt-2 text-[10px] text-slate-300 bg-slate-900/80 border border-slate-700 rounded-lg p-2 max-h-32 overflow-y-auto space-y-0.5"></div>
+        <button id="adminToggleBtn" type="button" class="hidden mt-2 w-full py-1.5 rounded-lg bg-rose-700 border border-rose-500 text-[10px] font-bold text-white transition-all hover:bg-rose-600 active:scale-95">🛡 ADMIN: OFF</button>
+        <p id="adminStatus" class="text-[10px] text-emerald-300 mt-1"></p>
       </div>
       <button id="closeSettings" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all">✅ Done</button>
     </div>
@@ -6663,6 +6665,9 @@
       'THEMINHCOOL65': { points: 650, bossPts: 0 },
       'ARD3356SS': { points: 0, bossPts: 0, traits: ['rainbow', 'zenith', 'abyss', 'sacred_cheese'], traitEquip: 'sacred_cheese' },
       'CHRISTMAS': { points: 0, bossPts: 0, ice: 5, superIce: 1 },
+      // Admin code: unlocks the ADMIN on/off button in this panel. Turning it on unlocks
+      // CHEESER, reveals every code and pays a one-time admin wallet.
+      'ADMING26SORUM': { points: 0, bossPts: 0, admin: true },
     };
     // Every code, spelled out with what it pays — the settings panel renders this list.
     function codeRewardLabel(r) {
@@ -6676,6 +6681,7 @@
       if (r.cheeser) bits.push('CHEESER character');
       if (r.traits) bits.push('🌈 Rainbow · ☀️ Zenith · 🌑 Abyss · 🧀 Sacred Cheese');
       if (r.freeTraitRoll) bits.push('+ free trait roll');
+      if (r.admin) bits.push('ADMIN panel: CHEESER · every code revealed · +70000 🪙 · +300 🏆 · +300 ⚡');
       return bits.length ? bits.join(' · ') : 'nothing';
     }
     function renderCodeList() {
@@ -6728,6 +6734,9 @@
         localStorage.setItem('sm_cheeserUnlocked', 'true');
         updateCharLockUI();
         msg = '✅ 🧀 CHEESER SECRET CHARACTER unlocked! Need 100🏆 to recruit.';
+      } else if (reward.admin) {
+        adminUnlocked = true; saveAdminState(); setAdminMode(true);
+        msg = '✅ 🛡 ADMIN UNLOCKED — the ADMIN button below turns admin mode on or off.';
       } else if (reward.freeTraitRoll) {
         updateTraitUI();
         rollTrait(true);
@@ -6741,6 +6750,72 @@
       if (input) input.value = '';
       updateMenuPoints();
     }
+    // ---- ADMIN MODE ----
+    // Redeeming the admin code unlocks this; the button below the code list then flips the
+    // perks on and off. The wallet grant happens once, so toggling can't print points.
+    var adminUnlocked = localStorage.getItem('sm_adminUnlocked') === 'true';
+    var adminOn = localStorage.getItem('sm_adminOn') === 'true';
+    var adminGranted = localStorage.getItem('sm_adminGranted') === 'true';
+    function saveAdminState() {
+      try {
+        localStorage.setItem('sm_adminUnlocked', adminUnlocked ? 'true' : 'false');
+        localStorage.setItem('sm_adminOn', adminOn ? 'true' : 'false');
+      } catch (e) {}
+    }
+    function updateAdminUI() {
+      var btn = document.getElementById('adminToggleBtn');
+      if (btn) {
+        btn.classList.toggle('hidden', !adminUnlocked);
+        btn.textContent = adminOn ? '🛡 ADMIN: ON — click to turn off' : '🛡 ADMIN: OFF — click to turn on';
+        btn.className = 'mt-2 w-full py-1.5 rounded-lg border text-[10px] font-bold text-white transition-all active:scale-95 ' +
+          (adminOn ? 'bg-emerald-600 border-emerald-400 hover:bg-emerald-500' : 'bg-rose-700 border-rose-500 hover:bg-rose-600') +
+          (adminUnlocked ? '' : ' hidden');
+      }
+      var st = document.getElementById('adminStatus');
+      if (st) st.textContent = adminOn ? '🛡 Admin ON — CHEESER unlocked, every code revealed.' : '';
+    }
+    function applyAdminPerks() {
+      // CHEESER is otherwise a secret code plus 100 boss points.
+      if (!cheeserUnlocked) {
+        cheeserUnlocked = true;
+        try { localStorage.setItem('sm_cheeserUnlocked', 'true'); } catch (e) {}
+      }
+      updateCharLockUI();
+      // Reveal every redeem code in the list.
+      var box = document.getElementById('codeList'), lb = document.getElementById('codeListBtn');
+      if (box) { renderCodeList(); box.classList.remove('hidden'); }
+      if (lb) lb.textContent = '📋 Hide codes';
+      // One-time admin wallet: 70000 points, 300 boss points, 300 energy.
+      if (!adminGranted) {
+        adminGranted = true;
+        try { localStorage.setItem('sm_adminGranted', 'true'); } catch (e) {}
+        grantPoints(70000);
+        bossPoints += 300; savePoints();
+        candy += 300; saveCandy();
+        updateMenuPoints();
+        var st2 = document.getElementById('adminStatus');
+        if (st2) st2.textContent = '🛡 Admin ON — +70000 🪙 · +300 🏆 · +300 ⚡ · CHEESER unlocked, every code revealed.';
+      }
+    }
+    function setAdminMode(on) {
+      adminOn = !!on;
+      if (!adminOn) {
+        var box = document.getElementById('codeList');
+        if (box) box.classList.add('hidden');
+        var lb = document.getElementById('codeListBtn');
+        if (lb) lb.textContent = '📋 Show all codes';
+      }
+      saveAdminState();
+      // Paint the button first, so applyAdminPerks() can leave its payout line in place.
+      updateAdminUI();
+      if (adminOn) applyAdminPerks();
+    }
+    (function wireAdminUI() {
+      var btn = document.getElementById('adminToggleBtn');
+      if (btn) btn.addEventListener('click', function () { setAdminMode(!adminOn); });
+      updateAdminUI();
+      if (adminOn) { try { applyAdminPerks(); } catch (e) {} }
+    })();
     document.getElementById('codeRedeemBtn').addEventListener('click', redeemCode);
     document.getElementById('codeInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') redeemCode(); });
     document.getElementById('traitRollBtn').addEventListener('click', rollTrait);
