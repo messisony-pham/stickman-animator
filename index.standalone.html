@@ -236,7 +236,7 @@
       </div>
       <h1 id="menuTitle" class="text-4xl font-bold tracking-tight mb-2">Stick Fighter Universe</h1>
       <p id="menuSub" class="text-slate-400 text-sm mb-2">Choose your character</p>
-      <div id="menuPoints" class="text-xs text-slate-500 mb-4 flex gap-4 justify-center flex-wrap"><span>🪙 <span id="menuTotalPoints" class="text-amber-400 font-bold">0</span> pts</span><span>🏆 <span id="menuBossPoints" class="text-purple-400 font-bold">0</span> boss pts</span><span id="menuCandyWrap" title="Energy points — earned by killing enemies">⚡ <span id="menuEnergy" class="text-sky-400 font-bold">0</span> energy</span><span id="menuRankWrap" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span><span title="Ice cosmo — beating Novarites pays one">❄ <span id="menuIceCosmo" class="text-cyan-300 font-bold">0</span> ice</span><span title="Super ice cosmo — the Christmas jackpot">🧊 <span id="menuSuperCosmo" class="text-cyan-200 font-bold">0</span> super</span></div>
+      <div id="menuPoints" class="text-xs text-slate-500 mb-4 flex gap-4 justify-center flex-wrap"><span>🪙 <span id="menuTotalPoints" class="text-amber-400 font-bold">0</span> pts</span><span>🏆 <span id="menuBossPoints" class="text-purple-400 font-bold">0</span> boss pts</span><span id="menuCandyWrap" title="Energy points — earned by killing enemies">⚡ <span id="menuEnergy" class="text-sky-400 font-bold">0</span> energy</span><span id="menuRankWrap" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span><span title="Ice cosmo — every Christmas enemy killed pays one">❄ <span id="menuIceCosmo" class="text-cyan-300 font-bold">0</span> ice</span><span title="Super ice cosmo — the Christmas jackpot">🧊 <span id="menuSuperCosmo" class="text-cyan-200 font-bold">0</span> super</span></div>
 
       <!-- Record strip: answers "what am I working toward" on the menu itself — rank
            progress, best wave, streak and badge count, read straight from the save. -->
@@ -371,17 +371,18 @@
       <div id="wheelScreen" class="fixed inset-0 z-[60] hidden bg-black/80 items-center justify-center p-4 flex overflow-y-auto">
         <div class="w-full max-w-sm max-h-[94vh] overflow-y-auto rounded-2xl border-2 border-sky-500/60 bg-slate-900 p-4 text-center">
           <h3 class="text-lg font-bold text-sky-300 mb-1">🎡 PRIZE WHEEL</h3>
-          <p class="text-[10px] text-slate-400 mb-3">Every spin costs <b class="text-sky-300">1 ❄ ice cosmo</b>. Every slice is named and coloured below.</p>
+          <p class="text-[10px] text-slate-400 mb-3">A spin costs <b class="text-sky-300">5 ❄ ice cosmo</b>. A <b class="text-cyan-200">super spin</b> costs <b class="text-cyan-200">1 🧊 super cosmo</b> and pays <b class="text-cyan-200">×2</b>, with Sir-Cosmic at 2%. Every slice is named and coloured below.</p>
           <div class="relative mx-auto mb-3" style="width:200px;height:200px">
             <div id="wheelDisc" style="position:relative;width:200px;height:200px;border-radius:9999px;transition:transform 2.6s cubic-bezier(.17,.67,.16,1);background:conic-gradient(#f59e0b 0 30%,#a855f7 30% 55%,#0ea5e9 55% 75%,#38bdf8 75% 90%,#22d3ee 90% 99%,#7c3aed 99% 100%);box-shadow:0 0 0 4px #1e293b,0 0 18px rgba(56,189,248,.5)"><div id="wheelLabels" class="absolute inset-0 pointer-events-none"></div></div>
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none"><div class="w-10 h-10 rounded-full bg-slate-900 border-2 border-sky-400 flex items-center justify-center text-lg">🎡</div></div>
             <div class="absolute left-1/2 -top-1 -translate-x-1/2 text-slate-100 text-xl pointer-events-none">▼</div>
           </div>
-          <div id="wheelResult" class="text-sm font-bold text-emerald-300 h-5 mb-1"></div>
-          <div id="wheelCost" class="text-[10px] font-bold text-sky-300 mb-2">COST: 1 ❄ · YOU HAVE 0 ❄</div>
+          <div id="wheelResult" class="text-sm font-bold text-emerald-300 min-h-5 mb-1"></div>
+          <div id="wheelCost" class="text-[10px] font-bold text-sky-300 mb-2">SPIN: 5 ❄ · YOU HAVE 0 ❄</div>
           <div id="wheelLegend" class="text-[9px] text-slate-300 leading-relaxed mb-3 text-left px-1"></div>
-          <div class="flex gap-2 justify-center">
-            <button id="wheelSpin" class="px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-sm active:scale-95">SPIN — 1 ❄</button>
+          <div class="flex gap-2 justify-center flex-wrap">
+            <button id="wheelSpin" class="px-5 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-sm active:scale-95">SPIN — 5 ❄</button>
+            <button id="wheelSuperSpin" class="px-3 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold text-xs active:scale-95">SUPER — 1 🧊</button>
             <button id="wheelClose" class="px-5 py-2 rounded-lg bg-slate-700 text-slate-200 font-bold text-sm active:scale-95">CLOSE</button>
           </div>
         </div>
@@ -1764,6 +1765,12 @@
         var gained = kills - lastKillsAwarded;
         lastKillsAwarded = kills;
         if (gameMode !== 'sandbox') addEnergyForKill(gained);
+        // Christmas mode pays one ice cosmo for every enemy put down, bosses included.
+        if (gameMode === 'christmas') {
+          iceCosmo += gained;
+          saveIceCosmo();
+          if (typeof stick !== 'undefined') createTextParticle(stick.x, stick.y - 96, '❄ +' + gained + ' ICE COSMO', '#7dd3fc', 13);
+        }
       }
     }
     // EVERY skin is universal: the bonus and the look follow the skin, whoever wears
@@ -11098,15 +11105,15 @@
       updateVoidBestiary();
       // His theme only lasts as long as he does — or until the round ends.
       if (tcMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'time_chainer'; }) || gameState !== 'playing')) stopTimeChainerMusic();
-      // Novarites' last dance ends the moment he does — and putting him down pays one
-      // ice cosmo, the Christmas currency.
+      // Novarites' last dance ends the moment he does — and putting him down pays a
+      // super cosmo: the ×2 coin that buys a super spin.
       if (novaMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'novarites'; }) || gameState !== 'playing')) {
         var novaWon = !miniBosses.some(function(m) { return m.alive && m.type === 'novarites'; });
         stopNovaritesMusic();
         if (novaWon && gameState === 'playing') {
-          iceCosmo += 1;
+          superIceCosmo += 1;
           saveIceCosmo();
-          createTextParticle(CW / 2, 150, '❄ +1 ICE COSMO', '#7dd3fc', 20);
+          createTextParticle(CW / 2, 150, '🧊 +1 SUPER COSMO', '#a5f3fc', 20);
           updateMenuPoints();
         }
       }
@@ -16571,7 +16578,9 @@
       var wc = document.getElementById('wheelClose');
       if (wc) wc.addEventListener('click', function () { document.getElementById('wheelScreen').classList.add('hidden'); });
       var ws = document.getElementById('wheelSpin');
-      if (ws) ws.addEventListener('click', spinWheel);
+      if (ws) ws.addEventListener('click', function () { spinWheel(false); });
+      var wss = document.getElementById('wheelSuperSpin');
+      if (wss) wss.addEventListener('click', function () { spinWheel(true); });
       var ss = document.getElementById('santaSecret');
       if (ss) ss.addEventListener('click', startSantaFight);
       var sc = document.getElementById('sgClose');
@@ -18022,41 +18031,68 @@
     }
 
     // ==================== ICE COSMO + THE PRIZE WHEEL ====================
-    // Ice cosmo is the Christmas currency: Novarites pays one when he falls, the wheel and
-    // Santa's gauntlet pay more. Super ice cosmo is the rare top-tier coin, and finishing
-    // the gauntlet doubles its prize because of it.
+    // Ice cosmo is the Christmas currency: every Christmas enemy killed pays one, the wheel
+    // pays more. Super cosmo is the rare top-tier coin (Novarites and Santa's gauntlet), and
+    // it buys a super spin — double rewards, double Sir-Cosmic odds.
     // Every slice carries a NAME so the result line reads like an item you won, not a
     // number you have to interpret: "🪙 POINT CACHE — +100 points".
-    // A spin is paid for in ice cosmo — the Christmas coin Novarites drops.
-    var WHEEL_COST = 1;
+    // A spin is paid for in ice cosmo — the Christmas coin every Christmas kill drops.
+    var WHEEL_COST = 5;
+    // A super spin is paid for in super cosmo: every reward doubles and Sir-Cosmic's sliver
+    // doubles too (1% → 2%), with that extra percent taken off the points cache.
+    var WHEEL_SUPER_COST = 1, WHEEL_SUPER_MULT = 2, WHEEL_SUPER_SIR = 2, wheelSuperMode = false;
     // Each slice carries the colour it is painted on the disc, a short label that rides on
     // the wheel itself, and a plain-language "what you get" line for the colour key.
     var WHEEL_SLICES = [
-      { label: '🪙 POINT CACHE', short: '100', color: '#f59e0b', ink: '#0b1020', share: 30, what: '+100 points', apply: function () { grantPoints(100); return '+100 points'; } },
-      { label: '🏆 BOSS BANNER', short: '+2', color: '#a855f7', ink: '#f8fafc', share: 25, what: '+2 boss points', apply: function () { bossPoints += 2; savePoints(); return '+2 boss points'; } },
-      { label: '⚡ ENERGY CELL', short: '+25', color: '#0ea5e9', ink: '#0b1020', share: 20, what: '+25 energy', apply: function () { addCandy(25); return '+25 energy'; } },
-      { label: '❄ ICE COSMO ×2', short: 'ICE 2', color: '#38bdf8', ink: '#0b1020', share: 15, what: '+2 ice cosmo', apply: function () { iceCosmo += 2; saveIceCosmo(); return '+2 ice cosmo'; } },
-      { label: '🧊 ICE GOLEM SKIN', short: 'GOLEM', color: '#22d3ee', ink: '#0b1020', share: 9, what: 'the Ice Golem skin', apply: function () { return grantSkin('ice_golem'); } },
-      { label: '🌌 SIR-COSMIC', short: 'SIR', color: '#7c3aed', ink: '#f8fafc', share: 1, what: 'the Sir-Cosmic character', apply: function () { return grantSirCosmic(); } }
+      { label: '🪙 POINT CACHE', short: '100', color: '#f59e0b', ink: '#0b1020', share: 30, what: '+100 points', apply: function (m) { var v = 100 * (m || 1); grantPoints(v); return '+' + v + ' points'; } },
+      { label: '🏆 BOSS BANNER', short: '+2', color: '#a855f7', ink: '#f8fafc', share: 25, what: '+2 boss points', apply: function (m) { var v = 2 * (m || 1); bossPoints += v; savePoints(); return '+' + v + ' boss points'; } },
+      { label: '⚡ ENERGY CELL', short: '+25', color: '#0ea5e9', ink: '#0b1020', share: 20, what: '+25 energy', apply: function (m) { var v = 25 * (m || 1); addCandy(v); return '+' + v + ' energy'; } },
+      { label: '❄ ICE COSMO ×2', short: 'ICE 2', color: '#38bdf8', ink: '#0b1020', share: 15, what: '+2 ice cosmo', apply: function (m) { var v = 2 * (m || 1); iceCosmo += v; saveIceCosmo(); return '+' + v + ' ice cosmo'; } },
+      { label: '🧊 ICE GOLEM SKIN', short: 'GOLEM', color: '#22d3ee', ink: '#0b1020', share: 9, what: 'the Ice Golem skin (+1 ❄ if owned)', apply: function (m) { return grantSkin('ice_golem', m || 1); } },
+      { label: '🌌 SIR-COSMIC', short: 'SIR', color: '#7c3aed', ink: '#f8fafc', share: 1, what: 'the Sir-Cosmic character (2% on a super spin)', apply: function (m) { return grantSirCosmic(m || 1); } }
     ];
+    // The odds a given spin actually rolls on. A super spin doubles Sir-Cosmic's sliver and
+    // takes that extra percent off the points cache, so every spin still adds up to 100.
+    function wheelWeights(superSpin) {
+      var out = [], last = WHEEL_SLICES.length - 1, extra = WHEEL_SUPER_SIR - WHEEL_SLICES[last].share;
+      for (var i = 0; i < WHEEL_SLICES.length; i++) {
+        var sh = WHEEL_SLICES[i].share;
+        if (superSpin && i === last) sh = WHEEL_SUPER_SIR;
+        else if (superSpin && i === 0) sh = sh - extra;
+        out.push(sh);
+      }
+      return out;
+    }
+    // Repaint the disc from the live weights so a super spin really does show a 2% sliver.
+    function paintWheel(superSpin) {
+      var disc = document.getElementById('wheelDisc');
+      if (!disc) return;
+      var w = wheelWeights(superSpin), acc = 0, stops = [];
+      for (var i = 0; i < w.length; i++) {
+        stops.push(WHEEL_SLICES[i].color + ' ' + acc.toFixed(2) + '% ' + (acc + w[i]).toFixed(2) + '%');
+        acc += w[i];
+      }
+      disc.style.background = 'conic-gradient(' + stops.join(',') + ')';
+    }
     // Names and colours, painted on the disc and spelled out underneath it.
     function renderWheelUI() {
+      paintWheel(wheelSuperMode);
       var labels = document.getElementById('wheelLabels');
       if (labels) {
-        var html = '', start = 0;
+        var html = '', start = 0, w = wheelWeights(wheelSuperMode);
         for (var i = 0; i < WHEEL_SLICES.length; i++) {
           var s = WHEEL_SLICES[i];
-          var mid = (start + s.share / 2) * 3.6;
+          var mid = (start + w[i] / 2) * 3.6;
           // The 9% and 1% slices are slivers: a shared radius would stack their labels on
           // top of each other, so they sit at staggered depths — the sliver in close to
           // the hub, the golem slice out at the rim.
-          var radius = s.share >= 12 ? 70 : (i % 2 ? 44 : 84);
+          var radius = w[i] >= 12 ? 70 : (i % 2 ? 44 : 84);
           // The counter-rotation keeps each label upright at rest instead of running at its
           // slice's angle, which is what makes the tiny slivers readable on a phone.
           html += '<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(' + mid.toFixed(2) +
-            'deg) translateY(-' + radius + 'px) rotate(' + (-mid).toFixed(2) + 'deg);font-size:' + (s.share >= 12 ? 9 : 8) + 'px;font-weight:800;color:' + s.ink +
+            'deg) translateY(-' + radius + 'px) rotate(' + (-mid).toFixed(2) + 'deg);font-size:' + (w[i] >= 12 ? 9 : 8) + 'px;font-weight:800;color:' + s.ink +
             ';text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.25);white-space:nowrap;letter-spacing:-.2px">' + s.short + '</span>';
-          start += s.share;
+          start += w[i];
         }
         labels.innerHTML = html;
       }
@@ -18068,19 +18104,24 @@
         }).join('');
       }
       var cost = document.getElementById('wheelCost');
-      if (cost) cost.textContent = 'COST: ' + WHEEL_COST + ' ❄ · YOU HAVE ' + iceCosmo + ' ❄';
+      if (cost) cost.innerHTML = '<div>SPIN: ' + WHEEL_COST + ' ❄ · YOU HAVE ' + iceCosmo + ' ❄</div>' +
+        '<div class="text-cyan-200">SUPER: ' + WHEEL_SUPER_COST + ' 🧊 · YOU HAVE ' + superIceCosmo + ' 🧊 · ×2 REWARDS · SIR 2%</div>';
       var sp = document.getElementById('wheelSpin');
       if (sp) sp.textContent = 'SPIN — ' + WHEEL_COST + ' ❄';
+      var sps = document.getElementById('wheelSuperSpin');
+      if (sps) sps.textContent = 'SUPER — ' + WHEEL_SUPER_COST + ' 🧊';
     }
-    function grantSkin(id) {
-      if (ownedSkins[id]) { grantPoints(100); return 'already owned → +100 points'; }
+    function grantSkin(id, mult) {
+      mult = mult || 1;
+      // A second Ice Golem roll is no longer wasted points: it pays 1 ice cosmo instead.
+      if (ownedSkins[id]) { var back = 1 * mult; iceCosmo += back; saveIceCosmo(); return 'already owned → +' + back + ' ice cosmo'; }
       ownedSkins[id] = true; saveSkins(); renderSkins();
       return 'SKIN UNLOCKED';
     }
     // The character slice. It is not a skin and cannot be bought, so the wheel is the only
     // door: rolled at 1%, and a second roll pays 500 points instead.
-    function grantSirCosmic() {
-      if (boughtSirCosmic) { grantPoints(500); return 'already owned → +500 points'; }
+    function grantSirCosmic(mult) {
+      if (boughtSirCosmic) { var back = 500 * (mult || 1); grantPoints(back); return 'already owned → +' + back + ' points'; }
       boughtSirCosmic = true;
       try { localStorage.setItem('sm_boughtSirCosmic', 'true'); } catch (e) {}
       updateCharLockUI(); updateMenuPoints();
@@ -18088,37 +18129,43 @@
       return 'CHARACTER OWNED — pick him under CHARACTERS';
     }
     var wheelSpinning = false, wheelTurns = 0;
-    function spinWheel() {
+    // superSpin = a super spin: 1 super cosmo, every reward ×2, Sir-Cosmic at 2%.
+    function spinWheel(superSpin) {
       if (wheelSpinning) return;
       var resEl = document.getElementById('wheelResult');
-      // The wheel is not free: one ice cosmo per spin, and the cost is taken up front.
-      if (iceCosmo < WHEEL_COST) {
+      // The wheel is not free: 5 ice cosmo per spin (1 super cosmo for a super spin),
+      // and the cost is taken up front.
+      if (superSpin ? superIceCosmo < WHEEL_SUPER_COST : iceCosmo < WHEEL_COST) {
         if (resEl) {
-          resEl.className = 'text-sm font-bold text-rose-400 h-5 mb-1';
-          resEl.textContent = '❄ NEED ' + WHEEL_COST + ' ICE COSMO — beat Novarites for one';
+          resEl.className = 'text-sm font-bold text-rose-400 min-h-5 mb-1';
+          resEl.textContent = superSpin
+            ? '🧊 NEED ' + WHEEL_SUPER_COST + ' SUPER COSMO — beat Novarites for one'
+            : '❄ NEED ' + WHEEL_COST + ' ICE COSMO — every Christmas kill pays one';
         }
         return;
       }
-      iceCosmo -= WHEEL_COST; saveIceCosmo(); updateMenuPoints(); renderWheelUI();
-      var roll = Math.random() * 100, acc = 0, idx = WHEEL_SLICES.length - 1;
-      for (var i = 0; i < WHEEL_SLICES.length; i++) { acc += WHEEL_SLICES[i].share; if (roll < acc) { idx = i; break; } }
+      if (superSpin) superIceCosmo -= WHEEL_SUPER_COST; else iceCosmo -= WHEEL_COST;
+      saveIceCosmo(); wheelSuperMode = !!superSpin; updateMenuPoints(); renderWheelUI();
+      var w = wheelWeights(wheelSuperMode), roll = Math.random() * 100, acc = 0, idx = WHEEL_SLICES.length - 1;
+      for (var i = 0; i < WHEEL_SLICES.length; i++) { acc += w[i]; if (roll < acc) { idx = i; break; } }
       var disc = document.getElementById('wheelDisc'), res = document.getElementById('wheelResult');
       if (!disc) return;
       wheelSpinning = true;
       if (res) res.textContent = '';
       // Land the pointer (top, 12 o'clock) in the middle of the winning slice.
       var start = 0;
-      for (var j = 0; j < idx; j++) start += WHEEL_SLICES[j].share;
-      var mid = start + WHEEL_SLICES[idx].share / 2;
+      for (var j = 0; j < idx; j++) start += w[j];
+      var mid = start + w[idx] / 2;
       wheelTurns += 5;
       disc.style.transform = 'rotate(' + (wheelTurns * 360 + (360 - mid)) + 'deg)';
       setTimeout(function () {
-        var extra = WHEEL_SLICES[idx].apply();
+        var extra = WHEEL_SLICES[idx].apply(wheelSuperMode ? WHEEL_SUPER_MULT : 1);
         wheelSpinning = false;
         if (res) {
-          res.className = 'text-sm font-bold text-emerald-300 h-5 mb-1';
-          res.textContent = WHEEL_SLICES[idx].label + (extra ? ' — ' + extra : '');
+          res.className = 'text-sm font-bold text-emerald-300 min-h-5 mb-1';
+          res.textContent = (superSpin ? '🧊 SUPER — ' : '') + WHEEL_SLICES[idx].label + (extra ? ' — ' + extra : '');
         }
+        wheelSuperMode = false;
         updateMenuPoints(); updateCandyUI(); renderWheelUI();
       }, 2700);
     }
