@@ -389,10 +389,16 @@
       </div>
 
       <!-- Santa's spike gauntlet -->
-      <div id="santaGameScreen" class="fixed inset-0 z-[70] hidden bg-slate-900/95 flex-col items-center justify-center p-3">
+      <div id="santaGameScreen" class="fixed inset-0 z-[70] hidden bg-slate-900/95 flex-col items-center justify-center p-3 overflow-y-auto">
         <h3 class="text-lg font-bold text-sky-200 mb-1">❄️ SNOW SPIKE GAUNTLET</h3>
-        <p class="text-[10px] text-slate-400 mb-2 text-center">Hold ← ↑ ↓ → to raise your shield in that lane — one lane at a time. 3 hearts, 45 seconds.</p>
-        <canvas id="santaGameCanvas" width="600" height="360" class="rounded-xl border-2 border-sky-500/50 bg-slate-800" style="max-width:100%"></canvas>
+        <p class="text-[10px] text-slate-400 mb-2 text-center">Hold ← ↑ ↓ → (or hold a button below on a phone) to raise your shield in that lane — one lane at a time. 3 hearts, 45 seconds.</p>
+        <canvas id="santaGameCanvas" width="600" height="360" class="rounded-xl border-2 border-sky-500/50 bg-slate-800 w-full" style="max-width:600px;height:auto;touch-action:none"></canvas>
+        <div class="flex gap-2 mt-2 w-full select-none" style="max-width:600px">
+          <button class="sgLane flex-1 h-14 rounded-lg bg-slate-700 border border-slate-600 text-sky-200 text-xl font-bold active:bg-sky-600" data-lane="0" style="touch-action:none">←</button>
+          <button class="sgLane flex-1 h-14 rounded-lg bg-slate-700 border border-slate-600 text-sky-200 text-xl font-bold active:bg-sky-600" data-lane="1" style="touch-action:none">↑</button>
+          <button class="sgLane flex-1 h-14 rounded-lg bg-slate-700 border border-slate-600 text-sky-200 text-xl font-bold active:bg-sky-600" data-lane="2" style="touch-action:none">↓</button>
+          <button class="sgLane flex-1 h-14 rounded-lg bg-slate-700 border border-slate-600 text-sky-200 text-xl font-bold active:bg-sky-600" data-lane="3" style="touch-action:none">→</button>
+        </div>
         <div class="text-[11px] text-slate-300 mt-2">Hearts <b id="sgHearts" class="text-rose-400">♥♥♥</b> · <b id="sgTimer">45</b>s · <b id="sgScore" class="text-sky-300">0</b> blocked</div>
         <div id="sgResult" class="text-sm font-bold text-emerald-300 mt-1 h-5 text-center"></div>
         <button id="sgClose" class="mt-2 px-4 py-1.5 rounded-lg bg-slate-700 text-slate-200 text-xs font-bold hidden">CLOSE</button>
@@ -16560,7 +16566,7 @@
       scr.style.display = 'flex';
       var res = document.getElementById('sgResult'); if (res) res.textContent = '';
       var closeBtn = document.getElementById('sgClose'); if (closeBtn) closeBtn.classList.add('hidden');
-      santaGame = { hearts: 3, blocked: 0, elapsed: 0, spikes: [], spawnIn: 1.4, shield: -1, over: false, last: performance.now(), keys: {} };
+      santaGame = { hearts: 3, blocked: 0, elapsed: 0, spikes: [], spawnIn: 1.4, shield: -1, touchLane: -1, over: false, last: performance.now(), keys: {} };
       var keyLane = { ArrowLeft: 0, ArrowUp: 1, ArrowDown: 2, ArrowRight: 3 };
       function onDown(e) {
         if (!santaGame || keyLane[e.key] === undefined) return;
@@ -16582,17 +16588,20 @@
         g.last = now;
         if (!g.over) {
           g.elapsed += dt;
-          g.shield = g.keys.ArrowLeft ? 0 : g.keys.ArrowUp ? 1 : g.keys.ArrowDown ? 2 : g.keys.ArrowRight ? 3 : -1;
+          // Touch buttons take priority; the arrow keys drive the same one-lane shield.
+          g.shield = g.touchLane >= 0 ? g.touchLane : (g.keys.ArrowLeft ? 0 : g.keys.ArrowUp ? 1 : g.keys.ArrowDown ? 2 : g.keys.ArrowRight ? 3 : -1);
           g.spawnIn -= dt;
           if (g.spawnIn <= 0) {
             g.spawnIn = Math.max(0.55, 1.45 - g.elapsed * 0.012);
             var lane = Math.floor(Math.random() * 4);
-            g.spikes.push({ lane: lane, d: 0 });
-            if (g.elapsed > 20 && Math.random() < 0.35) g.spikes.push({ lane: (lane + 2) % 4, d: 0 });
+            g.spikes.push({ lane: lane, d: 0, v: 120 });
+            // The paired spike crawls in at half speed, so it lands about a second after the
+            // first one — enough time to swing the shield across to its lane.
+            if (g.elapsed > 20 && Math.random() < 0.35) g.spikes.push({ lane: (lane + 2) % 4, d: 0, v: 58 });
           }
           for (var i = g.spikes.length - 1; i >= 0; i--) {
             var s3 = g.spikes[i];
-            s3.d += dt * 120;
+            s3.d += dt * (s3.v || 120);
             if (s3.d >= 132) {
               if (g.shield === s3.lane) g.blocked++;
               else g.hearts--;
@@ -16704,6 +16713,28 @@
       if (ss) ss.addEventListener('click', startSantaFight);
       var sc = document.getElementById('sgClose');
       if (sc) sc.addEventListener('click', closeSantaGame);
+      // Touch/mouse shield buttons for the spike gauntlet (phones have no arrow keys).
+      var laneBtns = document.querySelectorAll('#santaGameScreen .sgLane');
+      for (var lb = 0; lb < laneBtns.length; lb++) {
+        (function (btn) {
+          var ln = parseInt(btn.getAttribute('data-lane'), 10);
+          function holdStart(ev) {
+            if (!santaGame) return;
+            ev.preventDefault();
+            santaGame.touchLane = ln;
+            btn.classList.add('bg-sky-600');
+          }
+          function holdEnd() {
+            if (santaGame && santaGame.touchLane === ln) santaGame.touchLane = -1;
+            btn.classList.remove('bg-sky-600');
+          }
+          btn.addEventListener('pointerdown', holdStart);
+          btn.addEventListener('pointerup', holdEnd);
+          btn.addEventListener('pointercancel', holdEnd);
+          btn.addEventListener('pointerleave', holdEnd);
+          btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+        })(laneBtns[lb]);
+      }
     })();
 
     function startPhantomMission() {
