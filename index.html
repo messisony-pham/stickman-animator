@@ -221,6 +221,16 @@
       opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
     }
     #santaSecret:hover, #santaSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(251,113,133,0.85); }
+    /* Lion Dance boss trigger — the third quiet corner. */
+    #lionSecret {
+      position: fixed; right: 92px; bottom: 8px; z-index: 60;
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(69,26,3,0.5); border: 1px solid rgba(251,191,36,0.45);
+      color: #fde68a; font-size: 15px; line-height: 1; cursor: pointer;
+      opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
+    }
+    #lionSecret:hover, #lionSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(251,191,36,0.85); }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -230,6 +240,7 @@
     <!-- Secret boss trigger. Deliberately easy to miss: a dim star in the corner. -->
     <button id="novaritesSecret" title="???" aria-label="Secret">✦</button>
     <button id="santaSecret" title="Santa" aria-label="Santa">🎅</button>
+    <button id="lionSecret" title="???" aria-label="Lion">🦁</button>
     <div class="min-h-full w-full flex flex-col items-center justify-center px-3 py-6 text-center fade-in">
       <div id="menuLogo" class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-2xl shadow-orange-500/40">
         <span class="font-mono text-4xl font-bold text-slate-900">S</span>
@@ -2308,6 +2319,16 @@
     let boss = null, miniBosses = [], pickups = [];
     let allyGunners = []; // spawned ally gunners
     let allies = []; // healer + attacker allies
+    // ==================== LION DANCE STATE ====================
+    // The secret festival boss lives above the floor, so the arena grows two floating
+    // drums the player can jump onto. Everything here is declared up front because the
+    // player's own physics (further down) lands on those drums.
+    const LION_HP = 12000, LION_HP_2 = 7000;
+    const LION_FLOAT_Y = GROUND_Y - 238;
+    const LION_PLATFORM_Y = GROUND_Y - 140;
+    var lionPlatforms = [], lionTrail = [], lionShock = [];
+    var lionMusicOn = false, lionFightActive = false, lionFightWon = false;
+    var festSpawnTimer = 0;
     // ==================== BOSS MUSIC (Web Audio API) ====================
     let bossMusicCtx = null, bossMusicTimers = [], bossMusicPlaying = false, bossMusicInterval = null, bossMusicMaster = null, bossMusicBaseVol = 0.3;
     function startBossMusic() {
@@ -3476,6 +3497,79 @@
         if (jm) { _mNote(ac, dest, jm, 'triangle', 0.06, t, step * 1.6); _mNote(ac, dest, jm * 2, 'sine', 0.018, t, step * 1.2); }
       }
     }
+    // ===== LION AWAKENS — the Lion Dance boss theme (128 BPM, exactly 1:00) =====
+    // A festival drum line under a D-minor-pentatonic lion tune: gong and tom intro, the
+    // A tune, a mirror-bright bridge, the B tune, then a double-time climax and a gong.
+    var LION_CHORDS = [
+      [146.83, 174.61, 220.00],  // Dm
+      [116.54, 146.83, 174.61],  // Bb
+      [130.81, 164.81, 196.00],  // C
+      [110.00, 138.59, 164.81]   // A
+    ];
+    var LION_MEL_A = [293.66, 0, 392.00, 440.00, 0, 523.25, 440.00, 392.00, 349.23, 0, 392.00, 0, 293.66, 0, 261.63, 0];
+    var LION_MEL_B = [587.33, 0, 523.25, 440.00, 392.00, 0, 440.00, 523.25, 587.33, 0, 698.46, 587.33, 523.25, 0, 440.00, 0];
+    var LION_MEL_C = [783.99, 0, 698.46, 587.33, 523.25, 587.33, 698.46, 0, 783.99, 880.00, 783.99, 698.46, 587.33, 0, 523.25, 0];
+    function _mGong(ac, dest, t, vol) {
+      [1, 1.48, 2.03, 2.71, 3.40].forEach(function (m, i) {
+        var o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 98 * m;
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime((vol || 0.3) / (i + 1.6), t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4 - i * 0.3);
+        o.connect(g); g.connect(dest); o.start(t); o.stop(t + 2.5);
+      });
+    }
+    function _mTom(ac, dest, t, freq, vol) {
+      var o = ac.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.55, t + 0.18);
+      var g = ac.createGain(); g.gain.setValueAtTime(vol || 0.4, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.25);
+    }
+    function _mCymbal(ac, dest, t, vol) {
+      var buf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.6), ac.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+      var ns = ac.createBufferSource(); ns.buffer = buf;
+      var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4200;
+      var g = ac.createGain(); g.gain.setValueAtTime(vol || 0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.55);
+      ns.connect(hp); hp.connect(g); g.connect(dest); ns.start(t); ns.stop(t + 0.6);
+    }
+    // 16 steps = 8 beats = one 3.75s bar at 128 BPM, and 16 bars fill the minute.
+    function lionBar(ac, dest, t0, bar, step) {
+      var section = bar < 2 ? 'intro' : bar < 6 ? 'a' : bar < 8 ? 'bridge' : bar < 12 ? 'b' : bar < 15 ? 'climax' : 'outro';
+      var chord = LION_CHORDS[bar % 4];
+      if (section === 'intro' || section === 'bridge' || section === 'climax') chord = LION_CHORDS[bar % 3 === 1 ? 1 : bar % 3 === 2 ? 2 : 0];
+      // Gong at the top of the piece, the bridge and the last bar.
+      if (bar === 0 || bar === 6 || bar === 15) _mGong(ac, dest, t0, bar === 0 ? 0.42 : 0.3);
+      if (bar === 11) _mGong(ac, dest, t0 + step * 8, 0.22);
+      // Pad, on everything but the last bar's silence.
+      if (section !== 'outro' || bar === 15) _mViolin(ac, dest, chord[2] / 2, 0.02, t0, step * 16);
+      var mel = section === 'a' || section === 'intro' ? LION_MEL_A : section === 'b' || section === 'bridge' ? LION_MEL_B : LION_MEL_C;
+      var fast = section === 'climax';
+      for (var s = 0; s < 16; s++) {
+        var t = t0 + s * step;
+        var accent = s % 4 === 0;
+        // The big lion drum: a deep hit on the beats, a small tom answering between them.
+        if (accent || fast) _mKick(ac, dest, t, accent ? 0.5 : 0.24);
+        if (s === 3 || s === 7 || s === 11) _mTom(ac, dest, t, 210, 0.28);
+        if (s === 5 || s === 13) _mTom(ac, dest, t, 150, 0.2);
+        if (s % 2 === 0) _mCymbal(ac, dest, t, fast ? 0.09 : 0.055);
+        if (s === 6 || s === 14) _mSnare(ac, dest, t, 0.18);
+        // Pizzicato bass follows the chord root.
+        if (s % 2 === 0) _mNote(ac, dest, chord[0] / 2 * (s % 4 === 2 ? 1.5 : 1), 'square', 0.09, t, step * 0.8);
+        // Lion tune: bell on the head, the note doubled an octave up and softer.
+        if (section !== 'intro' || bar === 1) {
+          var note = mel[s];
+          if (note) { _mNote(ac, dest, note, 'triangle', 0.075, t, step * 1.5); _mNote(ac, dest, note * 2, 'sine', 0.02, t, step * 1.1); }
+        }
+        // Firecracker claps in the climax.
+        if (fast && (s === 2 || s === 10)) _mNoise(ac, dest, t, 0.08, 5200, 0.09);
+      }
+      if (bar === 15) { _mKick(ac, dest, t0 + step * 4, 0.5); _mCymbal(ac, dest, t0 + step * 4, 0.2); }
+    }
     var THEME_TRACKS = {
       chill: { bpm: 84, vol: 0.3, rain: false, bar: chillBar },
       neondrive: { bpm: 118, vol: 0.3, rain: false, bar: neonDriveBar },
@@ -3504,6 +3598,8 @@
       novarites_lyric: { bpm: 126, vol: 0.6, rain: false, hall: true, bar: novaritesVocalBar, bars: 48, lyricBar: novaritesLyricBar },
       // The snow map's carol, and the music Christmas mode plays.
       snowy: { bpm: 132, vol: 0.3, rain: false, bar: jingleBar },
+      // The Lion Dance secret boss: 16 bars at 128 BPM — a written one-minute track.
+      liondance: { bpm: 128, vol: 0.42, rain: false, bar: lionBar, bars: 16 },
     };
     function startThemeMusic(theme) {
       if (!theme) return;
@@ -3664,6 +3760,17 @@
     function stopNovaritesMusic() {
       if (!novaMusicOn) return;
       novaMusicOn = false;
+      try { stopThemeMusic(); applyThemeMusic(); } catch(e) {}
+    }
+    // The lion's drum line plays for its one written minute, then the arena gets quiet again.
+    function startLionMusic() {
+      if (lionMusicOn) return;
+      lionMusicOn = true;
+      try { stopBossMusic(); startThemeMusic('liondance'); } catch(e) {}
+    }
+    function stopLionMusic() {
+      if (!lionMusicOn) return;
+      lionMusicOn = false;
       try { stopThemeMusic(); applyThemeMusic(); } catch(e) {}
     }
     // Resume a suspended context on the first user gesture (autoplay policy)
@@ -8011,6 +8118,17 @@
           ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, Math.PI * 2); ctx.fill();
           return;
         }
+        if (b.isLionSpark || b.isFest) {
+          // Festival firecrackers and lantern sparks glow rather than just fly.
+          ctx.shadowColor = b.isLionSpark ? '#f97316' : '#fbbf24';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = b.isLionSpark ? '#fb923c' : '#fcd34d';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2); ctx.fill();
+          return;
+        }
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
       });
@@ -9487,6 +9605,9 @@
       if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { drawChristmasBoss(mb, dx); return; }
       // The void bestiary is one family with its own rig and HP plate.
       if (mb.type && mb.type.indexOf('void_') === 0) { drawVoidEnemy(mb, dx); return; }
+      // The festival troupe, and the secret boss that leads it.
+      if (mb.type && mb.type.indexOf('fest_') === 0) { drawTroupeEnemy(mb, dx); return; }
+      if (mb.type === 'lion_dance') { drawLionDance(mb); return; }
       if (mb.type === 'novarites') {
         // ----- star light: a warning column, then a four-point star drops through it -----
         novaStars.forEach(function(s) {
@@ -10532,6 +10653,14 @@
       dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult());
       // The Ancient Colossal shrugs off half of everything thrown at it.
       if (mb.dmgReduction) dmg = Math.max(1, Math.floor(dmg * (1 - mb.dmgReduction)));
+      // The Lion Dance head floats above the floor: from the ground a swing only clangs
+      // off the front of it. The two floating drums are how you get up to the face.
+      if (mb.type === 'lion_dance' && mb.y < GROUND_Y - 150 && stick.y > GROUND_Y - 96) {
+        mb.hitFlash = 2;
+        if (Math.random() < 0.3) createTextParticle(mb.x, mb.y - 92, '↑ CLIMB THE DRUMS', '#fde68a', 12);
+        createParticles(mb.x, mb.y + 40, 4, '#fbbf24');
+        return;
+      }
       // Novarites' 100-point shield soaks every hit at 70% reduction until it breaks.
       if (mb.type === 'novarites' && mb.shield > 0) {
         var shieldHit = Math.max(1, Math.floor(dmg * (1 - NOVA_SHIELD_REDUCE)));
@@ -10591,6 +10720,36 @@
           createTextParticle(CW / 2, 118, '🌠 PHASE 2 — ' + NOVA_PHASE2_HP + ' HP', '#e0e7ff', 26);
           createTextParticle(CW / 2, 150, '🌠 HE STOPS SLEEPING', '#a5b4fc', 14);
           canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 600);
+          return;
+        }
+        if (mb.type === 'lion_dance') {
+          if (mb.phase === 1) {
+            // PHASE TWO: the mirror cracks. 7000 HP, faster feet, a fourth attack.
+            mb.phase = 2; mb.hp = LION_HP_2; mb.maxHp = LION_HP_2;
+            mb.state = 'hover'; mb.cast = 0; mb.attackCD = 40; mb.atkCount = 0;
+            mb.spin = 0; mb.mouth = 1; mb.y = LION_FLOAT_Y;
+            lionTrail = [];
+            createExplosion(mb.x, mb.y, 130, '#fbbf24');
+            createParticles(mb.x, mb.y, 55, '#fca5a5');
+            createTextParticle(CW / 2, 118, '🦁 PHASE 2 — ' + LION_HP_2 + ' HP', '#fde68a', 26);
+            createTextParticle(CW / 2, 150, '🔥 THE DRUMS SPEED UP', '#fb923c', 14);
+            canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 800);
+            return;
+          }
+          // The lion is put down for good: fireworks, the drums stop, and the fight pays.
+          mb.alive = false; mb.hp = 0;
+          lionFightActive = false; lionFightWon = true;
+          lionPlatforms = []; lionTrail = []; lionShock = [];
+          bossPoints += 5; grantPoints(5000, true); addCandy(60); savePoints();
+          score += 5000; scoreEl.textContent = score;
+          for (var lf = 0; lf < 9; lf++) {
+            createExplosion(mb.x + (Math.random() - 0.5) * 220, mb.y - 40 + (Math.random() - 0.5) * 120, 46 + Math.random() * 40, lf % 2 ? '#fbbf24' : '#ef4444');
+          }
+          createParticles(mb.x, mb.y, 70, '#fde68a');
+          createTextParticle(CW / 2, 120, '🦁 LION DANCE VANQUISHED', '#fde68a', 28);
+          createTextParticle(CW / 2, 152, '+5000 pts · +5 🏆 boss pts · +60 ⚡ energy', '#fbbf24', 14);
+          canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 900);
+          checkUltimateUnlock();
           return;
         }
         mb.alive = false;
@@ -11058,6 +11217,10 @@
         if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { updateChristmasEnemy(mb, dist); return; }
         // The ten void enemies share one brain with four archetypes.
         if (mb.type && mb.type.indexOf('void_') === 0) { updateVoidEnemy(mb, dist); return; }
+        // The ten festival-troupe enemies share theirs too.
+        if (mb.type && mb.type.indexOf('fest_') === 0) { updateTroupeEnemy(mb, dist); return; }
+        // The secret festival boss: a floating lion head with its own state machine.
+        if (mb.type === 'lion_dance') { updateLionDance(mb, dist); return; }
         if (mb.type === 'necro') {
           // Necromancer: keep distance, summon zombies
           if (dist > 200) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
@@ -11292,6 +11455,9 @@
       // Sir-Cosmic's void kit and the void bestiary keep their own clocks.
       updateSirCosmic();
       updateVoidBestiary();
+      updateFestivalTroupe();
+      // The lion's drum line stops with the lion.
+      if (lionMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'lion_dance'; }) || gameState !== 'playing')) stopLionMusic();
       // His theme only lasts as long as he does — or until the round ends.
       if (tcMusicOn && (!miniBosses.some(function(m) { return m.alive && m.type === 'time_chainer'; }) || gameState !== 'playing')) stopTimeChainerMusic();
       // Novarites' last dance ends the moment he does — and putting him down pays a
@@ -11904,6 +12070,16 @@
     }
 
     // ==================== PLAYER ====================
+    // The surface under the player's feet: a floating drum deck when standing on one,
+    // otherwise the arena floor. Jumping and the walk/idle state both read it.
+    function playerSupportY() {
+      for (var i = 0; i < lionPlatforms.length; i++) {
+        var pl = lionPlatforms[i];
+        var deck = pl.y - pl.h / 2;
+        if (stick.x > pl.x - pl.w / 2 - 12 && stick.x < pl.x + pl.w / 2 + 12 && Math.abs(stick.y - deck) < 4) return deck;
+      }
+      return GROUND_Y;
+    }
     function updateStickman() {
       if (gameState !== 'playing') return;
       // Safety clamp: the Slayer's ult doubles the pool, and a round that starts while that
@@ -11947,7 +12123,7 @@
       if (attackCooldown === 0) { if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) targetVx -= MOVE_SPEED * spdMult; if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) targetVx += MOVE_SPEED * spdMult; }
       stick.vx = targetVx; stick.x += stick.vx; stick.x = Math.max(50, Math.min(CW - 50, stick.x));
       if (targetVx !== 0) stick.facing = targetVx > 0 ? 1 : -1;
-      if ((keys.has(' ') || keys.has('Spacebar') || keys.has('w') || keys.has('W') || keys.has('ArrowUp')) && stick.y >= GROUND_Y - 1 && stick.vy === 0) { stick.vy = pickupJumpTimer > 0 ? JUMP_FORCE * PICKUP_JUMP_MULT : JUMP_FORCE; stick.state = 'jump'; createParticles(stick.x, stick.y + 5, 8, '#94a3b8'); }
+      if ((keys.has(' ') || keys.has('Spacebar') || keys.has('w') || keys.has('W') || keys.has('ArrowUp')) && stick.vy === 0 && stick.y >= playerSupportY() - 1) { stick.vy = pickupJumpTimer > 0 ? JUMP_FORCE * PICKUP_JUMP_MULT : JUMP_FORCE; stick.state = 'jump'; createParticles(stick.x, stick.y + 5, 8, '#94a3b8'); }
       if (pickupWingTimer > 0) {
         pickupWingTimer--;
         var wLift = keys.has(' ') || keys.has('w') || keys.has('W') || keys.has('ArrowUp');
@@ -11961,15 +12137,29 @@
         if (stick.state !== 'shoot' && stick.state !== 'kick' && stick.state !== 'grenade') stick.state = 'jump';
         if (time % 3 === 0) createParticles(stick.x - stick.facing * 10, stick.y - 55, 2, '#7dd3fc');
       } else {
+        var prevFeetY = stick.y;
         stick.vy += GRAVITY; stick.y += stick.vy;
-        if (stick.y >= GROUND_Y) {
+        // The Lion Dance arena's floating drums are one-way platforms: you land on the
+        // deck if you are falling onto it, and pass straight through from below.
+        var landY = GROUND_Y;
+        if (lionPlatforms.length) {
+          for (var lpi = 0; lpi < lionPlatforms.length; lpi++) {
+            var lp = lionPlatforms[lpi];
+            var deck = lp.y - lp.h / 2;
+            if (stick.x > lp.x - lp.w / 2 - 12 && stick.x < lp.x + lp.w / 2 + 12 &&
+                stick.vy >= 0 && prevFeetY <= deck + 8 && stick.y >= deck) {
+              landY = Math.min(landY, deck);
+            }
+          }
+        }
+        if (stick.y >= landY) {
           if (stick.vy > 3 && stick.state === 'jump') landSquash = Math.min(9, 3 + stick.vy * 0.6);
-          stick.y = GROUND_Y; stick.vy = 0; if (stick.state === 'jump') stick.state = 'idle';
+          stick.y = landY; stick.vy = 0; if (stick.state === 'jump') stick.state = 'idle';
         }
       }
       const inAC = attackCooldown > 0;
       if (!inAC || (stick.state !== 'shoot' && stick.state !== 'kick' && stick.state !== 'grenade')) {
-        if (stick.y < GROUND_Y - 5) stick.state = 'jump';
+        if (stick.y < playerSupportY() - 5) stick.state = 'jump';
         else if (Math.abs(stick.vx) > 0.5) stick.state = sprinting ? 'sprint' : 'walk';
         else stick.state = 'idle';
       }
@@ -13471,7 +13661,7 @@
         // Update HP bar
         hpBar.style.width = Math.max(0, (playerHP / PLAYER_MAX_HP_CURRENT) * 100) + '%';
         hpText.textContent = Math.max(0, Math.round(playerHP));
-      } else if (!campaignMode && !phantomMissionActive) {
+      } else if (!campaignMode && !phantomMissionActive && !lionFightActive) {
         // Death mode tightens the spawn clock as the waves climb: 15s down to 3s.
         var spawnGap = deathOn() ? Math.max(180, Math.round(SPAWN_INTERVAL / (1 + 0.04 * wave))) : SPAWN_INTERVAL;
         if (spawnTimer >= spawnGap) { spawnTimer = 0; spawnWave(); }
@@ -18098,6 +18288,9 @@
       // The Time Chainer's projectiles, chains and theme are per-round.
       tcBlasts = []; timeChainTimer = 0; tcMusicOn = false;
       novaStars = []; novaBeam = null; novaNightmare = null; novaMusicOn = false;
+      // The Lion Dance arena's drums and trail go with the round.
+      lionPlatforms = []; lionTrail = []; lionShock = [];
+      lionFightActive = false; lionFightWon = false; lionMusicOn = false; festSpawnTimer = 0;
       ultCharge = 0; ultReady = false; ultActive = false; ultTimer = 0;
       ultBar.style.width = '0%'; ultBarText.textContent = '0%';
       isDashing = false; dashDist = 0;
@@ -18130,6 +18323,7 @@
     document.getElementById('resetBtn').addEventListener('click', () => { document.getElementById('cutsceneUI').style.display = ''; fullReset(); gameState = 'playing'; resumeGameLoop(); });
     document.getElementById('campSecret').addEventListener('click', function() { startPhantomMission(); });
     document.getElementById('novaritesSecret').addEventListener('click', function() { startNovaritesFight(); });
+    document.getElementById('lionSecret').addEventListener('click', function() { startLionDanceFight(); });
     document.getElementById('closeInstructions').addEventListener('click', () => { showInstructions = false; instructionsEl.style.display = 'none'; });
     ultBtn1.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraLaser() : selectedChar === 'super' ? performSuperCharge() : selectedChar === 'mage' ? performMageLightning() : selectedChar === 'ninja' ? performNinjaFarDash() : selectedChar === 'bots' ? performBotJetpack() : selectedChar === 'antidot' ? performAntidotLaser() : performDash(); });
     ultBtn2.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraPulse() : selectedChar === 'soldier' ? performGrenade() : selectedChar === 'super' ? performSuperBlast() : selectedChar === 'mage' ? performMageFrostNova() : selectedChar === 'ninja' ? performNinjaSharin() : selectedChar === 'bots' ? performBotStrider() : selectedChar === 'antidot' ? performAntidotGravity() : performSlam(); });
@@ -18921,6 +19115,555 @@
       ctx.restore();
     }
 
+    // ==================== THE LANTERN COURT (ten festival enemies) ====================
+    // Ten new enemies, weakest to strongest, from the Lion Dance's procession. They are
+    // mini-bosses so the shared update loop, stuns, hit flashes and rewards come free.
+    var FEST_BESTIARY = [
+      { id: 'ribbon',  name: 'RIBBON IMP',        hp: 70,   spd: 1.8, dmg: 5,  style: 'melee',  r: 12, color: '#fb7185', shape: 'ribbon' },
+      { id: 'wisp',    name: 'LANTERN WISP',      hp: 120,  spd: 1.1, dmg: 7,  style: 'shoot',  r: 13, color: '#fbbf24', shape: 'wisp' },
+      { id: 'urchin',  name: 'DRUM URCHIN',       hp: 180,  spd: 1.0, dmg: 9,  style: 'slam',   r: 15, color: '#f97316', shape: 'drum' },
+      { id: 'bat',     name: 'CYMBAL BAT',        hp: 240,  spd: 1.6, dmg: 11, style: 'dash',   r: 16, color: '#a855f7', shape: 'bat' },
+      { id: 'dancer',  name: 'SILK DANCER',       hp: 300,  spd: 2.0, dmg: 12, style: 'melee',  r: 17, color: '#ec4899', shape: 'dancer' },
+      { id: 'pup',     name: 'FIRECRACKER PUP',   hp: 380,  spd: 1.3, dmg: 13, style: 'shoot3', r: 18, color: '#f59e0b', shape: 'pup' },
+      { id: 'fan',     name: 'FAN DANCER',        hp: 470,  spd: 1.7, dmg: 15, style: 'dash',   r: 19, color: '#e11d48', shape: 'fan' },
+      { id: 'iron',    name: 'IRON LANTERN',      hp: 600,  spd: 0.8, dmg: 18, style: 'slam',   r: 21, color: '#facc15', shape: 'lantern' },
+      { id: 'master',  name: 'DRUM MASTER',       hp: 780,  spd: 0.9, dmg: 20, style: 'shoot3', r: 23, color: '#c2410c', shape: 'master' },
+      { id: 'cub',     name: 'GOLDEN LION CUB',   hp: 1000, spd: 1.2, dmg: 24, style: 'slam',   r: 27, color: '#eab308', shape: 'cub' }
+    ];
+    function festTier() {
+      var cap = 1 + Math.floor(wave / 6);
+      cap = Math.max(1, Math.min(FEST_BESTIARY.length, cap));
+      var pick = cap - 1 - Math.floor(Math.random() * 2);
+      return Math.max(0, Math.min(FEST_BESTIARY.length - 1, pick));
+    }
+    function spawnTroupeEnemy(forceIdx) {
+      var idx = (typeof forceIdx === 'number') ? forceIdx : festTier();
+      var spec = FEST_BESTIARY[idx];
+      var fromLeft = Math.random() > 0.5;
+      var x = fromLeft ? 46 : CW - 46;
+      var hp = spec.hp;
+      if (insaneOn()) hp = insaneHp(hp);
+      if (deathOn()) hp = deathHeavyHp(hp);
+      miniBosses.push({
+        x: x, y: GROUND_Y, hp: hp, maxHp: hp, speed: spec.spd * skinEnemySpd(),
+        attackCD: 80, hitFlash: 0, alive: true, facing: fromLeft ? 1 : -1,
+        type: 'fest_' + spec.id, animTime: 0, vy: 0, spec: spec, state: 'chase', beat: 0
+      });
+      createTextParticle(CW / 2, 52, '🏮 ' + spec.name + ' — ' + hp + ' HP', spec.color, 15);
+      createParticles(x, GROUND_Y, 12, spec.color);
+    }
+    function updateFestivalTroupe() {
+      if (gameMode === 'sandbox' || campaignMode || phantomMissionActive || lionFightActive) return;
+      festSpawnTimer++;
+      var alive = 0;
+      miniBosses.forEach(function (m) { if (m.alive && m.type && m.type.indexOf('fest_') === 0) alive++; });
+      var cap = Math.min(5, 2 + Math.floor(wave / 9));
+      if (festSpawnTimer >= (deathOn() ? 600 : 780)) {
+        festSpawnTimer = 0;
+        if (alive < cap) spawnTroupeEnemy();
+      }
+    }
+    // One brain, four archetypes — brawler, lantern-thrower, drum slammer and dasher.
+    function updateTroupeEnemy(mb, dist) {
+      var spec = mb.spec || FEST_BESTIARY[0];
+      mb.animTime = (mb.animTime || 0) + 1;
+      mb.attackCD--;
+      var facing = Math.sign(stick.x - mb.x) || 1;
+      var wasDashing = mb.dashing;
+      mb.dashing = false;
+      if (spec.style === 'melee' || spec.style === 'slam' || spec.style === 'dash') {
+        var reach = spec.style === 'slam' ? 84 : 60;
+        if (dist > reach) mb.x += facing * mb.speed * (wasDashing ? 3.4 : 1);
+        if (spec.style === 'dash') {
+          // A cymbal crash or a fan gust: a short, telegraphed lunges across the floor.
+          if (mb.attackCD <= 0 && dist > 120) { mb.state = 'windup'; mb.cast = 0; mb.attackCD = 150; }
+          if (mb.state === 'windup') {
+            mb.cast = (mb.cast || 0) + 1;
+            if (mb.cast >= 18 && dist < 360) { mb.x += facing * 78; mb.dashing = true; createParticles(mb.x, GROUND_Y - 34, 9, spec.color); }
+            if (mb.cast >= 20) mb.state = 'chase';
+          }
+        }
+        if (mb.attackCD <= 0 && dist < reach + 12) {
+          damagePlayer(spec.dmg, spec.color);
+          if (spec.style === 'slam') {
+            createExplosion(mb.x, GROUND_Y - 16, 96, spec.color);
+            createTextParticle(mb.x, GROUND_Y - 96, '🥁 DRUM SLAM', spec.color, 16);
+            mb.attackCD = 130;
+          } else {
+            createParticles(mb.x + facing * 22, GROUND_Y - 40, 6, spec.color);
+            mb.attackCD = 85;
+          }
+        }
+      } else {
+        if (dist < 210) mb.x -= facing * mb.speed;
+        else if (dist > 340) mb.x += facing * mb.speed;
+        if (mb.attackCD <= 0 && dist < 470) {
+          var shots = spec.style === 'shoot3' ? 3 : 1;
+          var base = Math.atan2((stick.y - 35) - (GROUND_Y - 44), stick.x - mb.x);
+          for (var i = 0; i < shots; i++) {
+            var off = (i - (shots - 1) / 2) * 0.18;
+            bullets.push({ x: mb.x, y: GROUND_Y - 44, vx: Math.cos(base + off) * 7, vy: Math.sin(base + off) * 7, dmg: spec.dmg, life: 150, alive: true, isFest: true });
+          }
+          createParticles(mb.x + facing * 16, GROUND_Y - 44, 5, spec.color);
+          mb.attackCD = 110;
+        }
+      }
+      mb.beat = (mb.beat || 0) + 1;
+      if (mb.beat % 40 === 0) createParticles(mb.x, GROUND_Y - 10, 2, spec.color);
+      mb.x = Math.max(30, Math.min(CW - 30, mb.x));
+    }
+    // Every member of the troupe has its own silhouette, so they read at a glance.
+    function drawTroupeEnemy(mb, dx) {
+      if (dx < -90 || dx > CW + 90) return;
+      var spec = mb.spec || FEST_BESTIARY[0];
+      var r = spec.r, hit = mb.hitFlash > 0;
+      var sway = Math.sin((mb.animTime || 0) * 0.11) * 2.5;
+      var col = hit ? '#ffffff' : spec.color;
+      ctx.save();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = spec.color;
+      ctx.beginPath(); ctx.arc(dx, GROUND_Y - r * 1.5, r * 1.7, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      var headY = GROUND_Y - r * 2.05 + sway;
+      if (spec.shape === 'wisp' || spec.shape === 'bat' || spec.shape === 'lantern') {
+        // Floating shapes: the body hangs at head height with no legs.
+        ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, r * 0.18);
+        if (spec.shape === 'bat') {
+          var flap = Math.sin((mb.animTime || 0) * 0.35) * 22;
+          ctx.beginPath();
+          ctx.moveTo(dx, headY + 4); ctx.quadraticCurveTo(dx - r * 1.9, headY - 14 - flap, dx - r * 2.6, headY + 6); ctx.quadraticCurveTo(dx - r * 1.5, headY + 2, dx, headY + 12);
+          ctx.moveTo(dx, headY + 4); ctx.quadraticCurveTo(dx + r * 1.9, headY - 14 - flap, dx + r * 2.6, headY + 6); ctx.quadraticCurveTo(dx + r * 1.5, headY + 2, dx, headY + 12);
+          ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(dx - r * 2.5, headY + 6, r * 0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx + r * 2.5, headY + 6, r * 0.35, 0, Math.PI * 2); ctx.fill();
+        }
+        // Paper lantern body, glowing from inside.
+        var lg = ctx.createRadialGradient(dx, headY, 2, dx, headY, r * 1.5);
+        lg.addColorStop(0, '#fff7ed'); lg.addColorStop(0.5, spec.color); lg.addColorStop(1, '#7c2d12');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.ellipse(dx, headY, r * 1.15, r * 1.3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = hit ? '#fff' : '#7c2d12'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(dx, headY, r * 1.15, r * 1.3, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(dx - r * 1.1, headY); ctx.lineTo(dx + r * 1.1, headY); ctx.stroke();
+        // Hanging tassel
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(dx, headY + r * 1.3); ctx.lineTo(dx, headY + r * 1.9); ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(dx, headY - r * 1.5, r * 0.22, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Bipedal members: a stick body under a festival costume.
+        ctx.strokeStyle = col; ctx.lineWidth = Math.max(3, r * 0.24);
+        var shY = GROUND_Y - r * 1.2 + sway, hipY = GROUND_Y - r * 0.6 + sway;
+        ctx.beginPath();
+        ctx.moveTo(dx, headY + r * 0.55); ctx.lineTo(dx, hipY);
+        ctx.moveTo(dx, shY); ctx.lineTo(dx - r * 0.8, GROUND_Y - r * 0.55);
+        ctx.moveTo(dx, shY); ctx.lineTo(dx + r * 0.8, GROUND_Y - r * 0.55);
+        ctx.moveTo(dx, hipY); ctx.lineTo(dx - r * 0.5, GROUND_Y - 2);
+        ctx.moveTo(dx, hipY); ctx.lineTo(dx + r * 0.5, GROUND_Y - 2);
+        ctx.stroke();
+        // Head: a lacquered mask for the dancers, a drum/lantern for the drummers.
+        if (spec.shape === 'drum' || spec.shape === 'lantern' || spec.shape === 'master') {
+          ctx.fillStyle = spec.shape === 'lantern' ? '#78716c' : '#b91c1c';
+          ctx.beginPath(); ctx.ellipse(dx, headY, r * 0.95, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(dx - r * 0.9, headY); ctx.lineTo(dx + r * 0.9, headY); ctx.stroke();
+          if (spec.shape === 'lantern') {
+            ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.arc(dx, headY, r * 0.34, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (spec.shape === 'cub' || spec.shape === 'pup') {
+          // A little lion head: mane, gold face, big eyes.
+          for (var mf = 0; mf < 10; mf++) {
+            var ma = (mf / 10) * Math.PI * 2;
+            ctx.fillStyle = mf % 2 ? '#f59e0b' : '#dc2626';
+            ctx.beginPath(); ctx.arc(dx + Math.cos(ma) * r * 0.95, headY + Math.sin(ma) * r * 0.82, r * 0.34, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#fcd34d';
+          ctx.beginPath(); ctx.ellipse(dx, headY, r * 0.72, r * 0.64, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(dx - r * 0.26, headY - r * 0.12, r * 0.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx + r * 0.26, headY - r * 0.12, r * 0.1, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = '#fef2f2';
+          ctx.beginPath(); ctx.arc(dx, headY, r * 0.62, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#be123c';
+          ctx.beginPath(); ctx.arc(dx - r * 0.2, headY - r * 0.05, r * 0.09, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx + r * 0.2, headY - r * 0.05, r * 0.09, 0, Math.PI * 2); ctx.fill();
+        }
+        // Costume props
+        if (spec.shape === 'ribbon' || spec.shape === 'dancer') {
+          ctx.strokeStyle = spec.color; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
+          for (var rb = 0; rb < 2; rb++) {
+            ctx.beginPath();
+            ctx.moveTo(dx, shY);
+            ctx.bezierCurveTo(dx + (rb ? -1 : 1) * r * 2, shY - r * 1.6, dx + (rb ? 1 : -1) * r * 2.4, shY + r * 0.4, dx + (rb ? -1 : 1) * r * 3.1, shY - r * 0.8);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (spec.shape === 'fan') {
+          ctx.fillStyle = '#fda4af';
+          ctx.beginPath(); ctx.moveTo(dx + facing() * r * 0.9, shY);
+          ctx.arc(dx + facing() * r * 0.9, shY, r * 0.85, -0.7 + (facing() > 0 ? 0 : Math.PI), 0.7 + (facing() > 0 ? 0 : Math.PI)); ctx.closePath(); ctx.fill();
+        }
+        if (spec.shape === 'master') {
+          ctx.fillStyle = '#7f1d1d';
+          ctx.beginPath(); ctx.ellipse(dx + facing() * r * 0.4, GROUND_Y - r * 0.55, r * 0.55, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      }
+      // Name plate and HP bar
+      function facing() { return mb.facing || 1; }
+      var bw = Math.max(48, r * 2.7), pct = Math.max(0, mb.hp / mb.maxHp);
+      ctx.fillStyle = '#fff7ed'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(spec.name, dx, headY - r * 1.25);
+      ctx.fillStyle = '#1c1917'; ctx.fillRect(dx - bw / 2 - 1, headY - r * 1.1, bw + 2, 6);
+      ctx.fillStyle = spec.color; ctx.fillRect(dx - bw / 2, headY - r * 1.1 + 1, bw * pct, 4);
+      ctx.fillStyle = '#fed7aa'; ctx.font = '8px monospace';
+      ctx.fillText(Math.ceil(mb.hp) + ' / ' + mb.maxHp, dx, headY - r * 1.1 + 16);
+      ctx.textAlign = 'start';
+      ctx.restore();
+    }
+
+    // ==================== LION DANCE (the secret festival boss) ====================
+    // A lion-dance head holds the middle of the sky. Two lacquered drums float on either
+    // side so the player can climb to the face; the head answers with a diving face slam
+    // (dragging a shadow trail behind it), a low mane sweep, firecracker spit and, in
+    // phase two, a spinning firework dive. Jumping the slam and hitting the resting head
+    // is the fight.
+    function spawnLionDance() {
+      miniBosses.push({
+        x: CW / 2, y: LION_FLOAT_Y, hp: LION_HP, maxHp: LION_HP,
+        speed: 1.5, attackCD: 120, hitFlash: 0, alive: true, facing: -1,
+        type: 'lion_dance', animTime: 0, vy: 0, state: 'hover', phase: 1,
+        cast: 0, atkCount: 0, mouth: 0, spin: 0, y0: LION_FLOAT_Y, x0: CW / 2
+      });
+      lionPlatforms = [
+        { x: CW / 2 - 210, y: LION_PLATFORM_Y, w: 154, h: 14, phase: 0 },
+        { x: CW / 2 + 210, y: LION_PLATFORM_Y, w: 154, h: 14, phase: Math.PI }
+      ];
+      lionTrail = []; lionShock = []; lionFightWon = false; lionFightActive = true;
+      createTextParticle(CW / 2, 58, '🦁 LION DANCE — ' + LION_HP + ' HP', '#fde68a', 26);
+      createTextParticle(CW / 2, 90, '🥁 JUMP ON THE FLOATING DRUMS · JUMP THE FACE SLAM · HIT THE HEAD', '#fdba74', 12);
+      createTextParticle(CW / 2, 114, 'PHASE 2 AT 0 HP: ' + LION_HP_2 + ' HP', '#f87171', 11);
+      createExplosion(CW / 2, LION_FLOAT_Y, 120, '#f59e0b');
+      createParticles(CW / 2, LION_FLOAT_Y, 50, '#fbbf24');
+      canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 700);
+      startLionMusic();
+    }
+    function updateLionDance(mb, dist) {
+      mb.animTime = (mb.animTime || 0) + 1;
+      mb.cast = (mb.cast || 0) + 1;
+      mb.mouth = mb.mouth || 0;
+      var p2 = mb.phase === 2;
+      var bob = Math.sin(mb.animTime * 0.05);
+      // The drums drift gently, and faster once the mirror cracks.
+      lionPlatforms.forEach(function (pl, i) {
+        pl.x = CW / 2 + (i === 0 ? -210 : 210) + Math.sin(mb.animTime * (p2 ? 0.024 : 0.016) + pl.phase) * 24;
+        pl.y = LION_PLATFORM_Y + Math.sin(mb.animTime * 0.032 + pl.phase) * 7;
+      });
+      lionTrail.forEach(function (tr) { tr.life--; });
+      lionTrail = lionTrail.filter(function (tr) { return tr.life > 0; });
+      lionShock.forEach(function (sh) { sh.life--; sh.r += 13; });
+      lionShock = lionShock.filter(function (sh) { return sh.life > 0; });
+      switch (mb.state) {
+        case 'hover':
+          mb.y = LION_FLOAT_Y + bob * 7;
+          mb.x = CW / 2 + Math.sin(mb.animTime * 0.011) * (CW / 2 - 120);
+          mb.mouth = Math.max(0, mb.mouth - 0.06);
+          if (mb.attackCD > 0) mb.attackCD--;
+          if (mb.attackCD <= 0) {
+            mb.atkCount = (mb.atkCount || 0) + 1;
+            var rot = p2 ? mb.atkCount % 4 : mb.atkCount % 3;
+            mb.cast = 0; mb.y0 = mb.y; mb.x0 = mb.x; mb.sweepHit = false;
+            if (rot === 0) { mb.state = 'slamWindup'; createTextParticle(mb.x, mb.y - 108, '🦁 FACE SLAM', '#fca5a5', 18); }
+            else if (rot === 1) { mb.state = 'maneWindup'; createTextParticle(mb.x, mb.y - 108, '🌊 MANE SWEEP', '#fbbf24', 16); }
+            else if (rot === 2) { mb.state = 'crackers'; createTextParticle(mb.x, mb.y - 108, '🧨 FIRECRACKERS', '#fb923c', 16); }
+            else { mb.state = 'spinWindup'; createTextParticle(mb.x, mb.y - 108, '🌀 FIREWORK DIVE', '#fcd34d', 18); }
+          }
+          break;
+        case 'slamWindup':
+          mb.y = mb.y0 + bob * 3;
+          mb.mouth = Math.min(1, mb.cast / 18);
+          mb.hitFlash = 0;
+          if (mb.cast >= 32) { mb.state = 'slam'; mb.cast = 0; mb.slamX = mb.x; }
+          break;
+        case 'slam':
+          mb.y += Math.min(46, 7 + mb.cast * 2.4);
+          mb.mouth = 1;
+          if (mb.cast % 2 === 0) {
+            lionTrail.push({ x: mb.x, y: mb.y, life: 15, max: 15 });
+          }
+          if (mb.y >= GROUND_Y - 82) {
+            mb.y = GROUND_Y - 82;
+            // Only the floor is hit: standing on a drum (or in the air) beats the slam.
+            var onFloor = !(stick.y < GROUND_Y - 100);
+            if (onFloor && Math.abs(stick.x - mb.x) < 152) damagePlayer(26, '#fbbf24');
+            lionShock.push({ x: mb.x, y: GROUND_Y, r: 24, life: 26, max: 26 });
+            createExplosion(mb.x, GROUND_Y - 40, 120, '#f59e0b');
+            createParticles(mb.x, GROUND_Y - 30, 26, '#fbbf24');
+            createTextParticle(mb.x, GROUND_Y - 150, '💥 SLAM!', '#fca5a5', 20);
+            canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 350);
+            mb.state = 'slamRest'; mb.cast = 0;
+          }
+          break;
+        case 'slamRest':
+          // The head sits on the floor, wide open: the best damage window in the fight.
+          mb.mouth = 0.45 + Math.sin(mb.cast * 0.2) * 0.15;
+          if (mb.cast >= (p2 ? 44 : 66)) { mb.state = 'rise'; mb.cast = 0; mb.attackCD = p2 ? 55 : 80; }
+          break;
+        case 'rise':
+          mb.y -= 9;
+          mb.mouth = Math.max(0, mb.mouth - 0.05);
+          if (mb.y <= LION_FLOAT_Y) { mb.y = LION_FLOAT_Y; mb.state = 'hover'; }
+          break;
+        case 'maneWindup':
+          mb.y = mb.y0 + bob * 2;
+          mb.mouth = 1;
+          if (mb.cast >= 24) { mb.state = 'mane'; mb.cast = 0; mb.sweepDir = stick.x < mb.x ? -1 : 1; mb.sweepHit = false; }
+          break;
+        case 'mane':
+          mb.y = GROUND_Y - 96;
+          mb.x += mb.sweepDir * (p2 ? 9 : 7);
+          if (mb.cast % 3 === 0) lionTrail.push({ x: mb.x, y: mb.y, life: 10, max: 10 });
+          if (!mb.sweepHit && Math.abs(stick.x - mb.x) < 96 && stick.y > GROUND_Y - 62) {
+            mb.sweepHit = true; damagePlayer(22, '#fbbf24');
+            createTextParticle(stick.x, stick.y - 82, '🌊 SWEPT', '#fbbf24', 16);
+          }
+          if (mb.x < 54 || mb.x > CW - 54) { mb.state = 'rise'; mb.cast = 0; mb.attackCD = p2 ? 55 : 80; }
+          break;
+        case 'crackers':
+          mb.y = mb.y0 + bob * 3;
+          mb.mouth = 0.8;
+          if (mb.cast === 16) {
+            var sx = mb.x, sy = mb.y + 30;
+            var aim = Math.atan2((stick.y - 35) - sy, stick.x - sx);
+            for (var ci = 0; ci < (p2 ? 5 : 3); ci++) {
+              var ca = aim + (ci - ((p2 ? 5 : 3) - 1) / 2) * 0.16;
+              bullets.push({ x: sx, y: sy, vx: Math.cos(ca) * 7.4, vy: Math.sin(ca) * 7.4, dmg: 12, life: 170, alive: true, isLionSpark: true });
+            }
+            createParticles(sx, sy, 12, '#fb923c');
+          }
+          if (mb.cast >= 42) { mb.state = 'hover'; mb.cast = 0; mb.attackCD = p2 ? 65 : 90; }
+          break;
+        case 'spinWindup':
+          mb.cast = mb.cast || 0;
+          if (mb.cast >= 26) { mb.state = 'spin'; mb.cast = 0; }
+          break;
+        case 'spin':
+          mb.spin = (mb.spin || 0) + 0.32;
+          mb.x = CW / 2 + Math.cos(mb.cast * 0.075) * (CW / 2 - 120);
+          mb.y = LION_FLOAT_Y + Math.sin(mb.cast * 0.15) * 62;
+          if (mb.cast % 10 === 0) {
+            var ring = (mb.cast / 10) % 8;
+            var sa = ring * (Math.PI / 4);
+            bullets.push({ x: mb.x, y: mb.y, vx: Math.cos(sa) * 6, vy: Math.sin(sa) * 6, dmg: 10, life: 150, alive: true, isLionSpark: true });
+          }
+          if (mb.cast >= 100) { mb.state = 'hover'; mb.cast = 0; mb.attackCD = 70; mb.spin = 0; mb.y = LION_FLOAT_Y; }
+          break;
+      }
+      mb.x = Math.max(90, Math.min(CW - 90, mb.x));
+    }
+    function drawLionDance(mb) {
+      var x = mb.x, y = mb.y, p2 = mb.phase === 2;
+      // ---- the two floating drums -----------------------------------------------------
+      lionPlatforms.forEach(function (pl) {
+        var px = pl.x, py = pl.y, w = pl.w;
+        ctx.save();
+        var glow = ctx.createRadialGradient(px, py + 12, 4, px, py + 12, w * 0.75);
+        glow.addColorStop(0, 'rgba(251,191,36,0.30)'); glow.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.ellipse(px, py + 14, w * 0.75, 24, 0, 0, Math.PI * 2); ctx.fill();
+        // Brass hanging rings under each end.
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
+        [-1, 1].forEach(function (sgn) {
+          ctx.beginPath(); ctx.moveTo(px + sgn * (w / 2 - 12), py + 12); ctx.lineTo(px + sgn * (w / 2 - 12), py + 24); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px + sgn * (w / 2 - 12), py + 27, 3, 0, Math.PI * 2); ctx.stroke();
+        });
+        // Lacquered red drum with gold hoops.
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath(); ctx.ellipse(px, py, w / 2, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(px - w / 2, py, w, 13);
+        ctx.beginPath(); ctx.ellipse(px, py + 13, w / 2, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath(); ctx.ellipse(px, py + 1, w / 2 - 2, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(px, py, w / 2, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(px, py + 13, w / 2, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        [-0.75, 0, 0.75].forEach(function (o) { ctx.beginPath(); ctx.arc(px + o * (w / 2), py + 2, 2.2, 0, Math.PI * 2); ctx.fill(); });
+        // A red tassel at each corner.
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+        [-1, 1].forEach(function (sgn) {
+          var tx = px + sgn * (w / 2 - 4);
+          ctx.beginPath(); ctx.moveTo(tx, py + 11); ctx.quadraticCurveTo(tx + sgn * 8, py + 20, tx + sgn * 3, py + 30); ctx.stroke();
+        });
+        ctx.restore();
+      });
+      // ---- shadow trail: the afterimages the face slam drags behind it -----------------
+      lionTrail.forEach(function (tr) {
+        var a = tr.life / tr.max;
+        ctx.save();
+        ctx.globalAlpha = a * 0.30;
+        ctx.translate(tr.x, tr.y);
+        ctx.rotate((1 - a) * 0.5);
+        var tg = ctx.createRadialGradient(0, 0, 10, 0, 0, 88);
+        tg.addColorStop(0, p2 ? 'rgba(239,68,68,0.9)' : 'rgba(120,53,15,0.95)');
+        tg.addColorStop(1, 'rgba(15,23,42,0)');
+        ctx.fillStyle = tg;
+        ctx.beginPath(); ctx.ellipse(0, 0, 84, 70, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(15,23,42,0.55)';
+        ctx.beginPath(); ctx.ellipse(0, 6, 60, 48, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      // ---- ground shock rings ----------------------------------------------------------
+      lionShock.forEach(function (sh) {
+        var a = sh.life / sh.max;
+        ctx.save(); ctx.globalAlpha = a * 0.7; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(sh.x, sh.y + 6, sh.r, sh.r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = a * 0.35; ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(sh.x, sh.y + 6, sh.r * 0.7, sh.r * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      });
+      // ---- the head --------------------------------------------------------------------
+      ctx.save();
+      ctx.translate(x, y);
+      var hot = mb.state === 'slam' || mb.state === 'slamWindup';
+      var tilt = Math.sin(mb.animTime * 0.03) * 0.06 + (hot ? 0.2 : 0) + (mb.spin || 0);
+      ctx.rotate(tilt);
+      // Aura
+      var aura = ctx.createRadialGradient(0, 0, 30, 0, 0, 138);
+      aura.addColorStop(0, hot ? 'rgba(248,113,113,0.35)' : p2 ? 'rgba(239,68,68,0.22)' : 'rgba(251,191,36,0.18)');
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, 138, 0, Math.PI * 2); ctx.fill();
+      // Mane: 30 fur tufts, each swaying on its own phase.
+      for (var i = 0; i < 30; i++) {
+        var ma = (i / 30) * Math.PI * 2;
+        var sway = Math.sin(mb.animTime * 0.07 + i * 0.65) * 5.5;
+        var mx = Math.cos(ma) * (80 + sway), my = Math.sin(ma) * (74 + sway);
+        ctx.fillStyle = i % 3 === 0 ? '#f59e0b' : i % 3 === 1 ? '#dc2626' : '#fbbf24';
+        ctx.beginPath(); ctx.arc(mx, my, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,247,237,0.25)';
+        ctx.beginPath(); ctx.arc(mx - 4, my - 5, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      // White fur ring inside the mane.
+      for (var j = 0; j < 24; j++) {
+        var ja = (j / 24) * Math.PI * 2;
+        ctx.fillStyle = j % 2 ? '#f8fafc' : '#e2e8f0';
+        ctx.beginPath(); ctx.arc(Math.cos(ja) * 62, Math.sin(ja) * 56, 10, 0, Math.PI * 2); ctx.fill();
+      }
+      // Ears, flapping.
+      var flap = Math.sin(mb.animTime * 0.12) * 0.25;
+      [-1, 1].forEach(function (sgn) {
+        ctx.save(); ctx.translate(sgn * 66, -30); ctx.rotate(sgn * (0.5 + flap));
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fca5a5';
+        ctx.beginPath(); ctx.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      // Face
+      var face = ctx.createRadialGradient(-18, -26, 6, 0, 0, 82);
+      face.addColorStop(0, '#fde68a'); face.addColorStop(0.55, '#f59e0b'); face.addColorStop(1, '#b45309');
+      ctx.fillStyle = face;
+      ctx.beginPath(); ctx.ellipse(0, 0, 66, 60, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 3; ctx.stroke();
+      // Forehead mirror (the piece every lion head is crowned with).
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(13, -45); ctx.lineTo(0, -34); ctx.lineTo(-13, -45); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#a5f3fc';
+      ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(8, -45); ctx.lineTo(0, -40); ctx.lineTo(-8, -45); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(-2.5, -46, 1.6, 0, Math.PI * 2); ctx.fill();
+      // Angry brows.
+      ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-40, -26); ctx.lineTo(-13, -18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(40, -26); ctx.lineTo(13, -18); ctx.stroke();
+      // Eyes: big lacquered spheres that blink and glow in phase two.
+      var blink = Math.sin(mb.animTime * 0.021) > 0.985 ? 0.14 : 1;
+      [-26, 26].forEach(function (ex) {
+        ctx.fillStyle = '#fffdf5';
+        ctx.beginPath(); ctx.ellipse(ex, -8, 17, 18 * blink, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2.5; ctx.stroke();
+        if (blink > 0.4) {
+          ctx.fillStyle = p2 ? '#dc2626' : '#b45309';
+          ctx.beginPath(); ctx.arc(ex + (mb.facing || 1) * 3, -7, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(ex + (mb.facing || 1) * 4, -6, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ex + (mb.facing || 1) * 5 - 2, -10, 1.9, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      // Nose
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.ellipse(0, 9, 13, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath(); ctx.arc(-4, 11, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(4, 11, 2.2, 0, Math.PI * 2); ctx.fill();
+      // Mouth: the big hinged jaw, opening wider for a slam.
+      var open = Math.min(1, mb.mouth || 0);
+      var jaw = 10 + open * 34;
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.moveTo(-44, 22);
+      ctx.quadraticCurveTo(0, 26, 44, 22);
+      ctx.quadraticCurveTo(30, 30 + jaw, 0, 32 + jaw);
+      ctx.quadraticCurveTo(-30, 30 + jaw, -44, 22);
+      ctx.fill();
+      ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 3; ctx.stroke();
+      // Teeth: two rows of ivory blocks.
+      ctx.fillStyle = '#fffdf5';
+      for (var ti = -3; ti <= 3; ti++) {
+        ctx.fillRect(ti * 10 - 4, 22, 8, 7);
+        if (jaw > 16) ctx.fillRect(ti * 10 - 4, 26 + jaw * 0.75, 8, 6);
+      }
+      // Tongue
+      if (jaw > 12) {
+        ctx.fillStyle = '#f87171';
+        ctx.beginPath(); ctx.ellipse(0, 30 + jaw * 0.55, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // Red pompom on a spring.
+      var pomSway = Math.sin(mb.animTime * 0.1) * 5;
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, -56); ctx.quadraticCurveTo(pomSway, -72, pomSway, -82); ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(pomSway, -86, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.arc(pomSway - 3, -89, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // ---- top-of-arena HP bar --------------------------------------------------------
+      var pct = Math.max(0, mb.hp / mb.maxHp);
+      var bw = CW - 140, bx = 70, by = 30;
+      ctx.fillStyle = 'rgba(15,23,42,0.78)'; ctx.fillRect(bx - 5, by - 5, bw + 10, 30);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.strokeRect(bx - 5, by - 5, bw + 10, 30);
+      var hg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      hg.addColorStop(0, '#fbbf24'); hg.addColorStop(0.6, '#f97316'); hg.addColorStop(1, '#dc2626');
+      ctx.fillStyle = hg; ctx.fillRect(bx, by, bw * pct, 20);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(bx, by, bw * pct, 6);
+      ctx.fillStyle = '#fff7ed'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('🦁 LION DANCE · ' + (p2 ? 'PHASE 2' : 'PHASE 1') + ' · ' + Math.ceil(mb.hp) + ' / ' + mb.maxHp, CW / 2, by + 15);
+      ctx.textAlign = 'start';
+    }
+
+    // The secret fight itself: a clean arena, two drums, one lion.
+    function startLionDanceFight() {
+      if (gameState === 'playing' || gameState === 'paused') return;
+      selectMode('normal');
+      document.getElementById('campaignScreen').classList.add('hidden');
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('playBtn').click();
+      miniBosses = []; dummies = []; bullets = []; enemyGrenades = []; pickups = [];
+      lionPlatforms = []; lionTrail = []; lionShock = [];
+      lionFightWon = false;
+      spawnLionDance();
+      resumeGameLoop();
+    }
+    window.startLionDanceFight = startLionDanceFight;
+
     // ==================== START ====================
     function updateMenuPoints() {
       var mp = document.getElementById('menuTotalPoints');
@@ -19028,6 +19771,7 @@
       // The Time Chainer's own track, the one boss theme with a separate composer.
       { id: 'timechainer',   name: 'Clockwork Warden',        sub: 'Time Chainer · boss theme' },
       { id: 'novarites',     name: 'Last Dance of the Sleepwalker', sub: 'Novarites · secret boss theme, sung' },
+      { id: 'liondance',     name: 'Lion Awakens',            sub: 'Lion Dance · secret boss theme, 1:00' },
       { id: 'novarites_lyric', name: 'Last Dance (Vocal Playtest)', sub: 'Novarites · sung choir vocal + lyrics' },
       { id: 'snowy',         name: 'Jingle Bells in the Snow', sub: 'Snow' },
       { id: 'multiverse',    name: 'Multiverse Collapse',     sub: 'Multiverse · synth banger' },
