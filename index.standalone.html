@@ -759,7 +759,8 @@
         <div id="brewResult" class="text-[10px] text-slate-400 mt-1 min-h-[14px]"></div>
         <div class="text-[9px] text-slate-500 mt-1">🧀 Cheese Potion is the strongest: +45% DMG · +45% HP.</div>
       </div>
-      <button id="shardQuestClose" class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-colors">✅ Done</button>
+      <button id="shardFinishBtn" class="w-full mt-2 py-2 rounded-lg bg-slate-700 text-slate-500 cursor-not-allowed font-bold text-sm transition-colors">🔁 FINISH (clear all 3 first)</button>
+      <button id="shardQuestClose" class="w-full mt-2 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-colors">✅ Done</button>
     </div>
   </div>
 
@@ -10926,14 +10927,18 @@
           lionPlatforms = []; lionTrail = []; lionShock = [];
           lionWaves = []; lionLanterns = []; lionRibbons = []; lionDrops = []; lionBeam = null;
           bullets = bullets.filter(function (b) { return !b.isLionSpark; });
-          bossPoints += 5; grantPoints(5000, true); addCandy(60); savePoints();
-          score += 5000; scoreEl.textContent = score;
+          bossPoints += 50; grantPoints(10000, true); addCandy(60); savePoints();
+          // A secret boss should pay like one: points, boss points, super cosmo and shards.
+          superIceCosmo += 5; saveIceCosmo();
+          grantShards(15);
+          score += 10000; scoreEl.textContent = score;
           for (var lf = 0; lf < 9; lf++) {
             createExplosion(mb.x + (Math.random() - 0.5) * 220, mb.y - 40 + (Math.random() - 0.5) * 120, 46 + Math.random() * 40, lf % 2 ? '#fbbf24' : '#ef4444');
           }
           createParticles(mb.x, mb.y, 70, '#fde68a');
           createTextParticle(CW / 2, 120, '🦁 LION DANCE VANQUISHED', '#fde68a', 28);
-          createTextParticle(CW / 2, 152, '+5000 pts · +5 🏆 boss pts · +60 ⚡ energy', '#fbbf24', 14);
+          createTextParticle(CW / 2, 152, '+10000 pts · +50 🏆 boss pts · +5 🧊 super cosmo', '#fbbf24', 14);
+          createTextParticle(CW / 2, 176, '+15 💠 shards · +60 ⚡ energy', '#67e8f9', 13);
           canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 900);
           checkUltimateUnlock();
           return;
@@ -19662,7 +19667,21 @@
     function lionClearHazards() {
       lionWaves = []; lionLanterns = []; lionRibbons = []; lionDrops = []; lionBeam = null;
     }
+    // The lion is the one fight always taken at full power: the drums are the difficulty,
+    // not the character's level, so the player walks in at MAX LEVEL with that level's pool.
+    function maxOutPlayerForLion() {
+      playerLevel = MAX_LEVEL;
+      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, MAX_LEVEL) * (1 + (MAX_LEVEL - 1) * 0.12) * potionHpMult() * skinHpMult());
+      playerHP = PLAYER_MAX_HP_CURRENT;
+      if (selectedChar === 'knight') { knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; }
+      if (typeof levelTextEl !== 'undefined' && levelTextEl) {
+        levelTextEl.textContent = 'LV \u2605';
+        levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent';
+      }
+      updateHPBar(); updateEXPBar(); updateShieldBar();
+    }
     function spawnLionDance() {
+      maxOutPlayerForLion();
       LION_HP = lionMaxHp();
       LION_HP_2 = Math.max(1000, Math.round(LION_HP * 0.55 / 10) * 10);
       miniBosses.push({
@@ -19742,7 +19761,7 @@
         w.x += w.dir * 12; w.life--;
         if (!w.hit && feet > GROUND_Y - 16 && Math.abs(stick.x - w.x) < 40) {
           w.hit = true;
-          damagePlayer(13, '#fbbf24');
+          damagePlayer(22, '#fbbf24');
           createTextParticle(stick.x, stick.y - 74, '🥁 QUAKE', '#fbbf24', 15);
         }
       });
@@ -19757,7 +19776,7 @@
         l.x += l.vx; l.y += l.vy; l.life--; l.spin = (l.spin || 0) + 0.13;
         if (!l.hit && Math.abs(l.x - stick.x) < 24 && Math.abs(l.y - bodyY) < 34) {
           l.hit = true; l.life = 0;
-          damagePlayer(9, '#fdba74');
+          damagePlayer(16, '#fdba74');
           createParticles(l.x, l.y, 10, '#fb923c');
         }
       });
@@ -19773,7 +19792,7 @@
           r.live--;
           if (!r.hit && Math.abs(stick.x - r.x) < 28 && feet > GROUND_Y - 108) {
             r.hit = true;
-            damagePlayer(14, '#f9a8d4');
+            damagePlayer(24, '#f9a8d4');
             createTextParticle(stick.x, stick.y - 78, '🎋 RIBBON', '#f9a8d4', 15);
           }
         }
@@ -19787,7 +19806,7 @@
           dr.done = true;
           createExplosion(dr.x, GROUND_Y - 16, 54, '#fb923c');
           createParticles(dr.x, GROUND_Y - 14, 12, '#fdba74');
-          if (Math.abs(stick.x - dr.x) < 40 && feet > GROUND_Y - 70) damagePlayer(11, '#fb923c');
+          if (Math.abs(stick.x - dr.x) < 40 && feet > GROUND_Y - 70) damagePlayer(19, '#fb923c');
         }
       });
       lionDrops = lionDrops.filter(function (dr) { return !dr.done; });
@@ -19800,7 +19819,7 @@
         if (lionBeam.hitCd > 0) lionBeam.hitCd--;
         if (lionBeam.hitCd <= 0 && Math.abs(bodyY - lionBeam.y) < 30 && stick.x > 40) {
           lionBeam.hitCd = 30;
-          damagePlayer(12, '#a5f3fc');
+          damagePlayer(20, '#a5f3fc');
           createParticles(stick.x, stick.y - 30, 8, '#a5f3fc');
         }
         if (lionBeam.life <= 0) lionBeam = null;
@@ -19842,7 +19861,7 @@
           if (mb.y >= GROUND_Y - 82) {
             mb.y = GROUND_Y - 82;
             var onFloor = !(stick.y < GROUND_Y - 100);
-            if (onFloor && Math.abs(stick.x - mb.x) < 152) damagePlayer(16, '#fbbf24');
+            if (onFloor && Math.abs(stick.x - mb.x) < 152)           damagePlayer(30, '#fbbf24');
             lionShock.push({ x: mb.x, y: GROUND_Y, r: 24, life: 26, max: 26 });
             lionWaves.push({ x: mb.x - 20, dir: -1, life: 34, hit: false });
             lionWaves.push({ x: mb.x + 20, dir: 1, life: 34, hit: false });
@@ -19874,7 +19893,7 @@
           mb.x += mb.sweepDir * (p2 ? 10 : 8);
           if (mb.cast % 3 === 0) lionTrail.push({ x: mb.x, y: mb.y, life: 10, max: 10 });
           if (!mb.sweepHit && Math.abs(stick.x - mb.x) < 96 && stick.y > GROUND_Y - 62) {
-            mb.sweepHit = true; damagePlayer(15, '#fbbf24');
+            mb.sweepHit = true; damagePlayer(26, '#fbbf24');
             createTextParticle(stick.x, stick.y - 82, '🌊 SWEPT', '#fbbf24', 16);
           }
           // The arena clamps x to 90..CW-90 at the end of this function, so the old
@@ -19899,7 +19918,7 @@
             var count = p2 ? 5 : 3;
             for (var ci = 0; ci < count; ci++) {
               var ca = aim + (ci - (count - 1) / 2) * 0.16;
-              bullets.push({ x: cx, y: cy, vx: Math.cos(ca) * 7.6, vy: Math.sin(ca) * 7.6, dmg: 9, life: 180, alive: true, isLionSpark: true });
+              bullets.push({ x: cx, y: cy, vx: Math.cos(ca) * 7.6, vy: Math.sin(ca) * 7.6, dmg: 14, life: 180, alive: true, isLionSpark: true });
             }
             createParticles(cx, cy, 12, '#fb923c');
           }
@@ -19973,7 +19992,7 @@
           mb.x += mb.pounceDir * (p2 ? 15 : 12);
           if (mb.cast % 2 === 0) lionTrail.push({ x: mb.x, y: mb.y, life: 12, max: 12 });
           if (!mb.hitDone && Math.abs(stick.x - mb.x) < 82 && Math.abs(bodyY - mb.y) < 72) {
-            mb.hitDone = true; damagePlayer(15, '#fda4af');
+            mb.hitDone = true; damagePlayer(26, '#fda4af');
             createTextParticle(stick.x, stick.y - 84, '🐾 POUNCE', '#fda4af', 16);
           }
           if (mb.cast >= (p2 ? 26 : 34) || mb.x <= 94 || mb.x >= CW - 94) {
@@ -20006,7 +20025,7 @@
             if (Math.abs(stick.x - mb.x) < 200) {
               var push = stick.x < mb.x ? -1 : 1;
               stick.x = Math.max(50, Math.min(CW - 50, stick.x + push * 70));
-              damagePlayer(8, '#fde68a');
+              damagePlayer(14, '#fde68a');
               createTextParticle(stick.x, stick.y - 86, '🔊 ROARED', '#fde68a', 16);
             }
             canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 400);
@@ -20046,7 +20065,7 @@
           if (mb.cast % 9 === 0) {
             var ring = (mb.cast / 9) % 8;
             var sa = ring * (Math.PI / 4);
-            bullets.push({ x: mb.x, y: mb.y, vx: Math.cos(sa) * 6.2, vy: Math.sin(sa) * 6.2, dmg: 8, life: 160, alive: true, isLionSpark: true });
+            bullets.push({ x: mb.x, y: mb.y, vx: Math.cos(sa) * 6.2, vy: Math.sin(sa) * 6.2, dmg: 14, life: 160, alive: true, isLionSpark: true });
           }
           if (mb.cast % 5 === 0) lionTrail.push({ x: mb.x, y: mb.y, life: 8, max: 8 });
           if (mb.cast >= 96) { mb.state = 'hover'; mb.cast = 0; mb.attackCD = 42; mb.spin = 0; mb.y = LION_FLOAT_Y; }
@@ -20847,7 +20866,7 @@
     // Shards come from the shard quests below, plus one for every Shadow campaign level
     // (three for the Shadow Master). Five shards brew one random potion; a character can
     // hold three potions for good, and the cheese potion is the strongest vial in the lab.
-    var SHARD_KEY = 'sm_shards', SHARD_QUEST_KEY = 'sm_shard_quests', CHAR_BUFF_KEY = 'sm_char_buffs';
+    var SHARD_KEY = 'sm_shards', SHARD_QUEST_KEY = 'sm_shard_quests', CHAR_BUFF_KEY = 'sm_char_buffs', SHARD_META_KEY = 'sm_shard_meta';
     var POTION_COST = 5, MAX_CHAR_BUFFS = 3;
     var POTIONS = [
       { id: 'cheese',    name: 'Cheese Potion',    emoji: '\uD83E\uDDC0', color: '#fbbf24', weight: 1, dmg: 0.45, hp: 0.45, text: '+45% DMG · +45% HP' },
@@ -20889,11 +20908,34 @@
       try { q = JSON.parse(localStorage.getItem(SHARD_QUEST_KEY) || 'null'); } catch (e) {}
       var usable = Array.isArray(q) && q.length === SHARD_QUEST_DEFS.length &&
         q.every(function (x) { return x && typeof x.progress === 'number'; });
-      if (!usable) {
-        q = SHARD_QUEST_DEFS.map(function (d) { return { id: d.id, progress: 0, done: false }; });
-        saveShardQuests(q);
-      }
+      if (!usable) q = SHARD_QUEST_DEFS.map(function (d) { return { id: d.id, progress: 0, done: false }; });
+      // An older save keeps its progress: any missing goal/payout is filled in from the
+      // round-zero table instead of throwing the board away.
+      q.forEach(function (x) {
+        var def = SHARD_QUEST_DEFS.filter(function (d) { return d.id === x.id; })[0];
+        if (!def) return;
+        if (typeof x.goal !== 'number') x.goal = def.goal;
+        if (typeof x.shards !== 'number') x.shards = def.shards;
+      });
+      saveShardQuests(q);
       return q;
+    }
+    function loadShardMeta() {
+      var m = null;
+      try { m = JSON.parse(localStorage.getItem(SHARD_META_KEY) || 'null'); } catch (e) {}
+      if (!m || typeof m.round !== 'number' || typeof m.base !== 'number') { m = { round: 0, base: 0 }; saveShardMeta(m); }
+      return m;
+    }
+    function saveShardMeta(m) {
+      try { localStorage.setItem(SHARD_META_KEY, JSON.stringify(m)); } catch (e) {}
+    }
+    // The next round asks for half again as many kills as round zero and pays one extra
+    // shard per tier, so finishing a board never runs the quest line dry.
+    function shardRoundQuests(round) {
+      var mult = 1 + round * 0.5;
+      return SHARD_QUEST_DEFS.map(function (d) {
+        return { id: d.id, goal: Math.round(d.goal * mult), shards: d.shards + round, progress: 0, done: false };
+      });
     }
     function saveShardQuests(q) {
       try { localStorage.setItem(SHARD_QUEST_KEY, JSON.stringify(q)); } catch (e) {}
@@ -20901,17 +20943,40 @@
     // Each shard quest reads a lifetime counter, pays its shards once and never again.
     function refreshShardQuests() {
       var stats = loadQuestStats();
+      var meta = loadShardMeta();
       var quests = loadShardQuests();
       var earned = 0;
       quests.forEach(function (q) {
         var def = SHARD_QUEST_DEFS.filter(function (d) { return d.id === q.id; })[0];
         if (!def) return;
-        q.progress = Math.min(def.goal, stats[def.metric] || 0);
-        if (!q.done && q.progress >= def.goal) { q.done = true; earned += def.shards; }
+        // Counted from the kill total the round was issued at, so a finished round is
+        // followed by a quest that wants new kills rather than instantly paying out.
+        q.progress = Math.min(q.goal, Math.max(0, (stats[def.metric] || 0) - meta.base));
+        if (!q.done && q.progress >= q.goal) { q.done = true; earned += q.shards; }
       });
       saveShardQuests(quests);
       if (earned > 0) grantShards(earned);
       return quests;
+    }
+    // Finish the board and the shard quest line hands out the next one.
+    function finishShardQuest() {
+      var quests = refreshShardQuests();
+      var allDone = quests.length > 0 && quests.every(function (q) { return !!q.done; });
+      if (!allDone) {
+        brewLastResult = '\u274C Clear all ' + quests.length + ' shard quests before finishing.';
+        renderShardQuests();
+        return false;
+      }
+      var meta = loadShardMeta();
+      meta.round += 1;
+      meta.base = loadQuestStats().kills || 0;
+      saveShardMeta(meta);
+      var next = shardRoundQuests(meta.round);
+      saveShardQuests(next);
+      brewLastResult = '\uD83D\uDD01 Round ' + (meta.round + 1) + ' issued — ' + next.map(function (q) { return q.goal; }).join(' / ') + ' kills for ' + next.map(function (q) { return q.shards; }).join(' / ') + ' shards.';
+      questToast('\uD83D\uDD01 NEW SHARD QUEST', '#67e8f9');
+      renderShardQuests();
+      return true;
     }
     // Potions are permanent and per character. They are read here only, so every damage
     // formula and every HP reset picks up the same numbers without knowing about the lab.
@@ -20970,12 +21035,12 @@
         quests.forEach(function (q) {
           var def = SHARD_QUEST_DEFS.filter(function (d) { return d.id === q.id; })[0];
           if (!def) return;
-          var pct = Math.min(100, Math.floor((q.progress / def.goal) * 100));
+          var pct = Math.min(100, Math.floor((q.progress / q.goal) * 100));
           var div = document.createElement('div');
           div.className = 'p-2 rounded-lg border ' + (q.done ? 'border-cyan-400 bg-cyan-900/20' : 'border-slate-600 bg-slate-700/40');
-          div.innerHTML = '<div class="flex items-center justify-between mb-1"><div class="text-xs font-bold ' + (q.done ? 'text-cyan-300' : 'text-white') + '">' + (q.done ? '\u2705 ' : '\uD83D\uDCA0 ') + def.text + '</div><div class="text-[10px] text-cyan-300">+' + def.shards + ' shard' + (def.shards > 1 ? 's' : '') + '</div></div>' +
+          div.innerHTML = '<div class="flex items-center justify-between mb-1"><div class="text-xs font-bold ' + (q.done ? 'text-cyan-300' : 'text-white') + '">' + (q.done ? '\u2705 ' : '\uD83D\uDCA0 ') + def.text + '</div><div class="text-[10px] text-cyan-300">+' + q.shards + ' shard' + (q.shards > 1 ? 's' : '') + '</div></div>' +
             '<div class="w-full bg-slate-900 rounded-full h-1.5 mb-1"><div class="bg-cyan-400 h-1.5 rounded-full" style="width:' + pct + '%"></div></div>' +
-            '<div class="text-[9px] text-slate-400">' + q.progress + '/' + def.goal + ' (' + pct + '%)</div>';
+            '<div class="text-[9px] text-slate-400">' + q.progress + '/' + q.goal + ' (' + pct + '%)</div>';
           list.appendChild(div);
         });
       }
@@ -21004,11 +21069,20 @@
       }
       var res = document.getElementById('brewResult');
       if (res) res.textContent = brewLastResult;
+      var fin = document.getElementById('shardFinishBtn');
+      if (fin) {
+        var allCleared = quests.length > 0 && quests.every(function (q) { return !!q.done; });
+        fin.textContent = allCleared ? '\uD83D\uDD01 FINISH — NEXT QUEST' : '\uD83D\uDD01 FINISH (clear all 3 first)';
+        fin.className = 'w-full mt-2 py-2 rounded-lg font-bold text-sm transition-colors ' +
+          (allCleared ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 text-slate-500 cursor-not-allowed');
+      }
     }
     var brewBtnEl = document.getElementById('brewPotionBtn');
     if (brewBtnEl) brewBtnEl.addEventListener('click', function () { brewPotion(); });
     var brewTargetEl = document.getElementById('brewTarget');
     if (brewTargetEl) brewTargetEl.addEventListener('change', function () { brewTarget = brewTargetEl.value; renderShardQuests(); });
+    var shardFinishEl = document.getElementById('shardFinishBtn');
+    if (shardFinishEl) shardFinishEl.addEventListener('click', function () { finishShardQuest(); });
     var shardCloseEl = document.getElementById('shardQuestClose');
     if (shardCloseEl) shardCloseEl.addEventListener('click', function () { backToQuests(); });
     refreshShardQuests();

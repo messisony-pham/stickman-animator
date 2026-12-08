@@ -1382,6 +1382,19 @@ function check(name, cond, extra) {
     check(file + ': no lion move can hold the fight silent forever',
       /if \(mb\.state !== 'hover' && mb\.cast > 260\) \{/.test(html) &&
       /mb\.state = 'rise'; mb\.cast = 0; mb\.attackCD = p2 \? 38 : 58;/.test(html));
+
+    check(file + ': the lion fight is always taken at max level',
+      /function maxOutPlayerForLion\(\)/.test(html) &&
+      /playerLevel = MAX_LEVEL;/.test(html) &&
+      /function spawnLionDance\(\) \{\s+maxOutPlayerForLion\(\);/.test(html));
+
+    check(file + ': the lion hits hard and pays a secret boss\'s reward',
+      /damagePlayer\(30, '#fbbf24'\)/.test(html) &&
+      /damagePlayer\(26, '#fda4af'\)/.test(html) &&
+      /damagePlayer\(24, '#f9a8d4'\)/.test(html) &&
+      /bossPoints \+= 50; grantPoints\(10000, true\); addCandy\(60\); savePoints\(\);/.test(html) &&
+      /superIceCosmo \+= 5; saveIceCosmo\(\);/.test(html) &&
+      /grantShards\(15\);/.test(html));
   });
 }
 
@@ -1399,6 +1412,13 @@ function check(name, cond, extra) {
       /var SHARD_QUEST_DEFS = \[/.test(html) &&
       /function refreshShardQuests\(\)/.test(html) &&
       /if \(earned > 0\) grantShards\(earned\);/.test(html));
+
+    check(file + ': finishing a shard quest line issues the next one',
+      /function finishShardQuest\(\)/.test(html) &&
+      /id="shardFinishBtn"/.test(html) &&
+      /meta\.round \+= 1;/.test(html) &&
+      /var next = shardRoundQuests\(meta\.round\);[\s\S]{0,80}?saveShardQuests\(next\);/.test(html) &&
+      /id: d\.id, goal: Math\.round\(d\.goal \* mult\), shards: d\.shards \+ round/.test(html));
 
     check(file + ': five shards brew a random potion, three per character',
       /var POTION_COST = 5, MAX_CHAR_BUFFS = 3;/.test(html) &&
