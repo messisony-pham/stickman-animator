@@ -19806,6 +19806,13 @@
         if (lionBeam.life <= 0) lionBeam = null;
       }
 
+      // Safety net: no single move may hold the lion forever. If a charge is pinned on a
+      // wall or a state's own exit never arrives, it falls back to rising and the rotation
+      // continues instead of the fight going silent.
+      if (mb.state !== 'hover' && mb.cast > 260) {
+        mb.state = 'rise'; mb.cast = 0; mb.attackCD = p2 ? 38 : 58;
+      }
+
       switch (mb.state) {
         case 'hover':
           mb.y = LION_FLOAT_Y + bob * 7;
@@ -19870,7 +19877,11 @@
             mb.sweepHit = true; damagePlayer(15, '#fbbf24');
             createTextParticle(stick.x, stick.y - 82, '🌊 SWEPT', '#fbbf24', 16);
           }
-          if (mb.x < 54 || mb.x > CW - 54) { mb.state = 'rise'; mb.cast = 0; mb.attackCD = p2 ? 38 : 58; }
+          // The arena clamps x to 90..CW-90 at the end of this function, so the old
+          // 54 / CW-54 wall check could never fire: the sweep reached the wall, got pinned
+          // there and never left the move. End on the clamped bounds — and on a frame cap
+          // behind them, so a sweep can never outlive the arena.
+          if (mb.x <= 94 || mb.x >= CW - 94 || mb.cast >= 80) { mb.state = 'rise'; mb.cast = 0; mb.attackCD = p2 ? 38 : 58; }
           break;
 
         // ---- 3. FIRECRACKERS: a fan of sparks, three volleys in phase two ----------
@@ -19965,7 +19976,7 @@
             mb.hitDone = true; damagePlayer(15, '#fda4af');
             createTextParticle(stick.x, stick.y - 84, '🐾 POUNCE', '#fda4af', 16);
           }
-          if (mb.cast >= (p2 ? 26 : 34) || mb.x < 60 || mb.x > CW - 60) {
+          if (mb.cast >= (p2 ? 26 : 34) || mb.x <= 94 || mb.x >= CW - 94) {
             mb.state = 'rise'; mb.cast = 0; mb.attackCD = p2 ? 24 : 40;
           }
           break;

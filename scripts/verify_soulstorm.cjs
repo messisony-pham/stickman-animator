@@ -1364,6 +1364,27 @@ function check(name, cond, extra) {
   });
 }
 
+// --- the lion dance must never stall ------------------------------------------
+{
+  console.log('\n===== lion dance movement =====');
+  ['index.html', 'index.standalone.html'].forEach((file) => {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+    // The arena clamps x to 90..CW-90 at the end of every update, so a slide has to end
+    // inside those bounds. It used to test 54, which the clamp made unreachable: the lion
+    // reached the wall and swept into it for the rest of the round.
+    check(file + ': the lion\'s slide ends at the arena wall, not past it',
+      /if \(mb\.x <= 94 \|\| mb\.x >= CW - 94 \|\| mb\.cast >= 80\) \{ mb\.state = 'rise'/.test(html) &&
+      /mb\.cast >= \(p2 \? 26 : 34\) \|\| mb\.x <= 94 \|\| mb\.x >= CW - 94/.test(html) &&
+      !/mb\.x < 54 \|\| mb\.x > CW - 54/.test(html) &&
+      !/mb\.x < 60 \|\| mb\.x > CW - 60/.test(html));
+
+    check(file + ': no lion move can hold the fight silent forever',
+      /if \(mb\.state !== 'hover' && mb\.cast > 260\) \{/.test(html) &&
+      /mb\.state = 'rise'; mb\.cast = 0; mb\.attackCD = p2 \? 38 : 58;/.test(html));
+  });
+}
+
 // --- shards, the potion lab and character buffs -------------------------------
 {
   console.log('\n===== shard quest / potion lab =====');
