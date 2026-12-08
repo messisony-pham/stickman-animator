@@ -1211,7 +1211,8 @@ function check(name, cond, extra) {
     check(file + ': he has 1250 HP and a 550 HP second phase',
       num(/TC_HP = (\d+)/) === 1250 &&
       num(/TC_PHASE2_HP = (\d+)/) === 550 &&
-      /if \(mb\.type === 'time_chainer' && mb\.phase === 1\) \{/.test(html) &&
+      // The admin Ban Hammer is the one hit allowed to skip the rewind.
+      /if \(mb\.type === 'time_chainer' && mb\.phase === 1 && source !== 'ban'\) \{/.test(html) &&
       /mb\.phase = 2; mb\.hp = TC_PHASE2_HP; mb\.maxHp = TC_PHASE2_HP;/.test(html) &&
       /\/\/ PHASE TWO: he does not die, he rewinds/.test(html));
 
@@ -2098,6 +2099,54 @@ function check(name, cond, extra) {
       /if \(mb\.type === 'novarites'\) \{ novaStars = \[\]; novaBeam = null; novaNightmare = null; \}/.test(html) &&
       /updateNovaritesFx\(\);/.test(html) &&
       (html.match(/novaStars = \[\]; novaBeam = null; novaNightmare = null;/g) || []).length >= 4);
+  });
+}
+
+// --- ADMIN: the Ban Hammer -----------------------------------------------------
+// An admin-only chip beside the HP bar: arm it, tap the arena, and a hammer drops on that
+// spot for 999999 damage through every shield, phase save and damage reduction.
+{
+  console.log('\n===== ban hammer =====');
+  ['index.html', 'index.standalone.html'].forEach((file) => {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const hpAt = html.indexOf('id="hpText"');
+    const hammerAt = html.indexOf('id="banHammerBtn"');
+
+    check(file + ': the Ban Hammer chip sits beside the HP bar and starts hidden',
+      hpAt > 0 && hammerAt > hpAt && hammerAt - hpAt < 400 &&
+      /<button id="banHammerBtn" class="hidden /.test(html));
+
+    check(file + ': it only shows while admin mode is on',
+      /b\.classList\.toggle\('hidden', !adminOn\);/.test(html) &&
+      /if \(!adminOn\) banHammerEquipped = false;/.test(html) &&
+      /function banHammerActive\(\) \{ return adminOn === true && banHammerEquipped === true; \}/.test(html));
+
+    check(file + ': it arms from the chip and takes both mouse and touch clicks',
+      /setBanHammerEquipped\(!banHammerEquipped\)/.test(html) &&
+      (html.match(/if \(banHammerActive\(\)\) \{ banHammerSwing\(mouseX, mouseY\); return; \}/g) || []).length === 2);
+
+    check(file + ': a bonk drops a hammer there and deals 999999',
+      /var BAN_HAMMER_DMG = 999999;/.test(html) &&
+      /function banHammerSwing\(x, y\)/.test(html) &&
+      /banHammers\.push\(\{ x: Math\.max\(30, Math\.min\(CW - 30, x\)\), y: Math\.max\(40, Math\.min\(GROUND_Y \+ 40, y\)\), t: 0, hit: false \}\);/.test(html) &&
+      /dealDamageToDummy\(d, BAN_HAMMER_DMG, 'ban'\);/.test(html) &&
+      /dealDamageToMiniBoss\(mb, BAN_HAMMER_DMG, 'ban'\);/.test(html) &&
+      /dealDamageToBoss\(BAN_HAMMER_DMG, 'ban', x\);/.test(html) &&
+      /createTextParticle\(x, Math\.max\(40, y - 70\), '🔨 BAN! -' \+ BAN_HAMMER_DMG/.test(html));
+
+    check(file + ': the strike ignores shields, phases and damage reduction',
+      /if \(source === 'ban'\) dmg = BAN_HAMMER_DMG;/.test(html) &&
+      /if \(mb\.dmgReduction && source !== 'ban'\)/.test(html) &&
+      /if \(mb\.type === 'novarites' && mb\.shield > 0 && source !== 'ban'\)/.test(html) &&
+      /if \(mb\.type === 'santa' && mb\.phase === 2 && mb\.shieldUp && source !== 'ban'\)/.test(html) &&
+      /if \(mb\.type === 'lion_dance' && source !== 'ban' && Math\.abs\(stick\.y - mb\.y\) > 148\)/.test(html) &&
+      /if \(mb\.type === 'time_chainer' && mb\.phase === 1 && source !== 'ban'\)/.test(html) &&
+      /if \(mb\.phase === 1 && source !== 'ban'\) \{[\s\S]{0,80}PHASE TWO: the mirror cracks/.test(html));
+
+    check(file + ': the hammer is updated and drawn by the fight loop',
+      /updateSpellTick\(\); updateBanHammer\(\);/.test(html) &&
+      /drawSpellFX\(\);\s*drawBanHammer\(\);\s*drawSirFx\(\)/.test(html) &&
+      /if \(h\.t > 20\) banHammers\.splice\(i, 1\);/.test(html));
   });
 }
 

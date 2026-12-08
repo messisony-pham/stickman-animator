@@ -1034,6 +1034,8 @@
               <div id="hpBar" class="h-full bg-gradient-to-r from-emerald-400 to-green-300 rounded-full transition-all duration-300" style="width:100%"></div>
             </div>
             <span id="hpText" class="font-mono text-[11px] text-emerald-400 tabular-nums w-7">100</span>
+            <!-- Admin-only Ban Hammer: hidden unless admin mode is on. -->
+            <button id="banHammerBtn" class="hidden px-1.5 py-0.5 rounded bg-fuchsia-700 border border-fuchsia-400 text-[10px] font-bold text-white transition-colors hover:bg-fuchsia-600" title="Admin Ban Hammer — tap to equip, then tap the arena">🔨</button>
           </div>
           <span class="text-violet-400 font-bold text-xs" id="levelText">LV 1</span>
           <div id="expWrap" class="flex items-center gap-1">
@@ -7102,6 +7104,9 @@
       }
       var st = document.getElementById('adminStatus');
       if (st) st.textContent = adminOn ? '🛡 Admin ON — CHEESER unlocked, every code revealed.' : '';
+      // The Ban Hammer chip lives in the arena HUD and only exists while admin is on.
+      if (!adminOn) banHammerEquipped = false;
+      updateBanHammerBtn();
       // The code list is an admin-only reveal: without admin ON there is no Show button,
       // so the codes stay hidden for everyone else.
       var lb = document.getElementById('codeListBtn');
@@ -7157,6 +7162,91 @@
       if (btn) btn.addEventListener('click', function () { setAdminMode(!adminOn); });
       updateAdminUI();
       if (adminOn) { try { applyAdminPerks(); } catch (e) {} }
+    })();
+    // ==================== ADMIN: BAN HAMMER ====================
+    // Admin-only toy. The 💀 button beside the HP bar appears while admin mode is on; tap it
+    // to arm, then tap anywhere in the arena and a giant hammer drops on that spot for
+    // 999999 damage — straight through shields, phases and damage reduction.
+    var BAN_HAMMER_DMG = 999999;
+    var BAN_HAMMER_RADIUS = 96;
+    var banHammerEquipped = false;
+    var banHammers = [];
+    function banHammerActive() { return adminOn === true && banHammerEquipped === true; }
+    function updateBanHammerBtn() {
+      var b = document.getElementById('banHammerBtn');
+      if (!b) return;
+      b.classList.toggle('hidden', !adminOn);
+      b.textContent = banHammerEquipped ? '🔨✓' : '🔨';
+      b.className = 'px-1.5 py-0.5 rounded border text-[10px] font-bold text-white transition-colors ' +
+        (banHammerEquipped ? 'bg-fuchsia-500 border-fuchsia-200 animate-pulse' : 'bg-fuchsia-700 border-fuchsia-400 hover:bg-fuchsia-600') +
+        (adminOn ? '' : ' hidden');
+    }
+    function setBanHammerEquipped(on) {
+      if (!adminOn) { banHammerEquipped = false; updateBanHammerBtn(); return; }
+      banHammerEquipped = !!on;
+      updateBanHammerBtn();
+      if (banHammerEquipped && gameState === 'playing') createTextParticle(CW / 2, 70, '🔨 BAN HAMMER ARMED — TAP THE ARENA', '#f472b6', 20);
+    }
+    function banHammerSwing(x, y) {
+      if (!banHammerActive()) return false;
+      banHammers.push({ x: Math.max(30, Math.min(CW - 30, x)), y: Math.max(40, Math.min(GROUND_Y + 40, y)), t: 0, hit: false });
+      return true;
+    }
+    function banHammerImpact(x, y) {
+      createExplosion(x, y, 64, '#f472b6');
+      createParticles(x, y, 26, '#fb7185');
+      createTextParticle(x, Math.max(40, y - 70), '🔨 BAN! -' + BAN_HAMMER_DMG, '#f472b6', 24);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 260);
+      dummies.forEach(function (d) {
+        if (!d || !d.alive || Math.abs(d.x - x) > BAN_HAMMER_RADIUS) return;
+        dealDamageToDummy(d, BAN_HAMMER_DMG, 'ban');
+      });
+      miniBosses.forEach(function (mb) {
+        if (!mb || !mb.alive || Math.abs(mb.x - x) > BAN_HAMMER_RADIUS) return;
+        dealDamageToMiniBoss(mb, BAN_HAMMER_DMG, 'ban');
+      });
+      if (boss && boss.alive && Math.abs(boss.x - x) < BAN_HAMMER_RADIUS) dealDamageToBoss(BAN_HAMMER_DMG, 'ban', x);
+      if (bossRushUltra && bossRushUltra.hp > 0 && Math.abs(bossRushUltra.x - x) < BAN_HAMMER_RADIUS) dealUltraBossDamage(BAN_HAMMER_DMG);
+      if (bossRushColossal && bossRushColossal.hp > 0 && Math.abs(bossRushColossal.x - x) < BAN_HAMMER_RADIUS) dealColossalDamage(BAN_HAMMER_DMG, 'ban');
+    }
+    function updateBanHammer() {
+      for (var i = banHammers.length - 1; i >= 0; i--) {
+        var h = banHammers[i];
+        h.t++;
+        if (!h.hit && h.t >= 8) { h.hit = true; banHammerImpact(h.x, h.y); }
+        if (h.t > 20) banHammers.splice(i, 1);
+      }
+    }
+    function drawBanHammer() {
+      banHammers.forEach(function (h) {
+        var lift = h.t < 8 ? (8 - h.t) * 12 : 0;
+        var alpha = h.t > 16 ? Math.max(0, 1 - (h.t - 16) / 4) : 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(h.x, h.y - 34 - lift);
+        ctx.rotate(-0.42);
+        ctx.strokeStyle = '#7c4a1e'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(62, -62); ctx.stroke();
+        ctx.strokeStyle = '#b9773a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(2, -2); ctx.lineTo(60, -60); ctx.stroke();
+        ctx.fillStyle = '#111827'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.rect(-38, -20, 76, 40); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f472b6'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('BAN', 0, 1);
+        ctx.restore();
+        if (h.hit && h.t < 16) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - (h.t - 8) / 8);
+          ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(h.x, h.y, 30 + (h.t - 8) * 8, 12 + (h.t - 8) * 3, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+    (function wireBanHammer() {
+      var b = document.getElementById('banHammerBtn');
+      if (b) b.addEventListener('click', function () { setBanHammerEquipped(!banHammerEquipped); });
+      updateBanHammerBtn();
     })();
     document.getElementById('codeRedeemBtn').addEventListener('click', redeemCode);
     document.getElementById('codeInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') redeemCode(); });
@@ -10913,20 +11003,22 @@
 
     function dealDamageToMiniBoss(mb, dmg, source) {
       dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
+      // The admin Ban Hammer is absolute: no upgrades, no resistances, no phase saves.
+      if (source === 'ban') dmg = BAN_HAMMER_DMG;
       // The Ancient Colossal shrugs off half of everything thrown at it.
-      if (mb.dmgReduction) dmg = Math.max(1, Math.floor(dmg * (1 - mb.dmgReduction)));
+      if (mb.dmgReduction && source !== 'ban') dmg = Math.max(1, Math.floor(dmg * (1 - mb.dmgReduction)));
       // The Lion Dance head floats above the floor: from the ground a swing only clangs
       // off the front of it. The two floating drums are how you get up to the face.
       // Reach, not height alone: standing on a drum puts the face inside a swing, the
       // floor does not.
-      if (mb.type === 'lion_dance' && Math.abs(stick.y - mb.y) > 148) {
+      if (mb.type === 'lion_dance' && source !== 'ban' && Math.abs(stick.y - mb.y) > 148) {
         mb.hitFlash = 2;
         if (Math.random() < 0.3) createTextParticle(mb.x, mb.y - 92, '↑ CLIMB THE DRUMS', '#fde68a', 12);
         createParticles(mb.x, mb.y + 40, 4, '#fbbf24');
         return;
       }
       // Novarites' 100-point shield soaks every hit at 70% reduction until it breaks.
-      if (mb.type === 'novarites' && mb.shield > 0) {
+      if (mb.type === 'novarites' && mb.shield > 0 && source !== 'ban') {
         var shieldHit = Math.max(1, Math.floor(dmg * (1 - NOVA_SHIELD_REDUCE)));
         mb.shield = Math.max(0, mb.shield - shieldHit);
         mb.hitFlash = 6;
@@ -10941,7 +11033,7 @@
       }
       // Santa raises a shield between casts in phase 2: it swallows the hit and throws 2%
       // of the player's maximum HP back at them.
-      if (mb.type === 'santa' && mb.phase === 2 && mb.shieldUp) {
+      if (mb.type === 'santa' && mb.phase === 2 && mb.shieldUp && source !== 'ban') {
         mb.shieldUp = 0; mb.blockCD = 150;
         createTextParticle(mb.x, GROUND_Y - 96, '🛡 BLOCKED', '#93c5fd', 14);
         var defl = Math.max(1, Math.round(PLAYER_MAX_HP_CURRENT * 0.02));
@@ -10960,7 +11052,7 @@
       createTextParticle(mb.x, GROUND_Y - 55, '-' + dmg, c, 14);
       createParticles(mb.x, GROUND_Y - 30, 6, c);
       if (mb.hp <= 0) {
-        if (mb.type === 'time_chainer' && mb.phase === 1) {
+        if (mb.type === 'time_chainer' && mb.phase === 1 && source !== 'ban') {
           // PHASE TWO: he does not die, he rewinds. 550 HP, faster, crueller.
           mb.phase = 2; mb.hp = TC_PHASE2_HP; mb.maxHp = TC_PHASE2_HP;
           mb.state = 'chase'; mb.cast = 0; mb.attackCD = 45;
@@ -10972,7 +11064,7 @@
           canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 600);
           return;
         }
-        if (mb.type === 'novarites' && mb.phase === 1) {
+        if (mb.type === 'novarites' && mb.phase === 1 && source !== 'ban') {
           // PHASE TWO: Novarites wakes up. Shorter rotations, faster feet, and a fresh
           // shield over a 2500 HP pool.
           mb.phase = 2; mb.hp = NOVA_PHASE2_HP; mb.maxHp = NOVA_PHASE2_HP;
@@ -10987,7 +11079,7 @@
           return;
         }
         if (mb.type === 'lion_dance') {
-          if (mb.phase === 1) {
+          if (mb.phase === 1 && source !== 'ban') {
             // PHASE TWO: the mirror cracks. 7000 HP, faster feet, a fourth attack.
             mb.phase = 2; mb.hp = LION_HP_2; mb.maxHp = LION_HP_2;
             mb.state = 'hover'; mb.cast = 0; mb.attackCD = 40; mb.atkCount = 0;
@@ -14089,7 +14181,7 @@
       // Ultra's 3rd-ult time stop freezes every enemy (they do not walk, shoot or summon),
       // while the player, his abilities and his own projectiles keep running.
       var frozen = ultraTimeFrozen();
-      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt(); updateSpellTick();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
+      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt(); updateSpellTick(); updateBanHammer();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
       // A taoist with his revival intact never stays dead: this catches every damage path
       // that sets 'gameover' directly (boss auras, airstrikes, bone hands, campaign deaths).
       if (gameState === 'gameover' && equippedTrait === 'abyss' && !abyssGhostUsed) { gameState = 'playing'; reviveAbyss(); }
@@ -15226,6 +15318,7 @@
       dummies.forEach(d => drawDummy(d));
       miniBosses.forEach(mb => drawMiniBoss(mb));
       drawSpellFX();
+      drawBanHammer();
       drawSirFx();
       drawNovaritesOverlay();
       drawAllyGunners(); drawAllies(); drawBotStriders();
@@ -18551,6 +18644,8 @@
       mouseX = (e.clientX - rect.left) * sx;
       mouseY = (e.clientY - rect.top) * (CH / rect.height);
       if (mouseX > stick.x) stick.facing = 1; else stick.facing = -1;
+      // Admin Ban Hammer: an armed hammer takes the click instead of the character's attack.
+      if (banHammerActive()) { banHammerSwing(mouseX, mouseY); return; }
       if (selectedChar === 'soldier') {
         if (e.button === 2) performShotgun(); else performShoot();
       } else if (selectedChar === 'fighter') {
@@ -18606,6 +18701,7 @@
       mouseY = (t.clientY - rect.top) * (CH / rect.height);
       mobAimTimer = 0; // a direct tap takes the aim back from the sticks
       if (mouseX > stick.x) stick.facing = 1; else stick.facing = -1;
+      if (banHammerActive()) { banHammerSwing(mouseX, mouseY); return; }
       if (selectedChar === 'soldier') performShoot(); else if (selectedChar === 'mage') performMageFireball(); else if (selectedChar === 'ninja') performNinjaSlash(); else if (selectedChar === 'bots') performBotBlast(); else if (selectedChar === 'knight') performKnightSlash(); else if (selectedChar === 'hyper') performHyperPunch(); else if (selectedChar === 'ultra') performUltraPunch(); else if (selectedChar === 'cheeser') performCheeserThrow(); else if (selectedChar === 'phantom') performPhantomPunch(); else if (selectedChar === 'slayer') performSlayerSlash(); else if (selectedChar === 'taoist') performTaoistSword(); else if (selectedChar === 'antidot') performAntidotPunch(); else performPunch();
     }, { passive: false });
 
