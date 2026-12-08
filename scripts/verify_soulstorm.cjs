@@ -2134,6 +2134,15 @@ function check(name, cond, extra) {
       /dealDamageToBoss\(BAN_HAMMER_DMG, 'ban', x\);/.test(html) &&
       /createTextParticle\(x, Math\.max\(40, y - 70\), '🔨 BAN! -' \+ BAN_HAMMER_DMG/.test(html));
 
+    check(file + ': it also takes HP off Death and the Sentinels',
+      /if \(bossRushDeath && bossRushDeath\.hp > 0 && Math\.abs\(bossRushDeath\.x - x\) < BAN_HAMMER_RADIUS\) \{/.test(html) &&
+      /bossRushDeath\.hp -= BAN_HAMMER_DMG; bossRushDeath\.hitFlash = 6;/.test(html) &&
+      /if \(sentinel && sentinel\.alive && Math\.abs\(sentinel\.x - x\) < BAN_HAMMER_RADIUS\) dealDamageToSentinel\(BAN_HAMMER_DMG, 'ban'\);/.test(html) &&
+      /dealColossalSentinelDamage\(bossRushSentinel1, BAN_HAMMER_DMG, 'ban'\)/.test(html) &&
+      /dealColossalSentinelDamage\(bossRushSentinel2, BAN_HAMMER_DMG, 'ban'\)/.test(html) &&
+      // The Sentinel's 25% dodge would eat a ban.
+      /if \(sentinel\.dodgeCount > 0 && source !== 'ban' && Math\.random\(\) < 0\.25\) \{/.test(html));
+
     check(file + ': the strike ignores shields, phases and damage reduction',
       /if \(source === 'ban'\) dmg = BAN_HAMMER_DMG;/.test(html) &&
       /if \(mb\.dmgReduction && source !== 'ban'\)/.test(html) &&

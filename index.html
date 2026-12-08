@@ -7208,6 +7208,15 @@
       if (boss && boss.alive && Math.abs(boss.x - x) < BAN_HAMMER_RADIUS) dealDamageToBoss(BAN_HAMMER_DMG, 'ban', x);
       if (bossRushUltra && bossRushUltra.hp > 0 && Math.abs(bossRushUltra.x - x) < BAN_HAMMER_RADIUS) dealUltraBossDamage(BAN_HAMMER_DMG);
       if (bossRushColossal && bossRushColossal.hp > 0 && Math.abs(bossRushColossal.x - x) < BAN_HAMMER_RADIUS) dealColossalDamage(BAN_HAMMER_DMG, 'ban');
+      // Death and the Sentinels keep their own HP pools outside dummies/miniBosses.
+      if (bossRushDeath && bossRushDeath.hp > 0 && Math.abs(bossRushDeath.x - x) < BAN_HAMMER_RADIUS) {
+        bossRushDeath.hp -= BAN_HAMMER_DMG; bossRushDeath.hitFlash = 6;
+        createTextParticle(bossRushDeath.x, Math.max(40, bossRushDeath.y - 60), '-' + BAN_HAMMER_DMG, '#a855f7', 18);
+        createParticles(bossRushDeath.x, bossRushDeath.y - 40, 14, '#a855f7');
+      }
+      if (sentinel && sentinel.alive && Math.abs(sentinel.x - x) < BAN_HAMMER_RADIUS) dealDamageToSentinel(BAN_HAMMER_DMG, 'ban');
+      if (bossRushSentinel1 && bossRushSentinel1.alive && Math.abs(bossRushSentinel1.x - x) < BAN_HAMMER_RADIUS) dealColossalSentinelDamage(bossRushSentinel1, BAN_HAMMER_DMG, 'ban');
+      if (bossRushSentinel2 && bossRushSentinel2.alive && Math.abs(bossRushSentinel2.x - x) < BAN_HAMMER_RADIUS) dealColossalSentinelDamage(bossRushSentinel2, BAN_HAMMER_DMG, 'ban');
     }
     function updateBanHammer() {
       for (var i = banHammers.length - 1; i >= 0; i--) {
@@ -11384,8 +11393,8 @@
     }
     function dealDamageToSentinel(dmg, source) {
       if (!sentinel || !sentinel.alive) return;
-      // Sentinel can dodge!
-      if (sentinel.dodgeCount > 0 && Math.random() < 0.25) {
+      // Sentinel can dodge! (The admin Ban Hammer cannot be dodged.)
+      if (sentinel.dodgeCount > 0 && source !== 'ban' && Math.random() < 0.25) {
         sentinel.dodgeCount--;
         sentinel.state = 'teleport'; sentinel.animTime = 0;
         createTextParticle(sentinel.x, GROUND_Y - 70, '💨 DODGE! (' + sentinel.dodgeCount + ' left)', '#06b6d4', 14);
