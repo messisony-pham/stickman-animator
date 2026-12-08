@@ -690,8 +690,8 @@ function check(name, cond, extra) {
     check(file + ': the skin HP bonus applies to every character',
       /function skinHpMult\(\) \{ return selectedSkin === 'fighter_zombie' \? 1\.25 : selectedSkin === 'soldier_skeleton' \? 1\.2 : selectedSkin === 'pharaoh' \? 1\.3 : 1; \}/.test(html) &&
       // Every round start goes through the one per-character HP table, skin included.
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* skinHpMult\(\)\);/.test(html) &&
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(PLAYER_MAX_HP_CURRENT \* skinHpMult\(\)\)/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(PLAYER_MAX_HP_CURRENT \* potionHpMult\(\) \* skinHpMult\(\)\)/.test(html) &&
       /skinMaxHpMult|fighterSkinHpMult/.test(html) === false);
     check(file + ': the skin screen says the skins are universal',
       /Every skin works on every character\./.test(html) &&
@@ -962,7 +962,7 @@ function check(name, cond, extra) {
 
     check(file + ': 450 HP, and fullReset knows about him',
       num(/ULTRA_HP = (\d+)/) === 450 &&
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* skinHpMult\(\)\);/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
       /case 'ultra': return ULTRA_HP;/.test(html));
 
     check(file + ': punch 20, blast 23, pulse 30 with +5% per use capped at +50%',
@@ -1241,7 +1241,7 @@ function check(name, cond, extra) {
       /\{ speaker: 'Hyper', color: '#c084fc', text: 'Your hour is up\. I will be taking it\.'/.test(html) &&
       // Hyper's real HP pool — fullReset used to fall through to 100 for him, and now
       // reads it from the per-character table instead of a ternary chain.
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* skinHpMult\(\)\);/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
       /case 'hyper': return HYPER_HP;/.test(html));
 
     check(file + ': the level is won only once he is truly broken',
@@ -1264,8 +1264,8 @@ function check(name, cond, extra) {
     const block = /var SHADOW_CAMPAIGN_LEVELS = \[([\s\S]*?)\n    \];/.exec(html);
     const body = block ? block[1] : '';
 
-    check(file + ': the Shadow Magic campaign has five levels', !!block &&
-      (body.match(/name: 'Level /g) || []).length === 5 &&
+    check(file + ': the Shadow Magic campaign has ten levels', !!block &&
+      (body.match(/name: 'Level /g) || []).length === 10 &&
       /var shadowMaxLevels = SHADOW_CAMPAIGN_LEVELS\.length;/.test(html));
 
     // Lv 1 — 30s, a summoner every 5 seconds.
@@ -1283,6 +1283,29 @@ function check(name, cond, extra) {
     // Lv 5 — the Master Mage, won only when he is beaten.
     check(file + ': Lv 5 is the Master Mage and ends when he falls',
       /Level 5: The Master Mage[\s\S]*?spawnMasterMage: true, defeatMasterMage: true/.test(body));
+
+    // Lv 6-10 — the potion tears a hole into the ninja's universe and he crosses it.
+    check(file + ': Lv 6 is 45s of a dark ninja every 8s, played as the ninja',
+      /Level 6: The Other Universe[\s\S]*?duration: 2700[\s\S]*?type: 'dark_ninja', interval: 480[\s\S]*?playAsNinja: true/.test(body) &&
+      /if \(level >= 6\) selectedChar = 'ninja';/.test(html));
+    check(file + ': Lv 7-9 send one, two and three dark ninja every 5s',
+      /Level 7: The Red Rooftops[\s\S]*?duration: 2700[\s\S]*?type: 'dark_ninja', interval: 300/.test(body) &&
+      /Level 8: Two Shadows[\s\S]*?type: 'dark_ninja_pair', interval: 300/.test(body) &&
+      /Level 9: Three Shadows[\s\S]*?type: 'dark_ninja_trio', interval: 300/.test(body));
+    check(file + ': Lv 10 is the Shadow Master — 650 HP, katana and kunai',
+      /const SHADOW_MASTER_HP = 650/.test(html) &&
+      /Level 10: The Shadow Master[\s\S]*?spawnShadowMaster: true, defeatShadowMaster: true/.test(body) &&
+      /if \(lv\.defeatShadowMaster\) \{/.test(html) &&
+      /SHADOW_MASTER_KATANA_DMG, '#a855f7'/.test(html) &&
+      /SHADOW_MASTER_KUNAI_DMG, life: 160, alive: true, kunai: true/.test(html));
+    check(file + ': the dark ninja squads spawn in groups of one, two and three',
+      /sp\.type === 'dark_ninja_trio' \? 3 : sp\.type === 'dark_ninja_pair' \? 2 : 1/.test(html) &&
+      /dummies\.push\(createDummy\(dnx, \{ hp: DARK_NINJA_HP[\s\S]{0,80}?isDarkNinja: true \}\)\)/.test(html));
+    check(file + ': beating the Shadow Master frees him, and cheese recruits him',
+      /var SHADOW_NINJA_JOIN_CUTSCENE = \[/.test(html) &&
+      /is that cheese\?/.test(html) &&
+      /cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE/.test(html) &&
+      /cutsceneData = SHADOW_NINJA_JOIN_CUTSCENE;/.test(html));
 
     // Played as the mage, with the rite's own HP pool — held for the whole run
     // because charBaseHp() is what every round start and level-up reads.
@@ -1338,6 +1361,41 @@ function check(name, cond, extra) {
       /if \(activeCampaignType === 'shadow'\) \{\n        \/\/ ---- Shadow Magic cutscenes/.test(html) &&
       /var SHADOW_WIN_CUTSCENE = \[/.test(html) &&
       /cutsceneData === SHADOW_WIN_CUTSCENE/.test(html));
+  });
+}
+
+// --- shards, the potion lab and character buffs -------------------------------
+{
+  console.log('\n===== shard quest / potion lab =====');
+  ['index.html', 'index.standalone.html'].forEach((file) => {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+    check(file + ': the quest hub has a shard tab with its own screen',
+      /id="shardQuestScreen"/.test(html) && /data-quest="shard"/.test(html) &&
+      /shard: 'shardQuestScreen'/.test(html) && /function renderShardQuests\(\)/.test(html));
+
+    check(file + ': the shard quests pay shards off lifetime kills',
+      /var SHARD_QUEST_DEFS = \[/.test(html) &&
+      /function refreshShardQuests\(\)/.test(html) &&
+      /if \(earned > 0\) grantShards\(earned\);/.test(html));
+
+    check(file + ': five shards brew a random potion, three per character',
+      /var POTION_COST = 5, MAX_CHAR_BUFFS = 3;/.test(html) &&
+      /function brewPotion\(\)/.test(html) &&
+      /held\.length >= MAX_CHAR_BUFFS/.test(html) &&
+      /saveShards\(loadShards\(\) - POTION_COST\)/.test(html));
+
+    check(file + ': the cheese potion is the strongest vial',
+      /id: 'cheese'[\s\S]{0,200}?dmg: 0\.45, hp: 0\.45/.test(html));
+
+    check(file + ': potions actually reach damage and HP',
+      /function potionDmgMult\(\)/.test(html) && /function potionHpMult\(\)/.test(html) &&
+      (html.match(/pickupDmgMult\(\) \* lvDmgMult\(\) \* potionDmgMult\(\)/g) || []).length >= 6 &&
+      /charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)/.test(html));
+
+    // The lion used to scale to a 7,000 HP Sir-Cosmic — under a third of a Slayer's.
+    check(file + ': Sir-Cosmic\'s lion is a real fight now',
+      /sir_cosmic: 24000/.test(html));
   });
 }
 

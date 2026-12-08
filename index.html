@@ -494,6 +494,7 @@
       <div class="grid grid-cols-2 gap-2 mb-3">
         <button data-quest="daily" class="questBtn py-2 rounded-xl bg-slate-700 border-2 border-emerald-500 text-emerald-200 font-bold text-sm transition-all hover:border-emerald-300">📅 Daily</button>
         <button data-quest="taoist" class="questBtn py-2 rounded-xl bg-slate-700 border-2 border-lime-500 text-lime-200 font-bold text-sm transition-all hover:border-lime-300">☯️ Taoist</button>
+        <button data-quest="shard" class="questBtn col-span-2 py-2 rounded-xl bg-slate-700 border-2 border-cyan-400 text-cyan-200 font-bold text-sm transition-all hover:border-cyan-300">💠 Shard Quest · Potion Lab</button>
       </div>
       <p id="questSummary" class="text-[10px] text-slate-400 text-center leading-relaxed mb-1">—</p>
       <button id="questClose" class="w-full mt-2 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all">✅ Done</button>
@@ -739,6 +740,26 @@
       <div id="dailyQuestList" class="space-y-2 mb-4"></div>
       <div id="dailySummary" class="text-[9px] text-slate-400 text-center mb-3"></div>
       <button id="dailyQuestClose" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors">✅ Done</button>
+    </div>
+  </div>
+
+  <!-- Shard Quest + Potion Lab -->
+  <div id="shardQuestScreen" class="fixed inset-0 flex items-center justify-center z-50 hidden" style="background: rgba(0,0,0,0.85);">
+    <div class="bg-slate-800 border-2 border-cyan-500 rounded-2xl p-6 w-[400px] max-w-[95vw] shadow-2xl max-h-[92vh] overflow-y-auto">
+      <h2 class="text-white font-bold text-xl mb-1 text-center">💠 SHARD QUEST</h2>
+      <p class="text-[10px] text-slate-400 text-center mb-3">Shards are earned here, then brewed into potions that buff a character for good.</p>
+      <div class="text-center mb-3 text-xs"><span class="text-cyan-300 font-bold">💠 Shards:</span> <span id="shardCount" class="text-white font-bold">0</span> <span class="text-slate-500">· 1 per Shadow level, 3 for the Shadow Master</span></div>
+      <div id="shardQuestList" class="space-y-2 mb-4"></div>
+      <div class="mb-3 text-xs bg-slate-900/60 rounded-lg p-2 border border-cyan-600/40">
+        <div class="font-bold text-cyan-300 mb-1">🧪 Potion Lab</div>
+        <div class="text-[10px] text-slate-300 mb-1">5 💠 brews <b class="text-cyan-200">one random potion</b>. Every character can hold <b class="text-cyan-200">3</b> potions forever.</div>
+        <select id="brewTarget" class="w-full mb-1 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-[11px] text-white"></select>
+        <div id="shardBuffList" class="flex flex-wrap gap-1 my-1"></div>
+        <button id="brewPotionBtn" class="w-full mt-1 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-colors">🧪 BREW POTION (5 💠)</button>
+        <div id="brewResult" class="text-[10px] text-slate-400 mt-1 min-h-[14px]"></div>
+        <div class="text-[9px] text-slate-500 mt-1">🧀 Cheese Potion is the strongest: +45% DMG · +45% HP.</div>
+      </div>
+      <button id="shardQuestClose" class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-colors">✅ Done</button>
     </div>
   </div>
 
@@ -1634,6 +1655,16 @@
     const BIG_SUMMONER_HP = 260, BIG_SUMMONER_SPD = 0.38, BIG_SUMMONER_DMG = 12, BIG_SUMMONER_CD = 90, BIG_SUMMONER_CALL = 300;
     const MASTER_MAGE_HP = 900, MASTER_MAGE_SPD = 0.75;
     const MASTER_MAGE_ORB_DMG = 12, MASTER_MAGE_RUNE_DMG = 20, MASTER_MAGE_CONTACT_DMG = 16;
+    // ===== LEVELS 6-10: THE OTHER UNIVERSE (the ninja's world) =====
+    // The apprentice drinks his own potion and steps out of the tower into a universe of
+    // red roofs where he fights as the ninja. Its enemies are the dark ninja squads and,
+    // at the end, the Shadow Master: a katana and a kunai, 650 HP.
+    const SHADOW_NINJA_HP = 260;
+    // The dark ninja squads reuse the game's existing dark ninja enemy (DARK_NINJA_* above),
+    // so their kunai and spacing behave exactly as they always have.
+    const SHADOW_MASTER_HP = 650, SHADOW_MASTER_SPD = 1.5;
+    const SHADOW_MASTER_KUNAI_DMG = 9, SHADOW_MASTER_KUNAI_CD = 130;
+    const SHADOW_MASTER_KATANA_DMG = 15, SHADOW_MASTER_KATANA_CD = 90, SHADOW_MASTER_KATANA_RANGE = 86;
     const COMMANDER_HP = 800, COMMANDER_SPD = 0.5, COMMANDER_DMG = 8, COMMANDER_CD = 90;
     const COMMANDER_AIRSTRIKE_DMG = 40, COMMANDER_AIRSTRIKE_CD = 300; // 5s
     const MINI_BOSS_INTERVAL = 1500;
@@ -2332,7 +2363,7 @@
     var LION_HP_BY_CHAR = {
       fighter: 3000, soldier: 3600, ninja: 3200, mage: 2800, knight: 3400,
       super: 6000, hyper: 12000, bots: 9000, taoist: 4200, phantom: 3600,
-      antidot: 9000, slayer: 15000, sir_cosmic: 7000, cheeser: 60000, ultra: 100000
+      antidot: 9000, slayer: 15000, sir_cosmic: 24000, cheeser: 60000, ultra: 100000
     };
     var lionPlatforms = [], lionTrail = [], lionShock = [];
     // Hazards the abilities leave behind: ground quakes, homing lanterns, silk ribbons,
@@ -4882,6 +4913,22 @@
       { speaker: 'Narrator', color: '#facc15', text: 'SHADOW MAGIC — COMPLETE.', portrait: 'trophy' },
     ];
 
+    // Beating the Shadow Master is not the end: the mage picks him up, offers the cure,
+    // and buys his loyalty with the one thing nobody in that universe has — cheese.
+    var SHADOW_NINJA_JOIN_CUTSCENE = [
+      { speaker: 'Narrator', color: '#94a3b8', text: 'The Shadow Master drops his katana. The shadow leaks out of him like smoke.', portrait: 'narrator' },
+      { speaker: 'Shadow Master', color: '#a855f7', text: 'Finish it. A ninja with no shadow has nothing left.', portrait: 'mastermage' },
+      { speaker: 'Apprentice', color: '#c084fc', text: 'I did not come here to finish anyone.', portrait: 'apprentice' },
+      { speaker: 'Narrator', color: '#94a3b8', text: 'He pulls a small vial out of his coat and rolls it across the roof.', portrait: 'narrator' },
+      { speaker: 'Apprentice', color: '#c084fc', text: 'Drink. It is the same potion that brought me here — it will hold your shadow in.', portrait: 'apprentice' },
+      { speaker: 'Shadow Master', color: '#a855f7', text: 'I do not take charity from a mage.', portrait: 'mastermage' },
+      { speaker: 'Narrator', color: '#facc15', text: 'The mage sighs, reaches into his sleeve, and holds out a block of cheese.', portrait: 'narrator' },
+      { speaker: 'Shadow Master', color: '#fbbf24', text: '...is that cheese?', portrait: 'mastermage' },
+      { speaker: 'Apprentice', color: '#c084fc', text: 'It is. Join me and there is more where that came from.', portrait: 'apprentice' },
+      { speaker: 'Shadow Master', color: '#fbbf24', text: 'Then I am yours, mage. But I keep the katana.', portrait: 'mastermage' },
+      { speaker: 'Narrator', color: '#a855f7', text: '🥷 THE SHADOW MASTER JOINS YOU — and the rift hands you a shard.', portrait: 'trophy' },
+    ];
+
     var SHADOW_CAMPAIGN_LEVELS = [
       {
         name: 'Level 1: The First Rite',
@@ -4937,6 +4984,67 @@
         ],
         duration: 0, spawnInterval: 0, spawnCount: 0,
         spawnMasterMage: true, defeatMasterMage: true
+      },
+      {
+        name: 'Level 6: The Other Universe',
+        cutscene: [
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The tower has no more pages to teach him. So he writes one of his own.', portrait: 'narrator' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'Five shards, one vial, one door. That is all a universe is, really.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#a855f7', text: 'He grinds the shards, drinks the potion, and the tower folds away behind him.', portrait: 'narrator' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'It tastes like a door. A very purple door.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#f87171', text: 'Red moon. Red roofs. A hundred shadows that are not his.', portrait: 'narrator' },
+          { speaker: 'Dark Ninja', color: '#a855f7', text: 'You are not from this world, mage. Here we move in the dark.', portrait: 'mastermage' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'Then teach me the dark — I have forty-five seconds.', portrait: 'apprentice' },
+        ],
+        duration: 2700, spawnInterval: 0, spawnCount: 0,
+        specialSpawns: [{ type: 'dark_ninja', interval: 480 }],
+        playAsNinja: true
+      },
+      {
+        name: 'Level 7: The Red Rooftops',
+        cutscene: [
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The potion is still working through him. His steps are already silent.', portrait: 'narrator' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'One every eight seconds. That was a warm-up, was it not?', portrait: 'apprentice' },
+          { speaker: 'Dark Ninja', color: '#a855f7', text: 'Now it is every five.', portrait: 'mastermage' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'Good. Keep them coming.', portrait: 'apprentice' },
+        ],
+        duration: 2700, spawnInterval: 0, spawnCount: 0,
+        specialSpawns: [{ type: 'dark_ninja', interval: 300 }],
+        playAsNinja: true
+      },
+      {
+        name: 'Level 8: Two Shadows',
+        cutscene: [
+          { speaker: 'Narrator', color: '#94a3b8', text: 'They stop coming alone.', portrait: 'narrator' },
+          { speaker: 'Dark Ninja', color: '#a855f7', text: 'A pair every five seconds. One of you is going to fall.', portrait: 'mastermage' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'Then I had better not be the one.', portrait: 'apprentice' },
+        ],
+        duration: 3000, spawnInterval: 0, spawnCount: 0,
+        specialSpawns: [{ type: 'dark_ninja_pair', interval: 300 }],
+        playAsNinja: true
+      },
+      {
+        name: 'Level 9: Three Shadows',
+        cutscene: [
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The roofs go quiet. Then three sets of footsteps land at once.', portrait: 'narrator' },
+          { speaker: 'Dark Ninja', color: '#a855f7', text: 'Three every five seconds. The Master is watching now.', portrait: 'mastermage' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'Let him watch. He is next.', portrait: 'apprentice' },
+        ],
+        duration: 3000, spawnInterval: 0, spawnCount: 0,
+        specialSpawns: [{ type: 'dark_ninja_trio', interval: 300 }],
+        playAsNinja: true
+      },
+      {
+        name: 'Level 10: The Shadow Master',
+        cutscene: [
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The rooftops end at one last, higher roof. Someone is already standing on it.', portrait: 'narrator' },
+          { speaker: 'Shadow Master', color: '#a855f7', text: 'You crossed a universe to find a teacher, mage. You found me instead.', portrait: 'mastermage' },
+          { speaker: 'Apprentice', color: '#c084fc', text: 'You throw kunai. You carry a katana. That is all I need to learn.', portrait: 'apprentice' },
+          { speaker: 'Shadow Master', color: '#fbbf24', text: '650 shadows stand behind me. Let us see how many you can cut.', portrait: 'mastermage' },
+        ],
+        duration: 0, spawnInterval: 0, spawnCount: 0,
+        spawnShadowMaster: true, defeatShadowMaster: true,
+        playAsNinja: true
       }
     ];
     var shadowMaxLevels = SHADOW_CAMPAIGN_LEVELS.length;
@@ -5969,6 +6077,13 @@
           updateMenuPoints(); updateCharLockUI();
           return;
         }
+        if (cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE) {
+          // The join scene rolls straight into the campaign's ending, on the same screen.
+          cutsceneData = SHADOW_WIN_CUTSCENE;
+          cutsceneIndex = 0; cutsceneTyping = false; cutsceneCharIdx = 0; cutsceneTimer = 0;
+          showCutsceneLine(0);
+          return;
+        }
         // After soldier ending cutscene: go back to menu
         if (cutsceneData === SOLDIER_WIN_CUTSCENE || cutsceneData === TIME_CHAINER_WIN_CUTSCENE || cutsceneData === SHADOW_WIN_CUTSCENE) {
           gameState = 'menu'; animFrameId = null;
@@ -6149,9 +6264,11 @@
       campaignLevel = level;
       // The whole point of the campaign: you are the Mage, not a reskinned fighter.
       selectedChar = 'mage';
+      // Levels 6-10 are played in the other universe, and there the mage is the ninja.
+      if (level >= 6) selectedChar = 'ninja';
       // HP is not set here: charBaseHp() already knows the rite's pool, so the round start,
       // a level-up and a restart all agree on 240 instead of snapping back to 70.
-      document.getElementById('charIcon').textContent = '\uD83E\uDDD9';
+      document.getElementById('charIcon').textContent = level >= 6 ? '\uD83E\uDD77' : '\uD83E\uDDD9';
       gameMode = 'easy';
       menuScreen.classList.add('hidden');
       gameUI.classList.remove('hidden');
@@ -6406,11 +6523,13 @@
         }
         var sreward = campaignLevel * 250;
         grantPoints(sreward);
+        // Clearing a Shadow level, and the rift itself, hands over shards for the potion lab.
+        grantShards(campaignLevel >= shadowMaxLevels ? 3 : 1);
         if (shadowFinal) {
           gameState = 'cutscene'; campaignMode = false;
           scoreEl.textContent = '\uD83C\uDFC6 SHADOW MAGIC COMPLETE!'; killsEl.textContent = '';
           setTimeout(function() {
-            cutsceneData = SHADOW_WIN_CUTSCENE;
+            cutsceneData = SHADOW_NINJA_JOIN_CUTSCENE;
             cutsceneIndex = 0; cutsceneTyping = false; cutsceneCharIdx = 0; cutsceneTimer = 0;
             cutsceneCanvas = document.getElementById('cutsceneCanvas');
             cutsceneCtx = cutsceneCanvas.getContext('2d');
@@ -6502,6 +6621,14 @@
       if (!campaignMode) return;
       var lv = campaignLvDef();
       if (!lv) return;
+      // The Shadow Master (Shadow Magic Lv 10) — win when the mage actually beats him
+      if (lv.defeatShadowMaster) {
+        var smAlive = miniBosses.some(function(m) { return m.alive && m.type === 'shadow_master'; });
+        if (campaignSpecialTimers['sm_spawned'] && !smAlive && campaignTimer > 60) {
+          campaignWinLevel();
+        }
+        return;
+      }
       // The Master Mage (Shadow Magic Lv 5) — win when the teacher is beaten
       if (lv.defeatMasterMage) {
         var mmAlive = miniBosses.some(function(m) { return m.alive && m.type === 'master_mage'; });
@@ -6625,6 +6752,15 @@
               // Soldier Lv 13: one giant gunner every 7 seconds.
               miniBosses.push({ x: spx, y: GROUND_Y, hp: GIANT_GUNNER_HP, maxHp: GIANT_GUNNER_HP, speed: GIANT_GUNNER_SPD, attackCD: GIANT_GUNNER_CD, hitFlash: 0, alive: true, facing: 1, type: 'giant_gunner', animTime: 0, vy: 0, bulletCount: 0 });
               createTextParticle(CW / 2, 60, '🔫 GIANT GUNNER!', '#dc2626', 20);
+            } else if (sp.type === 'dark_ninja' || sp.type === 'dark_ninja_pair' || sp.type === 'dark_ninja_trio') {
+              // Shadow Magic Lv 6-9: squads of dark ninja, one / two / three at a time.
+              var dnCount = sp.type === 'dark_ninja_trio' ? 3 : sp.type === 'dark_ninja_pair' ? 2 : 1;
+              for (var dni = 0; dni < dnCount; dni++) {
+                var dnx = Math.max(50, Math.min(CW - 50, spx + (dni - (dnCount - 1) / 2) * 92));
+                dummies.push(createDummy(dnx, { hp: DARK_NINJA_HP, speed: DARK_NINJA_SPD, isDarkNinja: true }));
+              }
+              createTextParticle(CW / 2, 60, dnCount > 1 ? '🥷 DARK NINJAS ×' + dnCount : '🥷 DARK NINJA!', '#a855f7', 18);
+              createParticles(spx, GROUND_Y - 30, 8 + dnCount * 4, '#7c3aed');
             } else if (sp.type === 'summoner') {
               // Shadow Magic Lv 1+: the ordinary summoner, exactly as the main modes use it.
               dummies.push(createDummy(spx, { hp: SUMMONER_HP, speed: SUMMONER_SPD, isSummoner: true }));
@@ -6669,6 +6805,15 @@
         createTextParticle(CW / 2, 60, '💠 THE AMETHYST — ' + AMETHYST_HP + ' HP', '#a855f7', 28);
         createTextParticle(CW / 2, 92, '🛡 20% RESIST · JUMPS · CYAN LIGHTNING', '#67e8f9', 14);
         createParticles(CW / 2, GROUND_Y, 50, '#a855f7');
+        canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 700);
+      }
+      // The Shadow Master (Shadow Magic Lv 10) — katana and kunai, 650 HP
+      if (lv.spawnShadowMaster && !campaignSpecialTimers['sm_spawned']) {
+        campaignSpecialTimers['sm_spawned'] = 1;
+        miniBosses.push({ x: CW / 2, y: GROUND_Y, hp: SHADOW_MASTER_HP, maxHp: SHADOW_MASTER_HP, speed: SHADOW_MASTER_SPD, attackCD: 90, hitFlash: 0, alive: true, facing: -1, type: 'shadow_master', animTime: 0, vy: 0, state: 'chase', contactCD: 0, kunaiCD: 90, katanaCD: 60, teleCD: 120, phase: 1 });
+        createTextParticle(CW / 2, 60, '🌑 THE SHADOW MASTER — ' + SHADOW_MASTER_HP + ' HP', '#c084fc', 26);
+        createTextParticle(CW / 2, 92, '⚔ KATANA · 🗡 KUNAI FAN · TRUE FORM AT 33%', '#a855f7', 13);
+        createParticles(CW / 2, GROUND_Y, 40, '#7c3aed');
         canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 700);
       }
       // The Master Mage (Shadow Magic Lv 5) — the campaign's final boss
@@ -7361,7 +7506,7 @@
 
     function createDummy(x, opts = {}) {
       var baseHp = opts.hp || (opts.big ? BIG_DUMMY_HP : DUMMY_BASE_HP);
-      if (gameMode === 'easy' && !opts.isKamikaze && !opts.isGunner && !opts.isCrossbow && !opts.isSummoner) baseHp = EASY_DUMMY_HP;
+      if (gameMode === 'easy' && !opts.isKamikaze && !opts.isGunner && !opts.isCrossbow && !opts.isSummoner && !opts.isDarkNinja) baseHp = EASY_DUMMY_HP;
       // Insane: every enemy is 1.5x tougher (damage is scaled once in damagePlayer).
       baseHp = insaneHp(baseHp);
       // Death mode: each wave fattens everything on the field.
@@ -8134,6 +8279,15 @@
       if (bullets.length === 0) return;
       bullets.forEach(b => {
         if (!b.alive) return;
+        if (b.kunai) {
+          // The other universe throws steel, not magic: a spinning kunai with a violet wrap.
+          ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy || 0, b.vx || 1));
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, 3.5); ctx.lineTo(-5, -3.5); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#7c3aed'; ctx.fillRect(-9, -1.5, 5, 3);
+          ctx.restore();
+          return;
+        }
         if (b.magic) {
           // Magic orbs (magicer / master mage) read differently from gunfire.
           ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 9;
@@ -9633,6 +9787,7 @@
       if (mb.type && mb.type.indexOf('void_') === 0) { drawVoidEnemy(mb, dx); return; }
       // The festival troupe, and the secret boss that leads it.
       if (mb.type && mb.type.indexOf('fest_') === 0) { drawTroupeEnemy(mb, dx); return; }
+      if (mb.type === 'shadow_master') { drawShadowNinja(mb, dx); return; }
       if (mb.type === 'lion_dance') { drawLionDance(mb); return; }
       if (mb.type === 'novarites') {
         // ----- star light: a warning column, then a four-point star drops through it -----
@@ -10584,7 +10739,7 @@
     }
 
     function dealDamageToDummy(d, dmg, source) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
@@ -10606,7 +10761,7 @@
     }
 
     function dealDamageToBoss(dmg, source, srcX) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult()); vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult()); vampireHeal(dmg);
       // Also hit sentinel if source is close
       if (sentinel && sentinel.alive) {
         var sx = srcX !== undefined ? srcX : stick.x;
@@ -10676,7 +10831,7 @@
     }
 
     function dealDamageToMiniBoss(mb, dmg, source) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult());
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult());
       // The Ancient Colossal shrugs off half of everything thrown at it.
       if (mb.dmgReduction) dmg = Math.max(1, Math.floor(dmg * (1 - mb.dmgReduction)));
       // The Lion Dance head floats above the floor: from the ground a swing only clangs
@@ -11420,6 +11575,9 @@
         } else if (mb.type === 'master_mage') {
           // THE MASTER MAGE (Shadow Magic Lv 5): the teacher, finally serious.
           updateMasterMage(mb, dist);
+        } else if (mb.type === 'shadow_master') {
+          // The other universe's boss: katana up close, kunai at range.
+          updateShadowMaster(mb, dist);
         } else if (mb.type === 'colossal') {
           // ANCIENT COLOSSAL: 40 damage a swing, and it only takes half damage back.
           if (dist > 110) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
@@ -11503,6 +11661,135 @@
           updateMenuPoints();
         }
       }
+    }
+
+    // ==================== THE SHADOW MASTER ====================
+    // 650 HP, a katana for anything within reach and a three-kunai fan for anything that
+    // runs. At a third of his pool he stops walking and starts blinking between roofs.
+    function updateShadowMaster(mb, dist) {
+      if (!mb.state) mb.state = 'chase';
+      if (mb.phase === undefined) mb.phase = 1;
+      if (mb.contactCD === undefined) mb.contactCD = 0;
+      if (mb.kunaiCD === undefined) mb.kunaiCD = 90;
+      if (mb.katanaCD === undefined) mb.katanaCD = 60;
+      if (mb.teleCD === undefined) mb.teleCD = 120;
+      if (mb.animTime === undefined) mb.animTime = 0;
+      if (mb.contactCD > 0) mb.contactCD--;
+      if (mb.kunaiCD > 0) mb.kunaiCD--;
+      if (mb.katanaCD > 0) mb.katanaCD--;
+      mb.facing = stick.x < mb.x ? -1 : 1;
+      if (mb.phase === 1 && mb.hp <= mb.maxHp * 0.33) {
+        mb.phase = 2;
+        mb.state = 'chase';
+        createExplosion(mb.x, GROUND_Y - 60, 90, '#7c3aed');
+        createParticles(mb.x, GROUND_Y - 40, 26, '#a855f7');
+        createTextParticle(CW / 2, 110, '\uD83C\uDF11 TRUE FORM', '#c084fc', 24);
+        createTextParticle(CW / 2, 140, 'THE SHADOW MASTER STOPS HOLDING BACK', '#a855f7', 13);
+      }
+      var spd = mb.phase === 2 ? SHADOW_MASTER_SPD * 1.5 : SHADOW_MASTER_SPD;
+      switch (mb.state) {
+        case 'chase': {
+          if (dist > SHADOW_MASTER_KATANA_RANGE - 14) mb.x += Math.sign(stick.x - mb.x) * spd;
+          if (dist < SHADOW_MASTER_KATANA_RANGE && mb.katanaCD <= 0) { mb.state = 'slash'; mb.animTime = 0; }
+          else if (dist > 170 && mb.kunaiCD <= 0) { mb.state = 'kunai'; mb.animTime = 0; }
+          else if (mb.phase === 2 && mb.teleCD <= 0) { mb.state = 'blink'; mb.animTime = 0; }
+          if (mb.teleCD > 0) mb.teleCD--;
+          break;
+        }
+        case 'slash': {
+          mb.animTime++;
+          if (mb.animTime === 18) {
+            if (Math.abs(stick.x - mb.x) < SHADOW_MASTER_KATANA_RANGE + 16) damagePlayer(SHADOW_MASTER_KATANA_DMG, '#a855f7');
+            createParticles(mb.x + mb.facing * 34, GROUND_Y - 50, 10, '#7c3aed');
+            createTextParticle(mb.x + mb.facing * 34, GROUND_Y - 112, '\u2694 KATANA!', '#c084fc', 15);
+            mb.katanaCD = SHADOW_MASTER_KATANA_CD;
+          }
+          if (mb.animTime >= 32) { mb.state = 'chase'; mb.animTime = 0; }
+          break;
+        }
+        case 'kunai': {
+          mb.animTime++;
+          if (mb.animTime === 16) {
+            var ca = Math.atan2((stick.y - 34) - (GROUND_Y - 60), stick.x - mb.x);
+            for (var ki = -1; ki <= 1; ki++) {
+              bullets.push({ x: mb.x, y: GROUND_Y - 60, vx: Math.cos(ca + ki * 0.18) * 9, vy: Math.sin(ca + ki * 0.18) * 9, dmg: SHADOW_MASTER_KUNAI_DMG, life: 160, alive: true, kunai: true });
+            }
+            createTextParticle(mb.x, GROUND_Y - 132, '\uD83D\uDDE1 KUNAI FAN!', '#a855f7', 16);
+            createParticles(mb.x, GROUND_Y - 60, 10, '#7c3aed');
+            mb.kunaiCD = SHADOW_MASTER_KUNAI_CD;
+          }
+          if (mb.animTime >= 30) { mb.state = 'chase'; mb.animTime = 0; }
+          break;
+        }
+        case 'blink': {
+          mb.animTime++;
+          if (mb.animTime === 8) {
+            createParticles(mb.x, GROUND_Y - 40, 14, '#7c3aed');
+            mb.x = Math.max(70, Math.min(CW - 70, stick.x + (stick.x < CW / 2 ? 150 : -150)));
+            createParticles(mb.x, GROUND_Y - 40, 14, '#c084fc');
+          }
+          if (mb.animTime >= 20) { mb.state = 'chase'; mb.animTime = 0; mb.teleCD = 260; }
+          break;
+        }
+        default: mb.state = 'chase';
+      }
+      mb.x = Math.max(30, Math.min(CW - 30, mb.x));
+    }
+
+    // Both other-universe ninja share one lean hooded rig: red scarf, mask slit, blade.
+    // The Shadow Master is the same figure at 1.45 scale with a katana across his back.
+    function drawShadowNinja(mb, dx) {
+      var isMaster = mb.type === 'shadow_master';
+      var sc = isMaster ? 1.45 : 1;
+      var body = mb.hitFlash > 0 ? '#ffffff' : (isMaster ? '#1e1b4b' : '#312e81');
+      var trim = mb.hitFlash > 0 ? '#ffffff' : (isMaster ? '#c084fc' : '#818cf8');
+      var bob = Math.sin(time * 0.09 + mb.x * 0.02) * 2;
+      ctx.save();
+      ctx.translate(dx, GROUND_Y + bob);
+      ctx.scale(mb.facing < 0 ? -sc : sc, sc);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = isMaster ? '#a855f7' : '#ef4444'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, -58); ctx.lineTo(-18 - Math.sin(time * 0.08) * 5, -52); ctx.stroke();
+      ctx.strokeStyle = body; ctx.lineWidth = 5;
+      var stride = mb.state === 'chase' ? Math.sin(time * 0.22) * 8 : 2;
+      ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(stride, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-stride, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -58); ctx.lineTo(0, -26); ctx.stroke();
+      ctx.lineWidth = 4;
+      if (mb.state === 'slash') {
+        ctx.strokeStyle = trim;
+        ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(26, -44); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(24, -44); ctx.lineTo(48, -58); ctx.stroke();
+      } else if (mb.state === 'throw') {
+        ctx.strokeStyle = trim;
+        ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(-16, -60); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(16, -56); ctx.stroke();
+      } else {
+        ctx.strokeStyle = body;
+        ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(-12, -34); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -50); ctx.lineTo(14, -36); ctx.stroke();
+      }
+      if (isMaster) {
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-16, -72); ctx.lineTo(14, -28); ctx.stroke();
+      }
+      ctx.fillStyle = body;
+      ctx.beginPath(); ctx.arc(0, -70, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = trim; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -70, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = isMaster ? '#fbbf24' : '#f87171';
+      ctx.beginPath(); ctx.arc(-2, -71, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(4, -71, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      var bw = isMaster ? 96 : 52, pct = Math.max(0, mb.hp / mb.maxHp);
+      var by = GROUND_Y - (isMaster ? 138 : 100);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(dx - bw / 2 - 1, by, bw + 2, 7);
+      ctx.fillStyle = pct > 0.5 ? '#a855f7' : pct > 0.25 ? '#facc15' : '#f87171';
+      ctx.fillRect(dx - bw / 2, by + 1, bw * pct, 5);
+      ctx.fillStyle = '#ddd6fe'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(isMaster ? '\uD83C\uDF11 SHADOW MASTER ' + mb.hp + '/' + mb.maxHp : '\uD83E\uDD77 ' + mb.hp, dx, by - 3);
+      ctx.textAlign = 'start';
     }
 
     // ==================== THE MASTER MAGE ====================
@@ -12246,7 +12533,7 @@
     // --- FIGHTER abilities ---
     function dealUltraBossDamage(dmg) {
       if (bossRushUltra && bossRushUltra.hp > 0) {
-        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult());
+        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult());
         bossRushUltra.hp -= dmg; bossRushUltra.hitFlash = 6;
         createTextParticle(bossRushUltra.x, bossRushUltra.y - 60, '-' + dmg, '#a855f7', 14);
         createParticles(bossRushUltra.x, bossRushUltra.y - 40, 4, '#a855f7');
@@ -12255,7 +12542,7 @@
     function dealColossalDamage(dmg, source, fromAlly) {
       if (!bossRushColossal || bossRushColossal.hp <= 0) return;
       // Allies can only damage colossal if they are titan_ally
-      if (fromAlly && (!bossRushColossal || source !== 'titan')) return;        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * 0.7); // 30% reduction
+      if (fromAlly && (!bossRushColossal || source !== 'titan')) return;        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * 0.7); // 30% reduction
       bossRushColossal.hp -= dmg; bossRushColossal.hitFlash = 6;
       var c2 = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : '#ef4444';
       createTextParticle(bossRushColossal.x, bossRushColossal.y - 60, '-' + dmg, c2, 14);
@@ -12263,7 +12550,7 @@
     }
     function dealColossalSentinelDamage(sent, dmg, source) {
       if (!sent || !sent.alive) return;
-      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult());
+      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult());
       sent.hp -= dmg; sent.hitFlash = 6;
       var c3 = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : '#06b6d4';
       createTextParticle(sent.x, GROUND_Y - 55, '-' + dmg, c3, 14);
@@ -12887,6 +13174,7 @@
       // sets HP (round start, level-up, restart) comes through here, so the rite's HP
       // holds for the whole run instead of snapping back to the base 70 on level two.
       if (campaignMode && activeCampaignType === 'shadow' && c === 'mage') return SHADOW_MAGE_HP;
+      if (campaignMode && activeCampaignType === 'shadow' && c === 'ninja') return SHADOW_NINJA_HP;
       switch (c) {
         case 'soldier': return 110;
         case 'fighter': return 100;
@@ -12935,7 +13223,7 @@
       addUltCharge(10);
       updateEXPBar();
       const tl = Math.min(Math.floor(totalKills / LEVEL_UP_KILLS) + 1, MAX_LEVEL);
-      if (tl > playerLevel) { playerLevel = tl; if (selectedChar === 'bots') { playerHP = BOT_HP; } else if (selectedChar === 'knight') { var baseHp = KNIGHT_HP; PLAYER_MAX_HP_CURRENT = Math.floor(baseHp * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else if (selectedChar === 'cheeser') { PLAYER_MAX_HP_CURRENT = Math.floor(CHEESER_HP + (playerLevel - 1) * (CHEESER_HP_LV10 - CHEESER_HP) / 9); playerHP = PLAYER_MAX_HP_CURRENT; } else { PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; } PLAYER_MAX_HP_CURRENT = Math.floor(PLAYER_MAX_HP_CURRENT * skinHpMult()); playerHP = PLAYER_MAX_HP_CURRENT; if (selectedChar === 'knight') knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); updateHPBar(); updateEXPBar(); updateShieldBar(); createTextParticle(stick.x, stick.y - 100, '⬆ LV' + playerLevel + ' · +12% HP · +' + Math.round((lvDmgMult() - 1) * 100) + '% DMG · FULL HEAL!', '#a78bfa', 18); createParticles(stick.x, stick.y - 40, 25, '#a78bfa'); levelTextEl.textContent = 'LV ' + playerLevel; if (playerLevel >= MAX_LEVEL) { levelTextEl.textContent = 'LV ★'; levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent'; } }
+      if (tl > playerLevel) { playerLevel = tl; if (selectedChar === 'bots') { playerHP = BOT_HP; } else if (selectedChar === 'knight') { var baseHp = KNIGHT_HP; PLAYER_MAX_HP_CURRENT = Math.floor(baseHp * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else if (selectedChar === 'cheeser') { PLAYER_MAX_HP_CURRENT = Math.floor(CHEESER_HP + (playerLevel - 1) * (CHEESER_HP_LV10 - CHEESER_HP) / 9); playerHP = PLAYER_MAX_HP_CURRENT; } else { PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; } PLAYER_MAX_HP_CURRENT = Math.floor(PLAYER_MAX_HP_CURRENT * potionHpMult() * skinHpMult()); playerHP = PLAYER_MAX_HP_CURRENT; if (selectedChar === 'knight') knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); updateHPBar(); updateEXPBar(); updateShieldBar(); createTextParticle(stick.x, stick.y - 100, '⬆ LV' + playerLevel + ' · +12% HP · +' + Math.round((lvDmgMult() - 1) * 100) + '% DMG · FULL HEAL!', '#a78bfa', 18); createParticles(stick.x, stick.y - 40, 25, '#a78bfa'); levelTextEl.textContent = 'LV ' + playerLevel; if (playerLevel >= MAX_LEVEL) { levelTextEl.textContent = 'LV ★'; levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent'; } }
     }
 
     // ==================== SPAWNING ====================
@@ -18340,7 +18628,7 @@
       var hasSummonAlly = false;
       for (var k in shopUpgrades) { if (k.indexOf('summon') === 0 && shopUpgrades[k] > 0) { hasSummonAlly = true; break; } }
       if (hasSummonAlly) { allySpawnTimer = ALLY_SPAWN_INTERVAL; }
-      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * skinHpMult());
+      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * skinHpMult());
       PLAYER_MAX_HP_CURRENT += getShopUpgradeEffect('maxHp');
       // Knight shield init
       if (selectedChar === 'knight') { knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else { knightShieldHP = 0; knightShieldMax = 0; }
@@ -20544,6 +20832,176 @@
     questLastPoints = totalPoints;
     refreshTaoistQuests();
     updateTaoistCardUI();
+    // ==================== SHARDS · POTIONS · CHARACTER BUFFS ====================
+    // Shards come from the shard quests below, plus one for every Shadow campaign level
+    // (three for the Shadow Master). Five shards brew one random potion; a character can
+    // hold three potions for good, and the cheese potion is the strongest vial in the lab.
+    var SHARD_KEY = 'sm_shards', SHARD_QUEST_KEY = 'sm_shard_quests', CHAR_BUFF_KEY = 'sm_char_buffs';
+    var POTION_COST = 5, MAX_CHAR_BUFFS = 3;
+    var POTIONS = [
+      { id: 'cheese',    name: 'Cheese Potion',    emoji: '\uD83E\uDDC0', color: '#fbbf24', weight: 1, dmg: 0.45, hp: 0.45, text: '+45% DMG · +45% HP' },
+      { id: 'starlight', name: 'Starlight Potion', emoji: '\u2B50', color: '#fde047', weight: 2, dmg: 0.18, hp: 0.18, text: '+18% DMG · +18% HP' },
+      { id: 'shadow',    name: 'Shadow Potion',    emoji: '\uD83C\uDF11', color: '#a855f7', weight: 3, dmg: 0.25, hp: 0,    text: '+25% DMG' },
+      { id: 'vitality',  name: 'Vitality Potion',  emoji: '\u2764\uFE0F', color: '#f87171', weight: 3, dmg: 0,    hp: 0.25, text: '+25% HP' },
+      { id: 'swift',     name: 'Swift Potion',     emoji: '\uD83D\uDCA8', color: '#22d3ee', weight: 2, dmg: 0.12, hp: 0.08, text: '+12% DMG · +8% HP' }
+    ];
+    var SHARD_QUEST_DEFS = [
+      { id: 1, metric: 'kills', goal: 25,  shards: 1, text: 'Kill 25 enemies' },
+      { id: 2, metric: 'kills', goal: 75,  shards: 2, text: 'Kill 75 enemies' },
+      { id: 3, metric: 'kills', goal: 200, shards: 3, text: 'Kill 200 enemies' }
+    ];
+    var CHAR_LABELS = {
+      fighter: 'Fighter', soldier: 'Soldier', ninja: 'Ninja', mage: 'Mage', knight: 'Knight',
+      super: 'Super', hyper: 'Hyper', bots: 'Bots', taoist: 'Taoist', phantom: 'Phantom',
+      antidot: 'Antidot', slayer: 'Slayer', sir_cosmic: 'Sir-Cosmic', cheeser: 'Cheeser', ultra: 'Ultra'
+    };
+    var brewTarget = null;
+    function loadShards() {
+      var n = parseInt(localStorage.getItem(SHARD_KEY) || '0', 10);
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+    function saveShards(n) {
+      var v = Math.max(0, Math.floor(n));
+      try { localStorage.setItem(SHARD_KEY, String(v)); } catch (e) {}
+      return v;
+    }
+    function grantShards(n) {
+      if (!(n > 0)) return 0;
+      var total = saveShards(loadShards() + n);
+      questToast('\uD83D\uDCA0 +' + n + ' SHARD' + (n > 1 ? 'S' : ''), '#a5f3fc');
+      var el = document.getElementById('shardCount');
+      if (el) el.textContent = total;
+      return n;
+    }
+    function loadShardQuests() {
+      var q = null;
+      try { q = JSON.parse(localStorage.getItem(SHARD_QUEST_KEY) || 'null'); } catch (e) {}
+      var usable = Array.isArray(q) && q.length === SHARD_QUEST_DEFS.length &&
+        q.every(function (x) { return x && typeof x.progress === 'number'; });
+      if (!usable) {
+        q = SHARD_QUEST_DEFS.map(function (d) { return { id: d.id, progress: 0, done: false }; });
+        saveShardQuests(q);
+      }
+      return q;
+    }
+    function saveShardQuests(q) {
+      try { localStorage.setItem(SHARD_QUEST_KEY, JSON.stringify(q)); } catch (e) {}
+    }
+    // Each shard quest reads a lifetime counter, pays its shards once and never again.
+    function refreshShardQuests() {
+      var stats = loadQuestStats();
+      var quests = loadShardQuests();
+      var earned = 0;
+      quests.forEach(function (q) {
+        var def = SHARD_QUEST_DEFS.filter(function (d) { return d.id === q.id; })[0];
+        if (!def) return;
+        q.progress = Math.min(def.goal, stats[def.metric] || 0);
+        if (!q.done && q.progress >= def.goal) { q.done = true; earned += def.shards; }
+      });
+      saveShardQuests(quests);
+      if (earned > 0) grantShards(earned);
+      return quests;
+    }
+    // Potions are permanent and per character. They are read here only, so every damage
+    // formula and every HP reset picks up the same numbers without knowing about the lab.
+    var charBuffCache = null;
+    function loadCharBuffs() {
+      if (charBuffCache) return charBuffCache;
+      try { charBuffCache = JSON.parse(localStorage.getItem(CHAR_BUFF_KEY) || '{}') || {}; } catch (e) { charBuffCache = {}; }
+      return charBuffCache;
+    }
+    function saveCharBuffs() {
+      try { localStorage.setItem(CHAR_BUFF_KEY, JSON.stringify(loadCharBuffs())); } catch (e) {}
+    }
+    function charBuffList(c) {
+      var all = loadCharBuffs()[c];
+      return Array.isArray(all) ? all : [];
+    }
+    function potionById(id) { return POTIONS.filter(function (p) { return p.id === id; })[0]; }
+    function potionBonus(c, key) {
+      var total = 0;
+      charBuffList(c).forEach(function (id) {
+        var p = potionById(id);
+        if (p) total += p[key] || 0;
+      });
+      return total;
+    }
+    function potionDmgMult() { return 1 + potionBonus(selectedChar, 'dmg'); }
+    function potionHpMult() { return 1 + potionBonus(selectedChar, 'hp'); }
+    var brewLastResult = '';
+    function brewPotion() {
+      var target = brewTarget || selectedChar;
+      var chars = loadCharBuffs();
+      var held = charBuffList(target);
+      if (loadShards() < POTION_COST) { brewLastResult = '\u274C Need ' + POTION_COST + ' shards — you have ' + loadShards() + '.'; renderShardQuests(); return null; }
+      if (held.length >= MAX_CHAR_BUFFS) { brewLastResult = '\u274C ' + (CHAR_LABELS[target] || target) + ' already holds ' + MAX_CHAR_BUFFS + ' potions.'; renderShardQuests(); return null; }
+      var totalW = POTIONS.reduce(function (s, p) { return s + p.weight; }, 0);
+      var roll = Math.random() * totalW, pick = POTIONS[POTIONS.length - 1];
+      for (var pi = 0; pi < POTIONS.length; pi++) {
+        roll -= POTIONS[pi].weight;
+        if (roll <= 0) { pick = POTIONS[pi]; break; }
+      }
+      saveShards(loadShards() - POTION_COST);
+      chars[target] = held.concat([pick.id]);
+      saveCharBuffs();
+      brewLastResult = pick.emoji + ' ' + pick.name + ' — ' + pick.text + ' given to ' + (CHAR_LABELS[target] || target) + '.';
+      createTextParticle(CW / 2, 110, pick.emoji + ' ' + pick.name.toUpperCase() + '!', pick.color, 20);
+      renderShardQuests();
+      return pick;
+    }
+    function renderShardQuests() {
+      var countEl = document.getElementById('shardCount');
+      if (countEl) countEl.textContent = loadShards();
+      var quests = refreshShardQuests();
+      var list = document.getElementById('shardQuestList');
+      if (list) {
+        list.innerHTML = '';
+        quests.forEach(function (q) {
+          var def = SHARD_QUEST_DEFS.filter(function (d) { return d.id === q.id; })[0];
+          if (!def) return;
+          var pct = Math.min(100, Math.floor((q.progress / def.goal) * 100));
+          var div = document.createElement('div');
+          div.className = 'p-2 rounded-lg border ' + (q.done ? 'border-cyan-400 bg-cyan-900/20' : 'border-slate-600 bg-slate-700/40');
+          div.innerHTML = '<div class="flex items-center justify-between mb-1"><div class="text-xs font-bold ' + (q.done ? 'text-cyan-300' : 'text-white') + '">' + (q.done ? '\u2705 ' : '\uD83D\uDCA0 ') + def.text + '</div><div class="text-[10px] text-cyan-300">+' + def.shards + ' shard' + (def.shards > 1 ? 's' : '') + '</div></div>' +
+            '<div class="w-full bg-slate-900 rounded-full h-1.5 mb-1"><div class="bg-cyan-400 h-1.5 rounded-full" style="width:' + pct + '%"></div></div>' +
+            '<div class="text-[9px] text-slate-400">' + q.progress + '/' + def.goal + ' (' + pct + '%)</div>';
+          list.appendChild(div);
+        });
+      }
+      var sel = document.getElementById('brewTarget');
+      if (sel) {
+        if (!brewTarget) brewTarget = CHAR_LABELS[selectedChar] ? selectedChar : 'fighter';
+        var owned = Object.keys(CHAR_LABELS).filter(function (c) { return isCharBought(c); });
+        if (owned.indexOf(brewTarget) < 0) brewTarget = owned[0] || 'fighter';
+        if (sel.options.length !== owned.length || sel.getAttribute('data-built') !== '1') {
+          sel.innerHTML = owned.map(function (c) { return '<option value="' + c + '">' + CHAR_LABELS[c] + '</option>'; }).join('');
+          sel.setAttribute('data-built', '1');
+        }
+        sel.value = brewTarget;
+      }
+      var buffEl = document.getElementById('shardBuffList');
+      if (buffEl) {
+        var held = charBuffList(brewTarget || selectedChar);
+        var html = '';
+        for (var bi = 0; bi < MAX_CHAR_BUFFS; bi++) {
+          var p = held[bi] ? potionById(held[bi]) : null;
+          html += p
+            ? '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold" style="border-color:' + p.color + ';color:' + p.color + '">' + p.emoji + ' ' + p.name + ' <span class="opacity-70">' + p.text + '</span></span>'
+            : '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-600 text-[10px] text-slate-500">\u2795 empty slot</span>';
+        }
+        buffEl.innerHTML = html;
+      }
+      var res = document.getElementById('brewResult');
+      if (res) res.textContent = brewLastResult;
+    }
+    var brewBtnEl = document.getElementById('brewPotionBtn');
+    if (brewBtnEl) brewBtnEl.addEventListener('click', function () { brewPotion(); });
+    var brewTargetEl = document.getElementById('brewTarget');
+    if (brewTargetEl) brewTargetEl.addEventListener('change', function () { brewTarget = brewTargetEl.value; renderShardQuests(); });
+    var shardCloseEl = document.getElementById('shardQuestClose');
+    if (shardCloseEl) shardCloseEl.addEventListener('click', function () { backToQuests(); });
+    refreshShardQuests();
+
     // ==================== ACHIEVEMENT BOARD (150) ====================
     // Sixteen lifetime tracks, each a ladder of thresholds. Every number is derived from
     // a save that already exists (quest stats, points, rank, candy, unlocks) plus one new
@@ -20816,7 +21274,7 @@
     // real panel that already exists; its Done button comes back to its hub.
     var CUSTO_TABS = { skin: 'skinScreen', music: 'musicScreen', bg: 'bgScreen', rank: 'rankScreen' };
     var rankFromMenu = false;
-    var QUEST_TABS = { daily: 'dailyQuestScreen', taoist: 'taoistQuestScreen' };
+    var QUEST_TABS = { daily: 'dailyQuestScreen', taoist: 'taoistQuestScreen', shard: 'shardQuestScreen' };
     var MAP_LABELS = {
       plain: '🌳 Plain', boss: '🔥 Boss', rain: '🌧️ Rain', house: '🏠 House', desert: '🏜️ Desert',
       cave: '🦇 Cave', landscape: '🏞️ Landscape', volcano: '🌋 Volcano', flame_pit: '🔥 Flame Pit',
@@ -20834,7 +21292,7 @@
       else if (tab === 'bg') selectBg(bgMode);
     }
     function backToCustomize() {
-      hideAll(['menuScreen', 'skinScreen', 'musicScreen', 'bgScreen', 'rankScreen', 'questScreen', 'dailyQuestScreen', 'taoistQuestScreen']);
+      hideAll(['menuScreen', 'skinScreen', 'musicScreen', 'bgScreen', 'rankScreen', 'questScreen', 'dailyQuestScreen', 'taoistQuestScreen', 'shardQuestScreen']);
       document.getElementById('customizeScreen').classList.remove('hidden');
       updateCustomizeSummary();
     }
@@ -20848,12 +21306,14 @@
     }
     function openQuestsTab(tab) {
       var id = QUEST_TABS[tab] || 'dailyQuestScreen';
-      hideAll(['menuScreen', 'questScreen', 'dailyQuestScreen', 'taoistQuestScreen']);
+      hideAll(['menuScreen', 'questScreen', 'dailyQuestScreen', 'taoistQuestScreen', 'shardQuestScreen']);
       document.getElementById(id).classList.remove('hidden');
-      if (tab === 'taoist') renderTaoistQuests(); else renderDailyQuests();
+      if (tab === 'taoist') renderTaoistQuests();
+      else if (tab === 'shard') renderShardQuests();
+      else renderDailyQuests();
     }
     function backToQuests() {
-      hideAll(['menuScreen', 'dailyQuestScreen', 'taoistQuestScreen']);
+      hideAll(['menuScreen', 'dailyQuestScreen', 'taoistQuestScreen', 'shardQuestScreen']);
       document.getElementById('questScreen').classList.remove('hidden');
       updateQuestSummary();
     }
@@ -20894,7 +21354,7 @@
       updateQuestSummary();
     });
     document.getElementById('questClose').addEventListener('click', function () {
-      hideAll(['questScreen', 'dailyQuestScreen', 'taoistQuestScreen']);
+      hideAll(['questScreen', 'dailyQuestScreen', 'taoistQuestScreen', 'shardQuestScreen']);
       document.getElementById('menuScreen').classList.remove('hidden');
     });
     document.querySelectorAll('.questBtn').forEach(function (btn) {
