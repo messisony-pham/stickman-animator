@@ -782,7 +782,7 @@
         <div id="shardBuffList" class="flex flex-wrap gap-1 my-1"></div>
         <button id="brewPotionBtn" class="w-full mt-1 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-colors">🧪 BREW POTION (5 💠)</button>
         <div id="brewResult" class="text-[10px] text-slate-400 mt-1 min-h-[14px]"></div>
-        <div class="text-[9px] text-slate-500 mt-1">🧀 Cheese Potion is the strongest: +45% DMG · +45% HP.</div>
+        <div id="potionOdds" class="mt-1 text-[10px] bg-slate-800/70 border border-slate-700 rounded-lg p-1.5 max-h-40 overflow-y-auto"></div>
       </div>
       <button id="shardFinishBtn" class="w-full mt-2 py-2 rounded-lg bg-slate-700 text-slate-500 cursor-not-allowed font-bold text-sm transition-colors">🔁 FINISH (clear all 3 first)</button>
       <button id="shardQuestClose" class="w-full mt-2 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-colors">✅ Done</button>
@@ -7087,6 +7087,9 @@
     var adminUnlocked = localStorage.getItem('sm_adminUnlocked') === 'true';
     var adminOn = localStorage.getItem('sm_adminOn') === 'true';
     var adminGranted = localStorage.getItem('sm_adminGranted') === 'true';
+    // The Ban Hammer costs the admin wallet: the first bonk claws back the +70000🪙 +300🏆
+    // +300⚡ grant, and this flag keeps the grant from ever being paid out again.
+    var banHammerSeized = localStorage.getItem('sm_banHammerSeized') === 'true';
     function saveAdminState() {
       try {
         localStorage.setItem('sm_adminUnlocked', adminUnlocked ? 'true' : 'false');
@@ -7133,7 +7136,7 @@
       if (box) { renderCodeList(); box.classList.remove('hidden'); }
       if (lb) lb.textContent = '📋 Hide codes';
       // One-time admin wallet: 70000 points, 300 boss points, 300 energy.
-      if (!adminGranted) {
+      if (!adminGranted && !banHammerSeized) {
         adminGranted = true;
         try { localStorage.setItem('sm_adminGranted', 'true'); } catch (e) {}
         grantPoints(70000);
@@ -7192,7 +7195,25 @@
       banHammers.push({ x: Math.max(30, Math.min(CW - 30, x)), y: Math.max(40, Math.min(GROUND_Y + 40, y)), t: 0, hit: false });
       return true;
     }
+    // The hammer is not free: the first bonk hands the admin wallet back.
+    function banHammerSeizeAdminWallet() {
+      if (banHammerSeized || !adminGranted) return false;
+      banHammerSeized = true; adminGranted = false;
+      try { localStorage.setItem('sm_banHammerSeized', 'true'); } catch (e) {}
+      try { localStorage.setItem('sm_adminGranted', 'false'); } catch (e) {}
+      var lostPts = Math.min(70000, Math.max(0, totalPoints));
+      var lostBoss = Math.min(300, Math.max(0, bossPoints));
+      var lostEnergy = Math.min(300, Math.max(0, candy));
+      totalPoints -= lostPts; bossPoints -= lostBoss; candy -= lostEnergy;
+      savePoints(); saveCandy(); updateMenuPoints();
+      createTextParticle(CW / 2, 96, '🔨 BAN HAMMER COST', '#f87171', 22);
+      createTextParticle(CW / 2, 120, '-' + lostPts + ' 🪙 · -' + lostBoss + ' 🏆 · -' + Math.round(lostEnergy) + ' ⚡ (admin wallet)', '#f87171', 14);
+      var st = document.getElementById('adminStatus');
+      if (st) st.textContent = '🔨 Ban Hammer used — the admin wallet (+70000 🪙 · +300 🏆 · +300 ⚡) was taken back, and it will not be paid again.';
+      return true;
+    }
     function banHammerImpact(x, y) {
+      banHammerSeizeAdminWallet();
       createExplosion(x, y, 64, '#f472b6');
       createParticles(x, y, 26, '#fb7185');
       createTextParticle(x, Math.max(40, y - 70), '🔨 BAN! -' + BAN_HAMMER_DMG, '#f472b6', 24);
@@ -21059,7 +21080,19 @@
       { id: 'starlight', name: 'Starlight Potion', emoji: '\u2B50', color: '#fde047', weight: 2, dmg: 0.18, hp: 0.18, text: '+18% DMG · +18% HP' },
       { id: 'shadow',    name: 'Shadow Potion',    emoji: '\uD83C\uDF11', color: '#a855f7', weight: 3, dmg: 0.25, hp: 0,    text: '+25% DMG' },
       { id: 'vitality',  name: 'Vitality Potion',  emoji: '\u2764\uFE0F', color: '#f87171', weight: 3, dmg: 0,    hp: 0.25, text: '+25% HP' },
-      { id: 'swift',     name: 'Swift Potion',     emoji: '\uD83D\uDCA8', color: '#22d3ee', weight: 2, dmg: 0.12, hp: 0.08, text: '+12% DMG · +8% HP' }
+      { id: 'swift',     name: 'Swift Potion',     emoji: '\uD83D\uDCA8', color: '#22d3ee', weight: 2, dmg: 0.12, hp: 0.08, text: '+12% DMG · +8% HP' },
+      // Round two of the lab: ten more vials. `weight` is the number of tickets each
+      // potion holds in the brew roll, so its chance is weight / total tickets.
+      { id: 'ember',     name: 'Ember Potion',      emoji: '\uD83D\uDD25', color: '#fb923c', weight: 3, dmg: 0.10, hp: 0.10, text: '+10% DMG · +10% HP' },
+      { id: 'moon',      name: 'Moon Potion',       emoji: '\uD83C\uDF19', color: '#c7d2fe', weight: 3, dmg: 0.08, hp: 0.20, text: '+8% DMG · +20% HP' },
+      { id: 'frost',     name: 'Frost Potion',      emoji: '\u2744\uFE0F', color: '#93c5fd', weight: 2, dmg: 0.16, hp: 0,    text: '+16% DMG' },
+      { id: 'vampire',   name: 'Vampire Potion',    emoji: '\uD83E\uDDDB', color: '#ef4444', weight: 2, dmg: 0.14, hp: 0.14, text: '+14% DMG · +14% HP' },
+      { id: 'storm',     name: 'Storm Potion',      emoji: '\u26A1',       color: '#fde047', weight: 2, dmg: 0.22, hp: 0,    text: '+22% DMG' },
+      { id: 'guardian',  name: 'Guardian Potion',   emoji: '\uD83D\uDEE1\uFE0F', color: '#60a5fa', weight: 2, dmg: 0, hp: 0.40, text: '+40% HP' },
+      { id: 'phoenix',   name: 'Phoenix Potion',    emoji: '\uD83D\uDC26', color: '#fb7185', weight: 2, dmg: 0.18, hp: 0.35, text: '+18% DMG · +35% HP' },
+      { id: 'titan',     name: 'Titan Potion',      emoji: '\uD83D\uDDFF', color: '#94a3b8', weight: 1, dmg: 0.20, hp: 0.60, text: '+20% DMG · +60% HP' },
+      { id: 'dragon',    name: 'Dragon Potion',     emoji: '\uD83D\uDC09', color: '#f97316', weight: 1, dmg: 0.55, hp: 0.30, text: '+55% DMG · +30% HP' },
+      { id: 'void',      name: 'Void Potion',       emoji: '\uD83D\uDD73\uFE0F', color: '#8b5cf6', weight: 1, dmg: 0.70, hp: 0, text: '+70% DMG' }
     ];
     var SHARD_QUEST_DEFS = [
       { id: 1, metric: 'kills', goal: 25,  shards: 1, text: 'Kill 25 enemies' },
@@ -21190,6 +21223,27 @@
     }
     function potionDmgMult() { return 1 + potionBonus(selectedChar, 'dmg'); }
     function potionHpMult() { return 1 + potionBonus(selectedChar, 'hp'); }
+    // One ticket pool for the whole lab: a potion's chance is its weight over the total.
+    function potionTickets() { return POTIONS.reduce(function (s, p) { return s + p.weight; }, 0); }
+    function potionChance(id) {
+      var p = potionById(id), total = potionTickets();
+      return p && total ? (p.weight / total) * 100 : 0;
+    }
+    // The odds table under the brew button, so a 5-shard roll is never a blind bet.
+    function renderPotionOdds() {
+      var box = document.getElementById('potionOdds');
+      if (!box) return;
+      var total = potionTickets();
+      var rows = POTIONS.map(function (p) {
+        var pct = potionChance(p.id);
+        var label = pct >= 10 ? pct.toFixed(0) : pct.toFixed(1);
+        return '<div class="flex items-center justify-between gap-1 py-0.5 border-b border-slate-700/50">' +
+          '<span class="font-bold" style="color:' + p.color + '">' + p.emoji + ' ' + p.name + '</span>' +
+          '<span class="text-slate-400 text-[9px]">' + p.text + '</span>' +
+          '<span class="font-mono font-bold text-cyan-300">' + label + '%</span></div>';
+      }).join('');
+      box.innerHTML = '<div class="font-bold text-cyan-300 mb-1">\uD83C\uDFB2 DROP CHANCES \u2014 ' + POTIONS.length + ' potions \u00B7 ' + total + ' tickets</div>' + rows;
+    }
     var brewLastResult = '';
     function brewPotion() {
       var target = brewTarget || selectedChar;
@@ -21253,6 +21307,7 @@
         }
         buffEl.innerHTML = html;
       }
+      renderPotionOdds();
       var res = document.getElementById('brewResult');
       if (res) res.textContent = brewLastResult;
       var fin = document.getElementById('shardFinishBtn');

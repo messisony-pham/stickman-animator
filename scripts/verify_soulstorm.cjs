@@ -1445,6 +1445,26 @@ function check(name, cond, extra) {
     check(file + ': the cheese potion is the strongest vial',
       /id: 'cheese'[\s\S]{0,200}?dmg: 0\.45, hp: 0\.45/.test(html));
 
+    // Ten more vials: every one needs an id, a weight and a real dmg/hp bonus.
+    const potionBlock = (/var POTIONS = \[([\s\S]*?)\n    \];/.exec(html) || [])[1] || '';
+    const potions = (potionBlock.match(/\{ id: '/g) || []).length;
+    check(file + ': the lab holds 15 potions, 10 of them new',
+      potions === 15 &&
+      ['ember', 'moon', 'frost', 'vampire', 'storm', 'guardian', 'phoenix', 'titan', 'dragon', 'void']
+        .every((id) => new RegExp("id: '" + id + "'").test(potionBlock)) &&
+      // weight must stay a positive ticket count or the odds table divides by a lie
+      !/weight: 0[,}]/.test(potionBlock) &&
+      /weight: 1,/.test(potionBlock) && /weight: 3,/.test(potionBlock));
+
+    check(file + ': the lab shows the drop chance of every potion',
+      /id="potionOdds"/.test(html) &&
+      /function potionTickets\(\)/.test(html) &&
+      /function potionChance\(id\)/.test(html) &&
+      /return p && total \? \(p\.weight \/ total\) \* 100 : 0;/.test(html) &&
+      /function renderPotionOdds\(\)/.test(html) &&
+      /renderPotionOdds\(\);\s*var res = document\.getElementById\('brewResult'\);/.test(html) &&
+      /var pct = potionChance\(p\.id\);\s*\n\s*var label = pct >= 10 \? pct\.toFixed\(0\) : pct\.toFixed\(1\);/.test(html));
+
     check(file + ': potions actually reach damage and HP',
       /function potionDmgMult\(\)/.test(html) && /function potionHpMult\(\)/.test(html) &&
       (html.match(/pickupDmgMult\(\) \* lvDmgMult\(\) \* potionDmgMult\(\)/g) || []).length >= 6 &&
@@ -2151,6 +2171,18 @@ function check(name, cond, extra) {
       /if \(mb\.type === 'lion_dance' && source !== 'ban' && Math\.abs\(stick\.y - mb\.y\) > 148\)/.test(html) &&
       /if \(mb\.type === 'time_chainer' && mb\.phase === 1 && source !== 'ban'\)/.test(html) &&
       /if \(mb\.phase === 1 && source !== 'ban'\) \{[\s\S]{0,80}PHASE TWO: the mirror cracks/.test(html));
+
+    check(file + ': a bonk costs the admin wallet and never pays it back',
+      /function banHammerSeizeAdminWallet\(\)/.test(html) &&
+      /if \(banHammerSeized \|\| !adminGranted\) return false;/.test(html) &&
+      /var lostPts = Math\.min\(70000, Math\.max\(0, totalPoints\)\);/.test(html) &&
+      /var lostBoss = Math\.min\(300, Math\.max\(0, bossPoints\)\);/.test(html) &&
+      /var lostEnergy = Math\.min\(300, Math\.max\(0, candy\)\);/.test(html) &&
+      /totalPoints -= lostPts; bossPoints -= lostBoss; candy -= lostEnergy;/.test(html) &&
+      // The grant is gated on the seizure flag, so toggling admin cannot print it again.
+      /if \(!adminGranted && !banHammerSeized\) \{/.test(html) &&
+      /var banHammerSeized = localStorage\.getItem\('sm_banHammerSeized'\) === 'true';/.test(html) &&
+      /function banHammerImpact\(x, y\) \{\s*\n\s*banHammerSeizeAdminWallet\(\);/.test(html));
 
     check(file + ': the hammer is updated and drawn by the fight loop',
       /updateSpellTick\(\); updateBanHammer\(\);/.test(html) &&
