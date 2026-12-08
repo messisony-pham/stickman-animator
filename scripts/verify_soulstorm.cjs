@@ -913,7 +913,22 @@ function check(name, cond, extra) {
       /'2212022019\.192010': \{ points: 30000, bossPts: 1000 \}/.test(html) &&
       // the input is upper-cased first, and the code is digits + a dot so it survives that
       /var code = \(val \|\| ''\)\.trim\(\)\.toUpperCase\(\);/.test(html) &&
-      /grantPoints\(reward\.points\); bossPoints \+= reward\.bossPts; savePoints\(\);/.test(html));
+            /grantPoints\(reward\.points\); bossPoints \+= reward\.bossPts; savePoints\(\);/ .test(html));
+
+    // ---- admin code list: load the exact spelling so a code can't be mistyped ------
+    check(file + ': every admin code row loads its exact spelling into the redeem box',
+      /function fillCodeFromList\(code\)/.test(html) &&
+      /data-code="/.test(html) &&
+      /input\.value = code;/.test(html) &&
+      /closest\('\[data-code\]'\)/.test(html) &&
+      /fillCodeFromList\(row\.getAttribute\('data-code'\)\)/.test(html));
+    check(file + ': the admin list marks which codes are already redeemed',
+      /var spent = usedCodes\.indexOf\(k\) !== -1;/.test(html) &&
+      /\u2714 redeemed/.test(html) &&
+      /if \(adminOn\) renderCodeList\(\);/.test(html));
+    check(file + ': the redeem box ignores spaces and quotes from a paste',
+      html.indexOf("code.replace(/[\\s") !== -1 &&
+      html.indexOf(".trim().toUpperCase();") !== -1);
 
     // ---- phone jump button ------------------------------------------------
     var dpadAt = html.indexOf('id="dpadArea"');

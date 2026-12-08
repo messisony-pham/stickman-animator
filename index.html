@@ -6992,23 +6992,47 @@
     function renderCodeList() {
       var box = document.getElementById('codeList');
       if (!box) return;
-      var rows = [];
+      // Each row is a button: tapping it puts the exact code in the box, so a long or
+      // punctuation-heavy code (TRAIT!, 2212022019.192010) can't be mistyped.
+      var rows = ['<div style="color:#94a3b8;margin-bottom:2px;">👆 Tap a code to load it into the box</div>'];
       for (var k in CODE_REWARDS) {
         if (!Object.prototype.hasOwnProperty.call(CODE_REWARDS, k)) continue;
-        rows.push('<div><b style="color:#fcd34d">' + k + '</b> — ' + codeRewardLabel(CODE_REWARDS[k]) + '</div>');
+        var spent = usedCodes.indexOf(k) !== -1;
+        rows.push('<button type="button" data-code="' + k + '" style="display:block;width:100%;text-align:left;background:none;border:0;padding:1px 2px;border-radius:4px;cursor:pointer;font:inherit;color:#e2e8f0;' + (spent ? 'opacity:.55;' : '') + '">' +
+          '<b style="color:#fcd34d">' + k + '</b> — ' + codeRewardLabel(CODE_REWARDS[k]) +
+          (spent ? ' <span style="color:#4ade80">✔ redeemed</span>' : '') + '</button>');
       }
       box.innerHTML = rows.join('');
+    }
+    // Loads one code from the admin list into the redeem box exactly as spelled, and puts a
+    // copy on the clipboard. Nothing is redeemed here — the player still presses 🎁 Redeem.
+    function fillCodeFromList(code) {
+      var input = document.getElementById('codeInput');
+      var status = document.getElementById('codeStatus');
+      if (!input || !code) return;
+      input.value = code;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code); } catch (e) {}
+      if (status) {
+        status.textContent = usedCodes.indexOf(code) !== -1
+          ? '📋 ' + code + ' copied — this code is already redeemed.'
+          : '📋 ' + code + ' ready in the box — press 🎁 Redeem.';
+        status.style.color = '#38bdf8';
+      }
+      try { input.focus(); } catch (e) {}
     }
     function redeemCode() {
       var input = document.getElementById('codeInput');
       var status = document.getElementById('codeStatus');
       var val = input ? input.value : '';
       var code = (val || '').trim().toUpperCase();
+      // A copy-paste often carries spaces or quotes along; they made a correct code "invalid".
+      code = code.replace(/[\s"'`]/g, '');
       if (!code) { status.textContent = '❌ Enter a code!'; status.style.color = '#f87171'; return; }
       if (usedCodes.indexOf(code) !== -1) { status.textContent = '❌ Already redeemed!'; status.style.color = '#f87171'; return; }
       var reward = CODE_REWARDS[code];
       if (!reward) { status.textContent = '❌ Invalid code!'; status.style.color = '#f87171'; return; }
       usedCodes.push(code); localStorage.setItem('sm_usedCodes', JSON.stringify(usedCodes));
+      if (adminOn) renderCodeList(); // repaint the ✔ redeemed markers
       grantPoints(reward.points); bossPoints += reward.bossPts; savePoints();
       // Special rewards
       var msg = '';
@@ -7142,6 +7166,11 @@
       var box = document.getElementById('codeList');
       if (!btn || !box) return;
       if (adminOn) renderCodeList();
+      box.addEventListener('click', function (e) {
+        var row = e.target && e.target.closest ? e.target.closest('[data-code]') : null;
+        if (!row) return;
+        fillCodeFromList(row.getAttribute('data-code'));
+      });
       btn.addEventListener('click', function () {
         if (!adminOn) return; // codes are only revealed while admin mode is on
         var open = box.classList.toggle('hidden') === false;
