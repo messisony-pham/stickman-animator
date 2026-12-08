@@ -1440,6 +1440,65 @@ function check(name, cond, extra) {
   });
 }
 
+// --- spells: Archmage Vex's shop beside character select ----------------------
+{
+  console.log('\n===== spell shop =====');
+  ['index.html', 'index.standalone.html'].forEach((file) => {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+    check(file + ': the mage has a shop beside character select and in the battle shop',
+      /id="spellShopBtn"/.test(html) && /id="shopSpellBtn"/.test(html) &&
+      /id="spellShopScreen"/.test(html) && /Archmage Vex/.test(html) &&
+      /function openSpellShop\(fromShop\)/.test(html));
+
+    check(file + ': the five spells are the five asked for, priced in boss points',
+      /id: 'firerain'[\s\S]{0,120}?cost: 6/.test(html) &&
+      /id: 'frost'[\s\S]{0,140}?cost: 5/.test(html) &&
+      /id: 'bolt'[\s\S]{0,130}?cost: 8/.test(html) &&
+      /id: 'rage'[\s\S]{0,120}?cost: 5/.test(html) &&
+      /id: 'ninja'[\s\S]{0,120}?cost: 12/.test(html) &&
+      /bossPoints -= s\.cost; savePoints\(\);/.test(html));
+
+    check(file + ': buying stacks copies and each cast spends exactly one',
+      /spellStock\[id\] = spellCount\(id\) \+ 1; saveSpellStock\(\);/.test(html) &&
+      /spellStock\[id\] = spellCount\(id\) - 1; saveSpellStock\(\);/.test(html));
+
+    check(file + ': fire rain falls for ten seconds and lands area damage',
+      /if \(id === 'firerain'\) \{ spellFireRain = 600;/.test(html) &&
+      /if \(spellFireTick % 18 === 0\)/.test(html) &&
+      /if \(Math\.abs\(t\.x - b\.x\) < 62\) spellHit\(t, 34\);/.test(html));
+
+    check(file + ': frosting weather slows every enemy for ten seconds and restores them',
+      /if \(id === 'frost'\) \{ spellFrost = 600;/.test(html) &&
+      /t\.speed = Math\.max\(0\.2, t\.speed \* 0\.4\);/.test(html) &&
+      /r\.obj\.speed = r\.speed; r\.obj\.__frostSlow = false;/.test(html));
+
+    check(file + ': lightning strikes the whole arena for a quarter of max HP',
+      /spellHit\(t, Math\.max\(1, Math\.round\(\(t\.maxHp \|\| 100\) \* 0\.25\)\)\);/.test(html));
+
+    check(file + ': rage raises both damage and speed',
+      /function spellRageDmgMult\(\) \{ return spellRage > 0 \? 1\.65 : 1; \}/.test(html) &&
+      /function spellRageSpeedMult\(\) \{ return spellRage > 0 \? 1\.35 : 1; \}/.test(html) &&
+      /spellRageSpeedMult\(\); \}/.test(html) &&
+      (html.match(/spellRageDmgMult\(\)/g) || []).length >= 6);
+
+    check(file + ': the summoned ninja has 1000 HP and fights like the ninja',
+      /type: 'spell_ninja', hp: 1000, maxHp: 1000/.test(html) &&
+      /spellKunai\.push\(\{ x: a\.x \+ a\.facing \* 14/.test(html) &&
+      /spellHit\(nearest, 34\);/.test(html) &&
+      /a\.type === 'spell_ninja'/.test(html));
+
+    check(file + ': spells are driven by the frame and drawn on the canvas',
+      /updateSpellTick\(\);/.test(html) && /drawSpellFX\(\);/.test(html) &&
+      /ctx\.fillText\('\\uD83D\\uDD25 FIRE RAIN '/.test(html));
+
+    check(file + ': a character\'s potion slots can be changed again',
+      /function removeCharBuff\(target, idx\)/.test(html) &&
+      /data-buff-idx="/.test(html) &&
+      /held\.splice\(idx, 1\);/.test(html));
+  });
+}
+
 // --- STREAK + ACHIEVEMENT ACCOUNTING (v3.1.0) --------------------------------
 {
   console.log('\n===== daily streak / record accounting =====');

@@ -231,6 +231,10 @@
       opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
     }
     #lionSecret:hover, #lionSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(251,191,36,0.85); }
+    /* Archmage Vex's spell shop is its own overlay so the same screen can open from the
+       character select and from the in-game shop, above either of them. */
+    #spellShopScreen { display: none; }
+    #spellShopScreen.open { display: flex; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -269,6 +273,7 @@
         <div class="flex items-center justify-center gap-2 mb-2">
           <p class="text-slate-400 text-xs font-bold text-center">SELECT CHARACTER</p>
           <button id="wheelBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-[10px] font-bold shadow active:scale-95">🎡 WHEEL</button>
+          <button id="spellShopBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[10px] font-bold shadow active:scale-95">🔮 SPELL SHOP</button>
         </div>
         <div id="charGrid" class="grid grid-cols-4 gap-2 max-w-xl mx-auto">
           <div id="charFighter" class="char-card selected bg-slate-800 border border-slate-600 rounded-lg p-2 cursor-pointer hover:border-sky-400 transition-all text-center" onclick="buyChar('fighter')">
@@ -707,6 +712,26 @@
     </div>
   </div>
 
+  <!-- Spell Shop · Archmage Vex -->
+  <div id="spellShopScreen" class="fixed inset-0 items-center justify-center p-3" style="z-index:66; background: rgba(2,6,23,0.9);">
+    <div class="w-full max-w-[440px] max-h-[94vh] overflow-y-auto rounded-2xl border-2 border-violet-500/60 bg-slate-900 p-4" style="box-shadow:0 0 44px rgba(139,92,246,0.35)">
+      <div class="flex items-start gap-3 mb-3 text-left">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-2xl shrink-0 shadow-lg">🧙</div>
+        <div>
+          <div class="text-sm font-bold text-violet-200">Archmage Vex</div>
+          <div id="spellMageLine" class="text-[10px] text-slate-300 leading-snug">Greetings, warrior.</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] mb-2">
+        <span class="text-purple-300 font-bold">🏆 <span id="spellBossPts">0</span> boss points</span>
+        <span id="spellStatus" class="text-[10px] text-slate-400"></span>
+      </div>
+      <div id="spellList" class="space-y-2 text-left"></div>
+      <div class="text-[9px] text-slate-500 mt-2 text-center">A spell costs boss points to buy and one copy each time it is cast. Spells only fire during a fight.</div>
+      <button id="spellShopClose" class="w-full mt-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm">✅ CLOSE</button>
+    </div>
+  </div>
+
   <!-- Rank List Screen -->
   <div id="rankScreen" class="fixed inset-0 flex items-center justify-center z-50 hidden" style="background: rgba(0,0,0,0.85);">
     <div class="bg-slate-800 border-2 border-amber-500 rounded-2xl p-6 w-[420px] max-w-[95vw] shadow-2xl max-h-[92vh] overflow-y-auto">
@@ -787,6 +812,7 @@
         <h2 class="text-lg font-bold text-amber-400">🛒 SHOP</h2>
         <p class="text-[10px] text-slate-400">Permanent upgrades (persist)</p>
         <div class="flex gap-3 mt-1"><span class="text-amber-400 font-bold text-xs">🪙 <span id="shopPoints">0</span></span><span class="text-purple-400 font-bold text-xs">🏆 <span id="shopBossPts">0</span></span></div>
+        <button id="shopSpellBtn" class="w-full mt-2 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 text-white text-[10px] font-bold transition-colors">🔮 SPELL SHOP</button>
       </div>
       <!-- Category chips: 17 permanent upgrades is too long a list to read flat. -->
       <div class="flex gap-1 mb-2" id="shopTabs">
@@ -1868,7 +1894,7 @@
       if (selectedSkin === 'pharaoh') return 1.12;
       return 1;
     }
-    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1); }
+    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1) * spellRageSpeedMult(); }
     // One HP hook for every skin on every character (was split between the fighter's
     // 100 and the soldier's 90 before skins went universal).
     function skinHpMult() { return selectedSkin === 'fighter_zombie' ? 1.25 : selectedSkin === 'soldier_skeleton' ? 1.2 : selectedSkin === 'pharaoh' ? 1.3 : 1; }
@@ -8183,6 +8209,31 @@
           var bw4 = 20, bx4 = dx - bw4 / 2, by4 = flyY - 32;
           ctx.fillStyle = '#1e293b'; ctx.fillRect(bx4, by4, bw4, 3);
           ctx.fillStyle = '#d97706'; ctx.fillRect(bx4, by4, bw4 * Math.max(0, a.hp / a.maxHp), 3);
+        } else if (a.type === 'spell_ninja') {
+          // Summoned ninja: dark body, rose mask band and headband, blade in hand.
+          var nc = a.hitFlash > 0 ? '#fff' : '#1e293b';
+          var nh = a.hitFlash > 0 ? '#fff' : '#fb7185';
+          ctx.globalAlpha = 0.14 + Math.sin(time * 0.12) * 0.05; ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(dx, GROUND_Y - 30, 24, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.strokeStyle = nh; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(dx, GROUND_Y - 55, 10, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = nc;
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 45); ctx.lineTo(dx, GROUND_Y - 6); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 38); ctx.lineTo(dx - 13, GROUND_Y - 28); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 38); ctx.lineTo(dx + 13, GROUND_Y - 28); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 6); ctx.lineTo(dx - 9, GROUND_Y + 14); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 6); ctx.lineTo(dx + 9, GROUND_Y + 14); ctx.stroke();
+          ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(dx - 10, GROUND_Y - 58); ctx.lineTo(dx + 10, GROUND_Y - 58); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx - 9 * a.facing, GROUND_Y - 62); ctx.lineTo(dx - 24 * a.facing, GROUND_Y - 56); ctx.stroke();
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(dx + a.facing * 12, GROUND_Y - 30); ctx.lineTo(dx + a.facing * 34, GROUND_Y - 40); ctx.stroke();
+          ctx.fillStyle = '#fb7185'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('\uD83E\uDD77 NINJA', dx, GROUND_Y - 84); ctx.textAlign = 'start';
+          var nbw = 34, nbx = dx - nbw / 2, nby = GROUND_Y - 78;
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(nbx, nby, nbw, 3);
+          ctx.fillStyle = '#fb7185'; ctx.fillRect(nbx, nby, nbw * Math.max(0, a.hp / a.maxHp), 3);
         } else if (a.type === 'bomb_healer' || a.type === 'cheese_pet') {
           var isBomb = a.type === 'bomb_healer';
           var abc = a.hitFlash > 0 ? '#fff' : isBomb ? '#22c55e' : '#facc15';
@@ -10740,7 +10791,7 @@
     }
 
     function dealDamageToDummy(d, dmg, source) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
@@ -10762,7 +10813,7 @@
     }
 
     function dealDamageToBoss(dmg, source, srcX) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult()); vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult()); vampireHeal(dmg);
       // Also hit sentinel if source is close
       if (sentinel && sentinel.alive) {
         var sx = srcX !== undefined ? srcX : stick.x;
@@ -10832,7 +10883,7 @@
     }
 
     function dealDamageToMiniBoss(mb, dmg, source) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult());
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
       // The Ancient Colossal shrugs off half of everything thrown at it.
       if (mb.dmgReduction) dmg = Math.max(1, Math.floor(dmg * (1 - mb.dmgReduction)));
       // The Lion Dance head floats above the floor: from the ground a swing only clangs
@@ -12538,7 +12589,7 @@
     // --- FIGHTER abilities ---
     function dealUltraBossDamage(dmg) {
       if (bossRushUltra && bossRushUltra.hp > 0) {
-        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult());
+        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
         bossRushUltra.hp -= dmg; bossRushUltra.hitFlash = 6;
         createTextParticle(bossRushUltra.x, bossRushUltra.y - 60, '-' + dmg, '#a855f7', 14);
         createParticles(bossRushUltra.x, bossRushUltra.y - 40, 4, '#a855f7');
@@ -12555,7 +12606,7 @@
     }
     function dealColossalSentinelDamage(sent, dmg, source) {
       if (!sent || !sent.alive) return;
-      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult());
+      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
       sent.hp -= dmg; sent.hitFlash = 6;
       var c3 = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : '#06b6d4';
       createTextParticle(sent.x, GROUND_Y - 55, '-' + dmg, c3, 14);
@@ -14009,7 +14060,7 @@
       // Ultra's 3rd-ult time stop freezes every enemy (they do not walk, shoot or summon),
       // while the player, his abilities and his own projectiles keep running.
       var frozen = ultraTimeFrozen();
-      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
+      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt(); updateSpellTick();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
       // A taoist with his revival intact never stays dead: this catches every damage path
       // that sets 'gameover' directly (boss auras, airstrikes, bone hands, campaign deaths).
       if (gameState === 'gameover' && equippedTrait === 'abyss' && !abyssGhostUsed) { gameState = 'playing'; reviveAbyss(); }
@@ -15145,6 +15196,7 @@
       drawSpikes();
       dummies.forEach(d => drawDummy(d));
       miniBosses.forEach(mb => drawMiniBoss(mb));
+      drawSpellFX();
       drawSirFx();
       drawNovaritesOverlay();
       drawAllyGunners(); drawAllies(); drawBotStriders();
@@ -21062,7 +21114,7 @@
         for (var bi = 0; bi < MAX_CHAR_BUFFS; bi++) {
           var p = held[bi] ? potionById(held[bi]) : null;
           html += p
-            ? '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold" style="border-color:' + p.color + ';color:' + p.color + '">' + p.emoji + ' ' + p.name + ' <span class="opacity-70">' + p.text + '</span></span>'
+            ? '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold" style="border-color:' + p.color + ';color:' + p.color + '">' + p.emoji + ' ' + p.name + '<span class="opacity-70">' + p.text + '</span><button class="ml-1 px-1 rounded bg-slate-900/70 text-slate-300 hover:text-rose-300" data-buff-idx="' + bi + '" title="Remove this buff">\u2716</button></span>'
             : '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-600 text-[10px] text-slate-500">\u2795 empty slot</span>';
         }
         buffEl.innerHTML = html;
@@ -21081,8 +21133,264 @@
     if (brewBtnEl) brewBtnEl.addEventListener('click', function () { brewPotion(); });
     var brewTargetEl = document.getElementById('brewTarget');
     if (brewTargetEl) brewTargetEl.addEventListener('change', function () { brewTarget = brewTargetEl.value; renderShardQuests(); });
+    // Each filled potion slot carries a small ✖, so a random brew can be swapped out.
+    var shardBuffListEl = document.getElementById('shardBuffList');
+    if (shardBuffListEl) shardBuffListEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('[data-buff-idx]') : null;
+      if (!btn) return;
+      removeCharBuff(brewTarget || selectedChar, parseInt(btn.getAttribute('data-buff-idx'), 10));
+    });
     var shardFinishEl = document.getElementById('shardFinishBtn');
     if (shardFinishEl) shardFinishEl.addEventListener('click', function () { finishShardQuest(); });
+    // A character's potion slots can be emptied again: brewing is random, so a slot has
+    // to be changeable or a bad roll locks a character out of the lab forever.
+    function removeCharBuff(target, idx) {
+      var chars = loadCharBuffs();
+      var held = charBuffList(target).slice();
+      if (idx < 0 || idx >= held.length) return false;
+      var p = potionById(held[idx]);
+      held.splice(idx, 1);
+      if (held.length) chars[target] = held; else delete chars[target];
+      saveCharBuffs();
+      brewLastResult = '\u2716 Removed ' + (p ? p.name : 'potion') + ' from ' + (CHAR_LABELS[target] || target) + ' \u2014 slot free.';
+      renderShardQuests();
+      return true;
+    }
+
+    // ==================== SPELL SHOP \u00b7 ARCHMAGE VEX ====================
+    // The mage stands beside character select. Boss points buy a spell; the copy sits in
+    // the bag until a fight is running, and every cast spends one.
+    var SPELL_KEY = 'sm_spell_stock';
+    var SPELLS = [
+      { id: 'firerain', name: 'Fire Rain',        emoji: '\uD83D\uDD25', cost: 6,  color: '#fb923c', text: '10s of fireballs raining over the arena' },
+      { id: 'frost',    name: 'Frosting Weather', emoji: '\u2744\uFE0F', cost: 5,  color: '#93c5fd', text: '10s slow on every enemy' },
+      { id: 'bolt',     name: 'Lightning',        emoji: '\u26A1',       cost: 8,  color: '#fde047', text: 'Strikes every enemy for 25% of its max HP' },
+      { id: 'rage',     name: 'Rage',             emoji: '\uD83D\uDE24', cost: 5,  color: '#f87171', text: '12s of +65% damage and +35% speed' },
+      { id: 'ninja',    name: 'Summon Ninja!',    emoji: '\uD83E\uDD77', cost: 12, color: '#fb7185', text: '1000 HP ninja that slashes and throws kunai' }
+    ];
+    var spellStock = {};
+    try { spellStock = JSON.parse(localStorage.getItem(SPELL_KEY) || '{}') || {}; } catch (e) { spellStock = {}; }
+    var spellFireRain = 0, spellFireTick = 0, spellFireBalls = [];
+    var spellFrost = 0, spellFrostSlowed = [];
+    var spellRage = 0, spellBolts = [], spellKunai = [];
+    function saveSpellStock() { try { localStorage.setItem(SPELL_KEY, JSON.stringify(spellStock)); } catch (e) {} }
+    function spellById(id) { return SPELLS.filter(function (s) { return s.id === id; })[0] || null; }
+    function spellCount(id) { var n = parseInt(spellStock[id], 10); return isFinite(n) && n > 0 ? n : 0; }
+    function spellBagSize() { return SPELLS.reduce(function (s, p) { return s + spellCount(p.id); }, 0); }
+    function spellRageDmgMult() { return spellRage > 0 ? 1.65 : 1; }
+    function spellRageSpeedMult() { return spellRage > 0 ? 1.35 : 1; }
+    // Casting from the in-game shop is a cast too, and the shop holds the fight paused.
+    function spellCanCast() { return gameState === 'playing' || (gameState === 'paused' && shopOpen); }
+    function spellEnemyList() {
+      var list = [];
+      dummies.forEach(function (d) { if (d && d.alive) list.push(d); });
+      miniBosses.forEach(function (m) { if (m && m.alive) list.push(m); });
+      if (boss && boss.alive) list.push(boss);
+      return list;
+    }
+    function spellHit(t, dmg) {
+      if (!t) return;
+      if (t === boss) dealDamageToBoss(dmg, 'grenade', t.x);
+      else if (miniBosses.indexOf(t) >= 0) dealDamageToMiniBoss(t, dmg, 'grenade');
+      else dealDamageToDummy(t, dmg, 'grenade');
+    }
+    function spellCastLightning() {
+      var targets = spellEnemyList();
+      targets.forEach(function (t) {
+        spellBolts.push({ x: t.x, life: 22, seed: Math.random() * 100 });
+        spellHit(t, Math.max(1, Math.round((t.maxHp || 100) * 0.25)));
+        createParticles(t.x, GROUND_Y - 40, 10, '#fde047');
+      });
+      createTextParticle(CW / 2, 80, '\u26A1 LIGHTNING STRIKE!', '#fde047', 26);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 220);
+    }
+    function spellSummonNinja() {
+      allies.push({ x: Math.max(60, stick.x - 80), y: GROUND_Y, type: 'spell_ninja', hp: 1000, maxHp: 1000, attackCD: 0, kunaiCD: 60, life: Infinity, hitFlash: 0, alive: true, facing: 1, animTime: 0, state: 'idle' });
+      createTextParticle(stick.x, stick.y - 95, '\uD83E\uDD77 NINJA JOINED!', '#fb7185', 20);
+      createParticles(stick.x, GROUND_Y - 20, 18, '#fb7185');
+    }
+    function castSpell(id) {
+      var s = spellById(id);
+      if (!s) return false;
+      if (!spellCanCast()) { setSpellStatus('\u274C Spells only fire during a fight.'); mageSay('Patience. A spell wants a battlefield.'); return false; }
+      if (spellCount(id) < 1) { setSpellStatus('\u274C No ' + s.name + ' in the bag \u2014 buy one first.'); return false; }
+      spellStock[id] = spellCount(id) - 1; saveSpellStock();
+      if (id === 'firerain') { spellFireRain = 600; spellFireTick = 0; createTextParticle(CW / 2, 90, '\uD83D\uDD25 FIRE RAIN!', '#fb923c', 24); }
+      else if (id === 'frost') { spellFrost = 600; spellFrostSlowed = []; createTextParticle(CW / 2, 90, '\u2744 FROSTING WEATHER!', '#93c5fd', 24); }
+      else if (id === 'bolt') { spellCastLightning(); }
+      else if (id === 'rage') { spellRage = 720; createTextParticle(stick.x, stick.y - 90, '\uD83D\uDE24 RAGE!', '#f87171', 24); createParticles(stick.x, stick.y - 40, 18, '#f87171'); }
+      else if (id === 'ninja') { spellSummonNinja(); }
+      setSpellStatus('\u2705 Cast ' + s.name + ' \u2014 ' + spellCount(id) + ' left.');
+      mageSay('Feel the weave. ' + spellCount(id) + ' ' + s.name + ' left in your bag.');
+      renderSpellShop();
+      return true;
+    }
+    function updateSpellTick() {
+      // Fire Rain: two fireballs every third of a second, for ten seconds.
+      if (spellFireRain > 0) {
+        spellFireRain--;
+        spellFireTick++;
+        if (spellFireTick % 18 === 0) {
+          for (var fb = 0; fb < 2; fb++) spellFireBalls.push({ x: 40 + Math.random() * (CW - 80), y: -30 - Math.random() * 60, vy: 9 + Math.random() * 3, life: 200 });
+        }
+      }
+      for (var i = spellFireBalls.length - 1; i >= 0; i--) {
+        var b = spellFireBalls[i];
+        b.y += b.vy; b.life--;
+        if (b.y >= GROUND_Y - 6) {
+          createExplosion(b.x, GROUND_Y - 6, 26, '#fb923c');
+          spellEnemyList().forEach(function (t) { if (Math.abs(t.x - b.x) < 62) spellHit(t, 34); });
+          spellFireBalls.splice(i, 1);
+        } else if (b.life <= 0) { spellFireBalls.splice(i, 1); }
+      }
+      // Frosting Weather: every enemy, including ones that spawn during the window.
+      if (spellFrost > 0) {
+        spellFrost--;
+        spellEnemyList().forEach(function (t) {
+          if (t.__frostSlow || !t.speed) return;
+          t.__frostSlow = true;
+          spellFrostSlowed.push({ obj: t, speed: t.speed });
+          t.speed = Math.max(0.2, t.speed * 0.4);
+        });
+        if (spellFrost === 0) {
+          spellFrostSlowed.forEach(function (r) { if (r.obj) { r.obj.speed = r.speed; r.obj.__frostSlow = false; } });
+          spellFrostSlowed = [];
+        }
+      }
+      if (spellRage > 0) spellRage--;
+      for (var bi = spellBolts.length - 1; bi >= 0; bi--) { spellBolts[bi].life--; if (spellBolts[bi].life <= 0) spellBolts.splice(bi, 1); }
+      // Kunai thrown by the summoned ninja.
+      for (var ki = spellKunai.length - 1; ki >= 0; ki--) {
+        var k = spellKunai[ki];
+        k.x += k.vx; k.life--;
+        var kHit = false;
+        spellEnemyList().forEach(function (t) { if (!kHit && Math.abs(t.x - k.x) < 22) { spellHit(t, k.dmg); kHit = true; } });
+        if (kHit || k.life <= 0 || k.x < -20 || k.x > CW + 20) spellKunai.splice(ki, 1);
+      }
+      // The summoned ninja fights like the ninja: closes in, slashes, and throws kunai.
+      allies.forEach(function (a) {
+        if (a.type !== 'spell_ninja' || !a.alive) return;
+        var nearest = null, nDist = Infinity;
+        spellEnemyList().forEach(function (t) {
+          var d2 = Math.abs(t.x - a.x);
+          if (d2 < nDist) { nDist = d2; nearest = t; }
+        });
+        if (!nearest) return;
+        a.facing = nearest.x > a.x ? 1 : -1;
+        if (nDist > 66) a.x += a.facing * 3;
+        if (a.hitFlash > 0) a.hitFlash--;
+        a.attackCD--; a.kunaiCD--;
+        if (nDist < 88 && a.attackCD <= 0) {
+          a.attackCD = 26;
+          spellHit(nearest, 34);
+          createParticles(nearest.x, GROUND_Y - 30, 8, '#fb7185');
+          createTextParticle(nearest.x, GROUND_Y - 62, '\uD83E\uDD77 SLASH', '#fb7185', 12);
+        } else if (a.kunaiCD <= 0 && nDist > 90) {
+          a.kunaiCD = 90;
+          spellKunai.push({ x: a.x + a.facing * 14, y: GROUND_Y - 44, vx: a.facing * 10, dmg: 26, life: 90 });
+        }
+      });
+    }
+    function drawSpellFX() {
+      spellFireBalls.forEach(function (b) {
+        var g = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 22);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.4, 'rgba(251,146,60,0.9)'); g.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fdba74'; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI * 2); ctx.fill();
+      });
+      if (spellFrost > 0) {
+        ctx.globalAlpha = 0.10 + Math.sin(time * 0.06) * 0.04;
+        ctx.fillStyle = '#93c5fd'; ctx.fillRect(0, 0, CW, GROUND_Y + 10);
+        ctx.globalAlpha = 1;
+      }
+      spellBolts.forEach(function (bl) {
+        ctx.strokeStyle = 'rgba(253,224,71,' + Math.max(0, bl.life / 22) + ')';
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bl.x, 0);
+        for (var yy = 0; yy < GROUND_Y; yy += 26) ctx.lineTo(bl.x + Math.sin((yy + bl.seed) * 0.25) * 16, yy);
+        ctx.lineTo(bl.x, GROUND_Y); ctx.stroke();
+      });
+      spellKunai.forEach(function (k) {
+        ctx.strokeStyle = '#fda4af'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(k.x - k.vx * 1.2, k.y); ctx.lineTo(k.x, k.y); ctx.stroke();
+        ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(k.x, k.y, 3, 0, Math.PI * 2); ctx.fill();
+      });
+      if (spellRage > 0 && stick) {
+        ctx.globalAlpha = 0.18 + Math.sin(time * 0.2) * 0.06;
+        ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.arc(stick.x, stick.y - 30, 42, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left';
+      var ty = CH - 10;
+      if (spellFireRain > 0) { ctx.fillStyle = '#fb923c'; ctx.fillText('\uD83D\uDD25 FIRE RAIN ' + (spellFireRain / 60).toFixed(1) + 's', 10, ty); ty -= 15; }
+      if (spellFrost > 0) { ctx.fillStyle = '#93c5fd'; ctx.fillText('\u2744 FROST ' + (spellFrost / 60).toFixed(1) + 's', 10, ty); ty -= 15; }
+      if (spellRage > 0) { ctx.fillStyle = '#f87171'; ctx.fillText('\uD83D\uDE24 RAGE ' + (spellRage / 60).toFixed(1) + 's', 10, ty); ty -= 15; }
+      ctx.textAlign = 'start';
+    }
+    function setSpellStatus(msg) { var el = document.getElementById('spellStatus'); if (el) el.textContent = msg; }
+    function mageSay(msg) { var el = document.getElementById('spellMageLine'); if (el) el.textContent = msg; }
+    function updateSpellShopPoints() { var el = document.getElementById('spellBossPts'); if (el) el.textContent = bossPoints; }
+    function buySpell(id) {
+      var s = spellById(id);
+      if (!s) return false;
+      if (bossPoints < s.cost) { setSpellStatus('\u274C Need ' + s.cost + ' \uD83C\uDFC6 boss points.'); mageSay('Trophies, warrior. Bring me more trophies.'); return false; }
+      bossPoints -= s.cost; savePoints();
+      spellStock[id] = spellCount(id) + 1; saveSpellStock();
+      setSpellStatus('\u2705 Bought ' + s.name + ' (' + spellCount(id) + ' held).');
+      mageSay('A fine choice. ' + s.name + ' burns one copy per cast.');
+      updateMenuPoints(); renderSpellShop();
+      return true;
+    }
+    function renderSpellShop() {
+      updateSpellShopPoints();
+      var list = document.getElementById('spellList');
+      if (!list) return;
+      var html = '';
+      SPELLS.forEach(function (s) {
+        var owned = spellCount(s.id);
+        var canBuy = bossPoints >= s.cost;
+        var canUse = owned > 0 && spellCanCast();
+        html += '<div class="rounded-lg border p-2" style="border-color:' + s.color + '55;background:' + s.color + '12">' +
+          '<div class="flex items-center gap-2">' +
+            '<span class="text-lg">' + s.emoji + '</span>' +
+            '<div class="flex-1"><div class="text-xs font-bold" style="color:' + s.color + '">' + s.name + '</div>' +
+            '<div class="text-[9px] text-slate-400 leading-snug">' + s.text + '</div></div>' +
+            '<span class="text-[10px] font-bold text-slate-300">\u00d7' + owned + '</span>' +
+          '</div>' +
+          '<div class="flex gap-1 mt-1">' +
+            '<button class="spellBuy flex-1 py-1 rounded text-[10px] font-bold ' + (canBuy ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 text-slate-500 cursor-not-allowed') + '" data-spell="' + s.id + '">BUY ' + s.cost + '\uD83C\uDFC6</button>' +
+            '<button class="spellUse flex-1 py-1 rounded text-[10px] font-bold ' + (canUse ? 'bg-violet-600 hover:bg-violet-500 text-white' : 'bg-slate-700 text-slate-500 cursor-not-allowed') + '" data-spell="' + s.id + '">USE' + (owned > 0 ? ' (' + owned + ')' : '') + '</button>' +
+          '</div>' +
+        '</div>';
+      });
+      list.innerHTML = html;
+      list.querySelectorAll('.spellBuy').forEach(function (b) { b.addEventListener('click', function () { buySpell(b.getAttribute('data-spell')); }); });
+      list.querySelectorAll('.spellUse').forEach(function (b) { b.addEventListener('click', function () { castSpell(b.getAttribute('data-spell')); }); });
+    }
+    var spellScreenEl = document.getElementById('spellShopScreen');
+    var spellResumeAfter = false;
+    function openSpellShop(fromShop) {
+      if (!spellScreenEl) return;
+      spellResumeAfter = !fromShop && gameState === 'playing';
+      if (spellResumeAfter) gameState = 'paused';
+      spellScreenEl.classList.add('open');
+      mageSay(spellBagSize() > 0 ? 'Back again? Your bag holds ' + spellBagSize() + ' spell' + (spellBagSize() === 1 ? '' : 's') + '.' : 'Greetings, warrior. Boss points buy spells \u2014 one copy, one cast. What will it be?');
+      setSpellStatus('');
+      renderSpellShop();
+    }
+    function closeSpellShop() {
+      if (spellScreenEl) spellScreenEl.classList.remove('open');
+      if (spellResumeAfter) {
+        spellResumeAfter = false;
+        if (!shopOpen && gameState === 'paused') { gameState = 'playing'; resumeGameLoop(); }
+      }
+    }
+    var spellShopBtnEl = document.getElementById('spellShopBtn');
+    if (spellShopBtnEl) spellShopBtnEl.addEventListener('click', function () { openSpellShop(false); });
+    var shopSpellBtnEl = document.getElementById('shopSpellBtn');
+    if (shopSpellBtnEl) shopSpellBtnEl.addEventListener('click', function () { openSpellShop(true); });
+    var spellCloseEl = document.getElementById('spellShopClose');
+    if (spellCloseEl) spellCloseEl.addEventListener('click', function () { closeSpellShop(); });
+
     var shardCloseEl = document.getElementById('shardQuestClose');
     if (shardCloseEl) shardCloseEl.addEventListener('click', function () { backToQuests(); });
     refreshShardQuests();
