@@ -2239,6 +2239,27 @@ function check(name, cond, extra) {
       /dealColossalSentinelDamage\(nearest, cdmg, 'titan'\)/.test(html) &&
       (html.match(/a\.type === 'card_ally'/g) || []).length >= 3);
 
+    check(file + ': the Novariste ally has the boss power and the boss design',
+      // Boss numbers on the card: 4500 HP, 20 contact, star 22, beam 14, nightmare 12.
+      /id: 'novariste',[\s\S]{0,200}?hp: 4500, dmg: 20, cd: 95/.test(html) &&
+      /function updateNovaAlly\(a\)/.test(html) &&
+      /if \(a\.type === 'card_ally' && a\.cardId === 'novariste'\) \{\s*\n\s*\/\/ Novariste is the secret boss himself on your side/.test(html) &&
+      // The same three moves, aimed at the enemy.
+      /a\.novaState = rot === 1 \? 'stars' : rot === 2 \? 'plasma' : 'nightmare';/.test(html) &&
+      /novaAllyHit\(nearest, NOVA_CONTACT_DMG, '#818cf8', '\\u2726'\)/.test(html) &&
+      /novaAllyHit\(t, NOVA_STAR_DMG, '#e0e7ff', '\\u2726'\)/.test(html) &&
+      /novaAllyHit\(t, NOVA_PLASMA_DMG, '#c7d2fe', '\\u26A1'\)/.test(html) &&
+      /novaAllyHit\(t, NOVA_NIGHTMARE_DMG, '#a78bfa', '\\uD83D\\uDE34'\)/.test(html) &&
+      // The same shield and second phase.
+      /function damageAlly\(a, dmg, color\)/.test(html) &&
+      /a\.cardId === 'novariste' && a\.phase === 1 && a\.hp <= 0/.test(html) &&
+      /a\.phase = 2; a\.hp = NOVA_PHASE2_HP; a\.maxHp = NOVA_PHASE2_HP; a\.shield = NOVA_SHIELD_MAX;/.test(html) &&
+      // The same drawing, shared with the boss body copy.
+      /function drawNovaristeBody\(dx, scale, flash\)/.test(html) &&
+      /function drawNovaAlly\(a, dx\)/.test(html) &&
+      /drawNovaristeBody\(dx, 1\.25, a\.hitFlash > 0\);/.test(html) &&
+      (html.match(/drawStar4\(dx \+ 7, GROUND_Y - 90, 7/g) || []).length >= 2);
+
     check(file + ': the buff cards still reach damage and HP',
       /function allyDmgMult\(\) \{ return 1 \+ allyBonusTotal\('dmg'\); \}/.test(html) &&
       /function allyHpMult\(\) \{ return 1 \+ allyBonusTotal\('hp'\); \}/.test(html) &&

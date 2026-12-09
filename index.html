@@ -8113,7 +8113,11 @@
         if (!a.alive) continue;
         if (a.life !== Infinity) { a.life--; if (a.life <= 0) { a.alive = false; createTextParticle(a.x, GROUND_Y - 60, '💀 Ally expired', '#94a3b8', 12); continue; } }
         if (a.hitFlash > 0) a.hitFlash--;
-        if (a.type === 'healer') {
+        if (a.type === 'card_ally' && a.cardId === 'novariste') {
+          // Novariste is the secret boss himself on your side: same cloak, same shield,
+          // same three moves, aimed at the enemy instead of at you.
+          updateNovaAlly(a);
+        } else if (a.type === 'healer') {
           const dist = Math.abs(stick.x - a.x);
           if (dist > 80) a.x += Math.sign(stick.x - a.x) * 1.5;
           a.attackCD--;
@@ -8481,6 +8485,8 @@
           var abw = 28, abx = dx - abw / 2, aby = GROUND_Y - 74;
           ctx.fillStyle = '#1e293b'; ctx.fillRect(abx, aby, abw, 3);
           ctx.fillStyle = abc; ctx.fillRect(abx, aby, abw * Math.max(0, a.hp / a.maxHp), 3);
+        } else if (a.type === 'card_ally' && a.cardId === 'novariste') {
+          drawNovaAlly(a, dx);
         } else if (a.type === 'card_ally') {
           // A summoned card ally: its card colour, its emoji, its name and its HP bar.
           var ccD = allyCardById(a.cardId) || { color: '#facc15', emoji: '\uD83E\uDD1D', name: 'Ally' };
@@ -10082,6 +10088,314 @@
       ctx.fill();
     }
 
+    // ==================== NOVARISTE, THE ALLY CARD ====================
+    // The card puts the secret boss on your side. Same cloak, hood, nightcap and two
+    // mismatched eyes, same 100 shield with 70% reduction, same 4500 HP and 2500 HP
+    // second phase, and the same three moves — aimed at the enemy, not at you.
+    let novaAllyStars = [], novaAllyBeam = null, novaAllyNightmare = null;
+    function novaAllyTargets() {
+      var out = [];
+      dummies.forEach(function (d) { if (d.alive && !d.isKamikaze) out.push(d); });
+      miniBosses.forEach(function (m) { if (m.alive) out.push(m); });
+      if (boss && boss.alive) out.push(boss);
+      if (sentinel && sentinel.alive) out.push(sentinel);
+      if (bossRushSentinel1 && bossRushSentinel1.alive) out.push(bossRushSentinel1);
+      if (bossRushSentinel2 && bossRushSentinel2.alive) out.push(bossRushSentinel2);
+      if (bossRushColossal && bossRushColossal.hp > 0) out.push(bossRushColossal);
+      if (bossRushDeath && bossRushDeath.hp > 0) out.push(bossRushDeath);
+      return out;
+    }
+    function novaAllyHit(t, dmg, color, label) {
+      if (!t || t.alive === false) return;
+      if (t === boss) dealDamageToBoss(dmg, 'ally');
+      else if (t === sentinel) dealDamageToSentinel(dmg, 'ally');
+      else if (t === bossRushSentinel1 || t === bossRushSentinel2) dealColossalSentinelDamage(t, dmg, 'titan');
+      else if (t === bossRushColossal) dealColossalDamage(dmg, 'titan', true);
+      else if (t === bossRushDeath) { t.hp -= dmg; t.hitFlash = 6; }
+      else if (t.maxHp && t.type) dealDamageToMiniBoss(t, dmg, 'ally');
+      else dealDamageToDummy(t, dmg, 'ally');
+      createTextParticle(t.x, GROUND_Y - 60, label + ' ' + dmg, color, 12);
+      createParticles(t.x, GROUND_Y - 30, 5, color);
+    }
+    // Enemy hits on allies land here, so the summoned Novariste keeps the boss shield.
+    function damageAlly(a, dmg, color) {
+      if (!a || !a.alive) return;
+      if (a.shield > 0) {
+        var hitS = Math.max(1, Math.floor(dmg * (1 - NOVA_SHIELD_REDUCE)));
+        a.shield = Math.max(0, a.shield - hitS);
+        a.hitFlash = 6;
+        createTextParticle(a.x, GROUND_Y - 62, '\uD83D\uDEE1 -' + hitS, '#a5b4fc', 15);
+        createParticles(a.x, GROUND_Y - 34, 6, '#818cf8');
+        if (a.shield === 0) createTextParticle(a.x, GROUND_Y - 92, '\uD83D\uDEE1 SHIELD BROKEN', '#fde68a', 18);
+        return;
+      }
+      a.hp -= dmg; a.hitFlash = 6;
+      if (a.cardId === 'novariste' && a.phase === 1 && a.hp <= 0) {
+        a.phase = 2; a.hp = NOVA_PHASE2_HP; a.maxHp = NOVA_PHASE2_HP; a.shield = NOVA_SHIELD_MAX;
+        a.novaState = 'chase'; a.novaCast = 0; a.novaAttackCD = 45;
+        novaAllyStars = []; novaAllyBeam = null; novaAllyNightmare = null;
+        createExplosion(a.x, GROUND_Y - 60, 115, '#818cf8');
+        createParticles(a.x, GROUND_Y - 40, 45, '#c7d2fe');
+        createTextParticle(a.x, GROUND_Y - 160, '\uD83C\uDF20 NOVARISTE PHASE 2 — ' + NOVA_PHASE2_HP + ' HP', '#e0e7ff', 17);
+        return;
+      }
+      if (a.hp <= 0) a.alive = false;
+      if (color) createTextParticle(a.x, GROUND_Y - 60, '-' + dmg, color, 14);
+    }
+    function updateNovaAlly(a) {
+      if (!a.novaState) { a.novaState = 'chase'; a.novaCast = 0; a.novaAtkCount = 0; a.novaAttackCD = 95; a.novaContactCD = 0; }
+      if (a.phase === undefined) a.phase = 1;
+      if (a.shieldMax === undefined) { a.shieldMax = NOVA_SHIELD_MAX; a.shield = NOVA_SHIELD_MAX; }
+      if (a.novaContactCD > 0) a.novaContactCD--;
+      var p2 = a.phase === 2;
+      var gap = p2 ? 62 : 100;
+      var nearest = null, nDist = Infinity;
+      novaAllyTargets().forEach(function (t) { var dd = Math.abs(a.x - t.x); if (dd < nDist) { nDist = dd; nearest = t; } });
+      if (nearest) a.facing = nearest.x > a.x ? 1 : -1;
+      switch (a.novaState) {
+        case 'chase': {
+          if (nearest) {
+            if (nDist > 230) a.x += Math.sign(nearest.x - a.x) * NOVA_SPD * (p2 ? 1.75 : 1);
+            else if (nDist < 145) a.x -= Math.sign(nearest.x - a.x) * NOVA_SPD * 0.7;
+            if (nDist < 78 && a.novaContactCD <= 0) {
+              novaAllyHit(nearest, NOVA_CONTACT_DMG, '#818cf8', '\u2726');
+              a.novaContactCD = 75;
+              createParticles(a.x, GROUND_Y - 40, 8, '#818cf8');
+            }
+          }
+          a.novaAttackCD--;
+          if (a.novaAttackCD <= 0 && nearest) {
+            a.novaCast = 0; a.novaAtkCount++;
+            var rot = a.novaAtkCount % 3;
+            a.novaState = rot === 1 ? 'stars' : rot === 2 ? 'plasma' : 'nightmare';
+            if (a.novaState === 'stars') createTextParticle(a.x, GROUND_Y - 196, '\u2726 STAR LIGHT', '#e0e7ff', 16);
+            else if (a.novaState === 'plasma') createTextParticle(a.x, GROUND_Y - 196, '\u26A1 PLASMA BEAM', '#c7d2fe', 16);
+            else createTextParticle(a.x, GROUND_Y - 196, '\uD83D\uDE34 NIGHTMARE', '#a78bfa', 16);
+          }
+          break;
+        }
+        case 'stars': {
+          a.novaCast++;
+          var volleys = p2 ? [16, 34, 52, 70] : [18, 44, 68];
+          for (var vi = 0; vi < volleys.length; vi++) {
+            if (a.novaCast !== volleys[vi]) continue;
+            var shots = p2 ? 2 : 1;
+            for (var si = 0; si < shots; si++) {
+              var sx = (nearest ? nearest.x : a.x + a.facing * 200) + (shots > 1 ? (si === 0 ? -90 : 90) : 0) + (Math.random() - 0.5) * 55;
+              sx = Math.max(55, Math.min(CW - 55, sx));
+              novaAllyStars.push({ x: sx, life: NOVA_STAR_WARN + 42, delay: NOVA_STAR_WARN, hit: false });
+            }
+          }
+          if (a.novaCast > (p2 ? 88 : 80)) { a.novaState = 'chase'; a.novaAttackCD = gap; }
+          break;
+        }
+        case 'plasma': {
+          a.novaCast++;
+          if (a.novaCast === 36) {
+            novaAllyBeam = { x: a.x, y: GROUND_Y - 60, dir: a.facing, timer: p2 ? 140 : 108, charge: 0, tick: 0 };
+            createTextParticle(a.x, GROUND_Y - 128, '\u26A1 PLASMA!', '#c7d2fe', 18);
+            createParticles(a.x, GROUND_Y - 70, 16, '#a5b4fc');
+          }
+          if (a.novaCast > (p2 ? 152 : 118)) { novaAllyBeam = null; a.novaState = 'chase'; a.novaAttackCD = gap; }
+          break;
+        }
+        case 'nightmare': {
+          a.novaCast++;
+          if (a.novaCast === 24) {
+            novaAllyNightmare = { timer: NOVA_NIGHTMARE_DUR, tick: 0, x: nearest ? nearest.x : a.x };
+            createTextParticle(novaAllyNightmare.x, GROUND_Y - 132, '\uD83D\uDE34 NIGHTMARE GAS', '#a78bfa', 20);
+            createParticles(novaAllyNightmare.x, GROUND_Y - 20, 28, '#a78bfa');
+          }
+          if (a.novaCast > 52) { a.novaState = 'chase'; a.novaAttackCD = gap; }
+          break;
+        }
+      }
+      updateNovaAllyFx();
+      a.x = Math.max(70, Math.min(CW - 70, a.x));
+    }
+    function updateNovaAllyFx() {
+      for (var i = novaAllyStars.length - 1; i >= 0; i--) {
+        var s = novaAllyStars[i];
+        s.life--;
+        if (s.delay > 0) {
+          s.delay--;
+          if (s.delay === 0) {
+            s.hit = true;
+            createExplosion(s.x, GROUND_Y - 40, 74, '#c7d2fe');
+            createParticles(s.x, GROUND_Y - 5, 24, '#e0e7ff');
+            createTextParticle(s.x, GROUND_Y - 140, '\u2726 STAR LIGHT ' + NOVA_STAR_DMG, '#e0e7ff', 17);
+            novaAllyTargets().forEach(function (t) { if (Math.abs(t.x - s.x) < NOVA_STAR_RADIUS) novaAllyHit(t, NOVA_STAR_DMG, '#e0e7ff', '\u2726'); });
+          }
+        }
+        if (s.life <= 0) novaAllyStars.splice(i, 1);
+      }
+      if (novaAllyBeam) {
+        var b = novaAllyBeam;
+        b.timer--; b.charge++;
+        if (b.charge > 36) {
+          b.tick++;
+          if (b.tick % NOVA_PLASMA_TICK === 0) {
+            novaAllyTargets().forEach(function (t) {
+              if (Math.sign(t.x - b.x) === b.dir && Math.abs(t.x - b.x) < 1200) novaAllyHit(t, NOVA_PLASMA_DMG, '#c7d2fe', '\u26A1');
+            });
+          }
+        }
+        if (b.timer <= 0) novaAllyBeam = null;
+      }
+      if (novaAllyNightmare) {
+        var n = novaAllyNightmare;
+        n.timer--;
+        if (n.timer > 0 && n.timer % NOVA_NIGHTMARE_TICK === 0) {
+          novaAllyTargets().forEach(function (t) { if (Math.abs(t.x - n.x) < 260) novaAllyHit(t, NOVA_NIGHTMARE_DMG, '#a78bfa', '\uD83D\uDE34'); });
+        }
+        if (n.timer <= 0) novaAllyNightmare = null;
+      }
+    }
+    // The body is a copy of the boss's own drawing, so the ally cannot drift away from
+    // the design. scale 1 is the boss size.
+    function drawNovaristeBody(dx, scale, flash) {
+      var S = scale || 1;
+      ctx.save();
+      if (S !== 1) { ctx.translate(dx, GROUND_Y); ctx.scale(S, S); ctx.translate(-dx, -GROUND_Y); }
+      // ----- star aura -----
+      for (var na = 0; na < 7; na++) {
+        var naAng = time * 0.02 + na / 7 * Math.PI * 2;
+        var nRad = 62 + Math.sin(time * 0.05 + na) * 10;
+        var naX = dx + Math.cos(naAng) * nRad;
+        var naY = GROUND_Y - 76 + Math.sin(naAng) * nRad * 0.55;
+        drawStar4(naX, naY, 4 + Math.abs(Math.sin(time * 0.08 + na)) * 2, 'rgba(224,231,255,' + (0.45 + Math.sin(time * 0.1 + na) * 0.25).toFixed(2) + ')');
+      }
+      // ----- the cloak -----
+      ctx.globalAlpha = 0.14 + Math.sin(time * 0.05) * 0.05; ctx.fillStyle = '#4c1d95';
+      ctx.beginPath(); ctx.arc(dx, GROUND_Y - 34, 52, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      var nvGlow = flash ? '#ffffff' : '#6366f1';
+      ctx.fillStyle = flash ? '#ffffff' : '#1e1b4b';
+      ctx.beginPath();
+      ctx.moveTo(dx - 14, GROUND_Y - 98);
+      ctx.quadraticCurveTo(dx - 42, GROUND_Y - 44, dx - 35, GROUND_Y + 3);
+      for (var hh = 0; hh <= 6; hh++) {
+        ctx.lineTo(dx - 35 + (hh / 6) * 70, GROUND_Y + 3 + Math.sin(time * 0.08 + hh) * 4);
+      }
+      ctx.quadraticCurveTo(dx + 42, GROUND_Y - 44, dx + 14, GROUND_Y - 98);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = nvGlow; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(129,140,248,0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 92); ctx.lineTo(dx - 7, GROUND_Y - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 92); ctx.lineTo(dx + 11, GROUND_Y - 2); ctx.stroke();
+      // shoulders
+      ctx.strokeStyle = nvGlow; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(dx - 30, GROUND_Y - 66); ctx.lineTo(dx, GROUND_Y - 84); ctx.lineTo(dx + 30, GROUND_Y - 66); ctx.stroke();
+      // ----- hood and face -----
+      ctx.fillStyle = '#252252';
+      ctx.beginPath(); ctx.moveTo(dx - 19, GROUND_Y - 88); ctx.quadraticCurveTo(dx, GROUND_Y - 124, dx + 19, GROUND_Y - 88); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = nvGlow; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(dx, GROUND_Y - 90, 19, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#050510';
+      ctx.beginPath(); ctx.arc(dx, GROUND_Y - 90, 15, 0, Math.PI * 2); ctx.fill();
+      // ----- sleeping hat, drooping to the right with a pompom -----
+      var hatSway = Math.sin(time * 0.06) * 4;
+      ctx.fillStyle = '#4338ca';
+      ctx.beginPath();
+      ctx.moveTo(dx - 16, GROUND_Y - 102);
+      ctx.quadraticCurveTo(dx + 2, GROUND_Y - 134, dx + 30, GROUND_Y - 112 + hatSway);
+      ctx.quadraticCurveTo(dx + 17, GROUND_Y - 118, dx + 12, GROUND_Y - 101);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#a5b4fc'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#e0e7ff';
+      ctx.beginPath(); ctx.arc(dx + 30, GROUND_Y - 112 + hatSway, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(dx - 16, GROUND_Y - 102); ctx.quadraticCurveTo(dx, GROUND_Y - 108, dx + 12, GROUND_Y - 101); ctx.stroke();
+      drawStar4(dx - 2, GROUND_Y - 114, 3, '#e0e7ff');
+      drawStar4(dx + 8, GROUND_Y - 120, 2, '#c7d2fe');
+      // ----- eyes: one white, one four-point star -----
+      ctx.globalAlpha = 0.22; ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(dx - 6, GROUND_Y - 90, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(dx - 6, GROUND_Y - 90, 3.6, 0, Math.PI * 2); ctx.fill();
+      drawStar4(dx + 7, GROUND_Y - 90, 7 + Math.sin(time * 0.14) * 1.2, '#fde68a');
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(dx + 7, GROUND_Y - 90, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    function drawNovaAlly(a, dx) {
+      // ----- star light: the same warning column and falling star -----
+      novaAllyStars.forEach(function (s) {
+        if (s.hit) return;
+        var charge = 1 - Math.max(0, s.delay) / NOVA_STAR_WARN;
+        ctx.globalAlpha = 0.08 + 0.24 * charge; ctx.fillStyle = '#c7d2fe';
+        ctx.fillRect(s.x - 15, 0, 30, GROUND_Y);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#e0e7ff'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+        ctx.beginPath(); ctx.moveTo(s.x, 0); ctx.lineTo(s.x, GROUND_Y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.3 + 0.4 * charge; ctx.strokeStyle = '#a5b4fc';
+        ctx.beginPath(); ctx.ellipse(s.x, GROUND_Y, NOVA_STAR_RADIUS, 19, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+        var fallP = s.delay < 28 ? 1 - s.delay / 28 : 0;
+        if (fallP > 0) {
+          var sy = -70 + fallP * (GROUND_Y + 30);
+          drawStar4(s.x, sy, 15, '#eef2ff');
+          ctx.globalAlpha = 0.4; drawStar4(s.x, sy, 26, '#a5b4fc'); ctx.globalAlpha = 1;
+        }
+      });
+      // ----- plasma beam: dotted aim line, then the thick beam -----
+      if (novaAllyBeam) {
+        var nb = novaAllyBeam, bSpan = Math.abs(nb.dir * CW);
+        if (nb.charge <= 36) {
+          ctx.globalAlpha = 0.25 + 0.4 * (nb.charge / 36);
+          ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+          ctx.beginPath(); ctx.moveTo(nb.x, nb.y); ctx.lineTo(nb.x + nb.dir * CW, nb.y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#e0e7ff';
+          ctx.beginPath(); ctx.arc(nb.x, nb.y, 5 + nb.charge * 0.24, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        } else {
+          var bFlick = 0.7 + Math.abs(Math.sin(time * 0.4)) * 0.3;
+          var bLeft = Math.min(nb.x, nb.x + nb.dir * CW);
+          ctx.globalAlpha = bFlick * 0.5; ctx.fillStyle = '#818cf8';
+          ctx.fillRect(bLeft, nb.y - 18, bSpan, 36);
+          ctx.globalAlpha = bFlick; ctx.fillStyle = '#eef2ff';
+          ctx.fillRect(bLeft, nb.y - 5, bSpan, 10);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(199,210,254,0.85)';
+          ctx.beginPath(); ctx.arc(nb.x, nb.y, 19, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      drawNovaristeBody(dx, 1.25, a.hitFlash > 0);
+      // ----- the boss shield -----
+      if (a.shield > 0) {
+        var shPct = a.shield / (a.shieldMax || NOVA_SHIELD_MAX);
+        ctx.save(); ctx.translate(dx, GROUND_Y - 62); ctx.scale(1.25, 1.25); ctx.translate(-dx, -(GROUND_Y - 62));
+        ctx.strokeStyle = 'rgba(165,180,252,' + (0.3 + shPct * 0.45 + Math.sin(time * 0.09) * 0.1).toFixed(2) + ')';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (var hx6 = 0; hx6 <= 6; hx6++) {
+          var ha6 = -Math.PI / 2 + hx6 / 6 * Math.PI * 2;
+          var hxp = dx + Math.cos(ha6) * 50, hyp = GROUND_Y - 62 + Math.sin(ha6) * 64;
+          if (hx6 === 0) ctx.moveTo(hxp, hyp); else ctx.lineTo(hxp, hyp);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+      }
+      // ----- bar -----
+      var nvw = 140, nvp = a.hp / a.maxHp, nvy = GROUND_Y - 240;
+      var nlx = Math.max(nvw / 2 + 8, Math.min(CW - nvw / 2 - 8, dx));
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(nlx - nvw / 2 - 1, nvy, nvw + 2, 12);
+      ctx.fillStyle = a.phase === 2 ? '#c7d2fe' : (nvp > 0.4 ? '#818cf8' : '#f87171');
+      ctx.fillRect(nlx - nvw / 2, nvy + 1, nvw * Math.max(0, nvp), 10);
+      ctx.fillStyle = '#e0e7ff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('\uD83C\uDF20 NOVARISTE ' + Math.ceil(Math.max(0, a.hp)) + '/' + a.maxHp, nlx, nvy - 6);
+      ctx.fillStyle = a.phase === 2 ? '#c7d2fe' : '#a5b4fc'; ctx.font = 'bold 9px monospace';
+      ctx.fillText(a.phase === 2 ? '\u2726 PHASE 2 \u00B7 FASTER' : '\uD83D\uDEE1 ' + Math.ceil(a.shield || 0) + ' SHIELD \u00B7 70% RESIST', nlx, nvy - 19);
+      if (a.shield > 0) {
+        var sbw = 84, sbp = a.shield / (a.shieldMax || NOVA_SHIELD_MAX);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(nlx - sbw / 2 - 1, nvy + 14, sbw + 2, 6);
+        ctx.fillStyle = '#a5b4fc'; ctx.fillRect(nlx - sbw / 2, nvy + 15, sbw * sbp, 4);
+      }
+      ctx.textAlign = 'start';
+    }
     function drawMiniBoss(mb) {
       if (!mb.alive) return;
       const dx = mb.x + (mb.hitFlash > 0 ? Math.sin(time * 3.2) * 4 * Math.min(1, mb.hitFlash / 6) * (mb.x > stick.x ? 1 : -1) : 0);
@@ -11554,8 +11868,7 @@
       // Attack allies too
       allies.forEach(function(a) {
         if (a.alive && !a.immortal && Math.abs(sentinel.x - a.x) < 80 && sentinel.attackCD <= 0) {
-          a.hp -= SENTINEL_ATK_DMG; a.hitFlash = 6;
-          createTextParticle(a.x, GROUND_Y - 60, '-' + SENTINEL_ATK_DMG, '#f87171', 14);
+          damageAlly(a, SENTINEL_ATK_DMG, '#f87171');
           if (a.hp <= 0) { a.alive = false; createTextParticle(a.x, GROUND_Y - 80, '💀 ALLY DOWN!', '#ef4444', 16); }
         }
       });
@@ -11590,7 +11903,7 @@
             createExplosion(sentinel.x, GROUND_Y + 10, SENTINEL_SLAM_RADIUS * 0.6, '#06b6d4');
             canvasWrap.classList.add('shake'); setTimeout(() => canvasWrap.classList.remove('shake'), 250);
             // Also damage allies
-            allies.forEach(function(a) { if (a.alive && !a.immortal && Math.abs(sentinel.x - a.x) < SENTINEL_SLAM_RADIUS) { a.hp -= SENTINEL_SLAM_DMG; a.hitFlash = 6; if (a.hp <= 0) { a.alive = false; } } });
+            allies.forEach(function(a) { if (a.alive && !a.immortal && Math.abs(sentinel.x - a.x) < SENTINEL_SLAM_RADIUS) { damageAlly(a, SENTINEL_SLAM_DMG, null); if (a.hp <= 0) { a.alive = false; } } });
           }
           if (sentinel.animTime > 25) sentinel.state = 'chase';
           break;
@@ -11602,7 +11915,7 @@
           sentinel.x += sentinel.dashVx; sentinel.dashDist -= SENTINEL_DASH_SPEED;
           if (!sentinel.dashHit && dist < 60) { damagePlayer(SENTINEL_DASH_DMG, '#06b6d4'); sentinel.dashHit = true; createParticles(sentinel.x, GROUND_Y - 30, 10, '#22d3ee'); }
           // Also hit allies in dash path
-          allies.forEach(function(a) { if (a.alive && !a.immortal && Math.abs(sentinel.x - a.x) < 50) { a.hp -= SENTINEL_DASH_DMG; a.hitFlash = 6; if (a.hp <= 0) { a.alive = false; } } });
+          allies.forEach(function(a) { if (a.alive && !a.immortal && Math.abs(sentinel.x - a.x) < 50) { damageAlly(a, SENTINEL_DASH_DMG, null); if (a.hp <= 0) { a.alive = false; } } });
           if (sentinel.dashDist <= 0) sentinel.state = 'chase';
           break;
         case 'jump':
@@ -14057,7 +14370,7 @@
             var dx = stick.x - s.x; s.facing = dx > 0 ? 1 : -1;
             if (s.hitFlash > 0) s.hitFlash--;
             if (s.teleportCD > 0) s.teleportCD--;
-            allies.forEach(function(a) { if (a.alive && !a.immortal && Math.abs(s.x - a.x) < 80 && s.attackCD <= 0) { a.hp -= 12; a.hitFlash = 6; if (a.hp <= 0) a.alive = false; } });
+            allies.forEach(function(a) { if (a.alive && !a.immortal && Math.abs(s.x - a.x) < 80 && s.attackCD <= 0) { damageAlly(a, 12, '#f87171'); if (a.hp <= 0) a.alive = false; } });
             switch (s.state) {
               case 'chase':
                 s.x += Math.sign(dx) * 1.8;
@@ -18942,6 +19255,7 @@
       var hasSummonAlly = false;
       for (var k in shopUpgrades) { if (k.indexOf('summon') === 0 && shopUpgrades[k] > 0) { hasSummonAlly = true; break; } }
       if (hasSummonAlly) { allySpawnTimer = ALLY_SPAWN_INTERVAL; }
+      novaAllyStars = []; novaAllyBeam = null; novaAllyNightmare = null;
       syncAllyCardFighters(); // the two ally-card slots send their fighters out with you
       PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * allyHpMult() * skinHpMult());
       PLAYER_MAX_HP_CURRENT += getShopUpgradeEffect('maxHp');
@@ -21978,7 +22292,7 @@
       { id: 'element',     kind: 'ally', name: 'Element Avatar', emoji: '\uD83C\uDF2A\uFE0F', color: '#5eead4', weight: 30, hp: 240, dmg: 18, cd: 45, range: 150, spd: 1.8, text: '18 DMG \u00B7 240 HP \u00B7 storm' },
       { id: 'colossal',    kind: 'ally', name: 'Colossal',       emoji: '\uD83D\uDDFF', color: '#fbbf24', weight: 28, hp: 420, dmg: 30, cd: 75, range: 100, spd: 1.2, text: '30 DMG \u00B7 420 HP \u00B7 heavy' },
       { id: 'cheeseally',  kind: 'ally', name: 'Cheese',         emoji: '\uD83E\uDDC0', color: '#fde047', weight: 4,  hp: 600, dmg: 45, cd: 60, range: 120, spd: 1.6, text: '45 DMG \u00B7 600 HP \u00B7 holy' },
-      { id: 'novariste',   kind: 'ally', name: 'Novariste',      emoji: '\u2726',       color: '#818cf8', weight: 2,  hp: 900, dmg: 70, cd: 50, range: 400, spd: 1.5, text: '70 DMG \u00B7 900 HP \u00B7 sleepwalker' },
+      { id: 'novariste',   kind: 'ally', name: 'Novariste',      emoji: '\u2726',       color: '#818cf8', weight: 2,  hp: 4500, dmg: 20, cd: 95, range: 230, spd: 1.6, boss: true, text: '20 DMG \u00B7 4500 HP \u00B7 star, beam, nightmare' },
       // ---- the five buff cards ----
       { id: 'buff_might',  kind: 'buff', name: 'Might Buff',     emoji: '\uD83D\uDCAA', color: '#f87171', weight: 16, dmg: 0.05, hp: 0,    text: '+5% DMG' },
       { id: 'buff_guard',  kind: 'buff', name: 'Guard Buff',     emoji: '\uD83E\uDDF1', color: '#60a5fa', weight: 16, dmg: 0,    hp: 0.05, text: '+5% HP' },
