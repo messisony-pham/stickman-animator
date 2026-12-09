@@ -235,6 +235,9 @@
        character select and from the in-game shop, above either of them. */
     #spellShopScreen { display: none; }
     #spellShopScreen.open { display: flex; }
+    /* Ally cards and the update notes follow the same overlay rule as the spell shop. */
+    #allyCardScreen, #updateScreen { display: none; }
+    #allyCardScreen.open, #updateScreen.open { display: flex; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -274,6 +277,8 @@
           <p class="text-slate-400 text-xs font-bold text-center">SELECT CHARACTER</p>
           <button id="wheelBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-[10px] font-bold shadow active:scale-95">🎡 WHEEL</button>
           <button id="spellShopBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[10px] font-bold shadow active:scale-95">🔮 SPELL SHOP</button>
+          <button id="allyCardBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-bold shadow active:scale-95">🃏 ALLY CARDS</button>
+          <button id="updateBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[10px] font-bold shadow active:scale-95">🆕 UPDATE<span id="updateDot" class="text-amber-200">•</span></button>
         </div>
         <div id="charGrid" class="grid grid-cols-4 gap-2 max-w-xl mx-auto">
           <div id="charFighter" class="char-card selected bg-slate-800 border border-slate-600 rounded-lg p-2 cursor-pointer hover:border-sky-400 transition-all text-center" onclick="buyChar('fighter')">
@@ -729,6 +734,41 @@
       <div id="spellList" class="space-y-2 text-left"></div>
       <div class="text-[9px] text-slate-500 mt-2 text-center">A spell costs boss points to buy and one copy each time it is cast. Spells only fire during a fight.</div>
       <button id="spellShopClose" class="w-full mt-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm">✅ CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Ally Cards · two forever allies, plus buff cards -->
+  <div id="allyCardScreen" class="fixed inset-0 items-center justify-center p-3" style="z-index:67; background: rgba(2,6,23,0.92);">
+    <div class="w-full max-w-[440px] max-h-[94vh] overflow-y-auto rounded-2xl border-2 border-amber-500/70 bg-slate-900 p-4" style="box-shadow:0 0 44px rgba(245,158,11,0.35)">
+      <h2 class="text-white font-bold text-lg text-center mb-1">🃏 ALLY CARDS</h2>
+      <p class="text-[10px] text-slate-400 text-center mb-2">Roll cards. Two slots hold forever allies. A duplicate roll gives 100 🪙 back.</p>
+      <div class="flex items-center justify-between text-[11px] mb-2">
+        <span class="text-amber-300 font-bold">🪙 <span id="allyPoints">0</span></span>
+        <span id="allyBonus" class="text-[10px] text-emerald-300"></span>
+      </div>
+      <div id="allySlotList" class="flex gap-2 mb-2 text-left"></div>
+      <div class="mb-2 text-xs bg-slate-800/60 rounded-lg p-2 border border-amber-600/40">
+        <div class="font-bold text-amber-300 mb-1">🃏 Collection <span id="allyOwnedCount" class="text-slate-400 font-normal"></span></div>
+        <div id="allyCollection" class="flex flex-wrap gap-1"></div>
+      </div>
+      <div class="mb-2 text-xs bg-slate-800/60 rounded-lg p-2 border border-emerald-600/40">
+        <div class="font-bold text-emerald-300 mb-1">✨ Buff cards <span class="text-slate-500 font-normal">— stack forever</span></div>
+        <div id="allyBuffList" class="flex flex-wrap gap-1"></div>
+      </div>
+      <button id="allyRollBtn" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm">🎲 ROLL CARD (250 🪙)</button>
+      <div id="allyRollResult" class="text-[10px] text-slate-400 mt-1 min-h-[14px] text-center"></div>
+      <div id="allyOdds" class="mt-1 text-[10px] bg-slate-800/70 border border-slate-700 rounded-lg p-1.5 max-h-40 overflow-y-auto"></div>
+      <button id="allyCardClose" class="w-full mt-2 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">✅ CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Update notes · new things this version, never the secret code -->
+  <div id="updateScreen" class="fixed inset-0 items-center justify-center p-3" style="z-index:68; background: rgba(2,6,23,0.94);">
+    <div class="w-full max-w-[420px] max-h-[94vh] overflow-y-auto rounded-2xl border-2 border-emerald-500/70 bg-slate-900 p-4">
+      <h2 class="text-white font-bold text-lg text-center mb-1">🆕 UPDATE</h2>
+      <p class="text-[10px] text-slate-400 text-center mb-3">What is new in this version</p>
+      <div id="updateList" class="space-y-2 text-left text-[11px] text-slate-300"></div>
+      <button id="updateClose" class="w-full mt-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">✅ GOT IT</button>
     </div>
   </div>
 
@@ -6975,6 +7015,8 @@
       // Admin code: unlocks the ADMIN on/off button in this panel. Turning it on unlocks
       // CHEESER, reveals every code and pays a one-time admin wallet.
       'ADMING26SORUM': { points: 0, bossPts: 0, admin: true },
+      // Secret code: pays every ally card. Kept out of the code list on purpose.
+      'FORRERNYNY20PRO': { points: 0, bossPts: 0, allAllies: true, secret: true },
     };
     // Every code, spelled out with what it pays — the settings panel renders this list.
     function codeRewardLabel(r) {
@@ -6989,6 +7031,7 @@
       if (r.traits) bits.push('🌈 Rainbow · ☀️ Zenith · 🌑 Abyss · 🧀 Sacred Cheese');
       if (r.freeTraitRoll) bits.push('+ free trait roll');
       if (r.admin) bits.push('ADMIN panel: CHEESER · every code revealed · +70000 🪙 · +300 🏆 · +300 ⚡');
+      if (r.allAllies) bits.push('all 10 ally cards');
       return bits.length ? bits.join(' · ') : 'nothing';
     }
     function renderCodeList() {
@@ -6999,6 +7042,7 @@
       var rows = ['<div style="color:#94a3b8;margin-bottom:2px;">👆 Tap a code to load it into the box</div>'];
       for (var k in CODE_REWARDS) {
         if (!Object.prototype.hasOwnProperty.call(CODE_REWARDS, k)) continue;
+        if (CODE_REWARDS[k].secret) continue; // the secret code is never listed
         var spent = usedCodes.indexOf(k) !== -1;
         rows.push('<button type="button" data-code="' + k + '" style="display:block;width:100%;text-align:left;background:none;border:0;padding:1px 2px;border-radius:4px;cursor:pointer;font:inherit;color:#e2e8f0;' + (spent ? 'opacity:.55;' : '') + '">' +
           '<b style="color:#fcd34d">' + k + '</b> — ' + codeRewardLabel(CODE_REWARDS[k]) +
@@ -7068,6 +7112,9 @@
       } else if (reward.admin) {
         adminUnlocked = true; saveAdminState(); setAdminMode(true);
         msg = '✅ 🛡 ADMIN UNLOCKED — the ADMIN button below turns admin mode on or off.';
+      } else if (reward.allAllies) {
+        var got = grantAllAllyCards();
+        msg = '✅ 🃏 EVERY ALLY CARD unlocked — ' + got + ' of them are in your collection!';
       } else if (reward.freeTraitRoll) {
         updateTraitUI();
         rollTrait(true);
@@ -10940,7 +10987,7 @@
     }
 
     function dealDamageToDummy(d, dmg, source) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
@@ -10962,7 +11009,7 @@
     }
 
     function dealDamageToBoss(dmg, source, srcX) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult()); vampireHeal(dmg);
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult()); vampireHeal(dmg);
       // Also hit sentinel if source is close
       if (sentinel && sentinel.alive) {
         var sx = srcX !== undefined ? srcX : stick.x;
@@ -11032,7 +11079,7 @@
     }
 
     function dealDamageToMiniBoss(mb, dmg, source) {
-      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
+      dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult());
       // The admin Ban Hammer is absolute: no upgrades, no resistances, no phase saves.
       if (source === 'ban') dmg = BAN_HAMMER_DMG;
       // The Ancient Colossal shrugs off half of everything thrown at it.
@@ -12740,7 +12787,7 @@
     // --- FIGHTER abilities ---
     function dealUltraBossDamage(dmg) {
       if (bossRushUltra && bossRushUltra.hp > 0) {
-        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
+        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult());
         bossRushUltra.hp -= dmg; bossRushUltra.hitFlash = 6;
         createTextParticle(bossRushUltra.x, bossRushUltra.y - 60, '-' + dmg, '#a855f7', 14);
         createParticles(bossRushUltra.x, bossRushUltra.y - 40, 4, '#a855f7');
@@ -12749,7 +12796,7 @@
     function dealColossalDamage(dmg, source, fromAlly) {
       if (!bossRushColossal || bossRushColossal.hp <= 0) return;
       // Allies can only damage colossal if they are titan_ally
-      if (fromAlly && (!bossRushColossal || source !== 'titan')) return;        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * 0.7); // 30% reduction
+      if (fromAlly && (!bossRushColossal || source !== 'titan')) return;        dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * 0.7); // 30% reduction
       bossRushColossal.hp -= dmg; bossRushColossal.hitFlash = 6;
       var c2 = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : '#ef4444';
       createTextParticle(bossRushColossal.x, bossRushColossal.y - 60, '-' + dmg, c2, 14);
@@ -12757,7 +12804,7 @@
     }
     function dealColossalSentinelDamage(sent, dmg, source) {
       if (!sent || !sent.alive) return;
-      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * spellRageDmgMult());
+      dmg = Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult());
       sent.hp -= dmg; sent.hitFlash = 6;
       var c3 = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : '#06b6d4';
       createTextParticle(sent.x, GROUND_Y - 55, '-' + dmg, c3, 14);
@@ -13430,7 +13477,7 @@
       addUltCharge(10);
       updateEXPBar();
       const tl = Math.min(Math.floor(totalKills / LEVEL_UP_KILLS) + 1, MAX_LEVEL);
-      if (tl > playerLevel) { playerLevel = tl; if (selectedChar === 'bots') { playerHP = BOT_HP; } else if (selectedChar === 'knight') { var baseHp = KNIGHT_HP; PLAYER_MAX_HP_CURRENT = Math.floor(baseHp * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else if (selectedChar === 'cheeser') { PLAYER_MAX_HP_CURRENT = Math.floor(CHEESER_HP + (playerLevel - 1) * (CHEESER_HP_LV10 - CHEESER_HP) / 9); playerHP = PLAYER_MAX_HP_CURRENT; } else { PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; } PLAYER_MAX_HP_CURRENT = Math.floor(PLAYER_MAX_HP_CURRENT * potionHpMult() * skinHpMult()); playerHP = PLAYER_MAX_HP_CURRENT; if (selectedChar === 'knight') knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); updateHPBar(); updateEXPBar(); updateShieldBar(); createTextParticle(stick.x, stick.y - 100, '⬆ LV' + playerLevel + ' · +12% HP · +' + Math.round((lvDmgMult() - 1) * 100) + '% DMG · FULL HEAL!', '#a78bfa', 18); createParticles(stick.x, stick.y - 40, 25, '#a78bfa'); levelTextEl.textContent = 'LV ' + playerLevel; if (playerLevel >= MAX_LEVEL) { levelTextEl.textContent = 'LV ★'; levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent'; } }
+      if (tl > playerLevel) { playerLevel = tl; if (selectedChar === 'bots') { playerHP = BOT_HP; } else if (selectedChar === 'knight') { var baseHp = KNIGHT_HP; PLAYER_MAX_HP_CURRENT = Math.floor(baseHp * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else if (selectedChar === 'cheeser') { PLAYER_MAX_HP_CURRENT = Math.floor(CHEESER_HP + (playerLevel - 1) * (CHEESER_HP_LV10 - CHEESER_HP) / 9); playerHP = PLAYER_MAX_HP_CURRENT; } else { PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; } PLAYER_MAX_HP_CURRENT = Math.floor(PLAYER_MAX_HP_CURRENT * potionHpMult() * allyHpMult() * skinHpMult()); playerHP = PLAYER_MAX_HP_CURRENT; if (selectedChar === 'knight') knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); updateHPBar(); updateEXPBar(); updateShieldBar(); createTextParticle(stick.x, stick.y - 100, '⬆ LV' + playerLevel + ' · +12% HP · +' + Math.round((lvDmgMult() - 1) * 100) + '% DMG · FULL HEAL!', '#a78bfa', 18); createParticles(stick.x, stick.y - 40, 25, '#a78bfa'); levelTextEl.textContent = 'LV ' + playerLevel; if (playerLevel >= MAX_LEVEL) { levelTextEl.textContent = 'LV ★'; levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent'; } }
     }
 
     // ==================== SPAWNING ====================
@@ -18840,7 +18887,7 @@
       var hasSummonAlly = false;
       for (var k in shopUpgrades) { if (k.indexOf('summon') === 0 && shopUpgrades[k] > 0) { hasSummonAlly = true; break; } }
       if (hasSummonAlly) { allySpawnTimer = ALLY_SPAWN_INTERVAL; }
-      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * skinHpMult());
+      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * allyHpMult() * skinHpMult());
       PLAYER_MAX_HP_CURRENT += getShopUpgradeEffect('maxHp');
       // Knight shield init
       if (selectedChar === 'knight') { knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else { knightShieldHP = 0; knightShieldMax = 0; }
@@ -19878,7 +19925,7 @@
     // not the character's level, so the player walks in at MAX LEVEL with that level's pool.
     function maxOutPlayerForLion() {
       playerLevel = MAX_LEVEL;
-      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, MAX_LEVEL) * (1 + (MAX_LEVEL - 1) * 0.12) * potionHpMult() * skinHpMult());
+      PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, MAX_LEVEL) * (1 + (MAX_LEVEL - 1) * 0.12) * potionHpMult() * allyHpMult() * skinHpMult());
       playerHP = PLAYER_MAX_HP_CURRENT;
       if (selectedChar === 'knight') { knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; }
       if (typeof levelTextEl !== 'undefined' && levelTextEl) {
@@ -21856,6 +21903,266 @@
     // real panel that already exists; its Done button comes back to its hub.
     var CUSTO_TABS = { skin: 'skinScreen', music: 'musicScreen', bg: 'bgScreen', rank: 'rankScreen' };
     var rankFromMenu = false;
+    // ==================== ALLY CARDS ====================
+    // Roll a card, keep it for good. Two ally slots hold the allies that fight beside
+    // you, buff cards stack on top without a slot, and a duplicate roll pays 100 🪙 back.
+    // A card's `weight` is its share of a 400-ticket pool, so the odds are exact.
+    var ALLY_KEY = 'sm_allyCards', ALLY_SLOT_KEY = 'sm_allySlots', ALLY_BUFF_KEY = 'sm_allyBuffs';
+    var ALLY_ROLL_COST = 250, ALLY_DUP_REFUND = 100, ALLY_SLOTS = 2;
+    var ALLY_CARDS = [
+      // ---- the ten allies ----
+      { id: 'robot',       kind: 'ally', name: 'Robot',          emoji: '\uD83E\uDD16', color: '#94a3b8', weight: 50, dmg: 0.08, hp: 0.12, text: '+8% DMG · +12% HP' },
+      { id: 'frostmage',   kind: 'ally', name: 'Frost Mage',     emoji: '\u2744\uFE0F', color: '#93c5fd', weight: 50, dmg: 0.06, hp: 0.14, text: '+6% DMG · +14% HP' },
+      { id: 'blaze',       kind: 'ally', name: 'Blaze Fighter',  emoji: '\uD83D\uDD25', color: '#fb923c', weight: 46, dmg: 0.12, hp: 0.04, text: '+12% DMG · +4% HP' },
+      { id: 'knight',      kind: 'ally', name: 'Knight',         emoji: '\uD83D\uDEE1\uFE0F', color: '#a5b4fc', weight: 42, dmg: 0.04, hp: 0.14, text: '+4% DMG · +14% HP' },
+      { id: 'ninja',       kind: 'ally', name: 'Ninja',          emoji: '\uD83E\uDD77', color: '#f472b6', weight: 38, dmg: 0.10, hp: 0,    text: '+10% DMG' },
+      { id: 'mage',        kind: 'ally', name: 'Mage',           emoji: '\uD83E\uDDD9', color: '#c084fc', weight: 34, dmg: 0.07, hp: 0.07, text: '+7% DMG · +7% HP' },
+      { id: 'element',     kind: 'ally', name: 'Element Avatar', emoji: '\uD83C\uDF2A\uFE0F', color: '#5eead4', weight: 30, dmg: 0.10, hp: 0.10, text: '+10% DMG · +10% HP' },
+      { id: 'colossal',    kind: 'ally', name: 'Colossal',       emoji: '\uD83D\uDDFF', color: '#fbbf24', weight: 28, dmg: 0.15, hp: 0.15, text: '+15% DMG · +15% HP' },
+      { id: 'cheeseally',  kind: 'ally', name: 'Cheese',         emoji: '\uD83E\uDDC0', color: '#fde047', weight: 4,  dmg: 0.30, hp: 0.30, text: '+30% DMG · +30% HP' },
+      { id: 'novariste',   kind: 'ally', name: 'Novariste',      emoji: '\u2726',       color: '#818cf8', weight: 2,  dmg: 0.40, hp: 0.40, text: '+40% DMG · +40% HP' },
+      // ---- the five buff cards ----
+      { id: 'buff_might',  kind: 'buff', name: 'Might Buff',     emoji: '\uD83D\uDCAA', color: '#f87171', weight: 16, dmg: 0.05, hp: 0,    text: '+5% DMG' },
+      { id: 'buff_guard',  kind: 'buff', name: 'Guard Buff',     emoji: '\uD83E\uDDF1', color: '#60a5fa', weight: 16, dmg: 0,    hp: 0.05, text: '+5% HP' },
+      { id: 'buff_fury',   kind: 'buff', name: 'Fury Buff',      emoji: '\u2694\uFE0F', color: '#fb7185', weight: 16, dmg: 0.04, hp: 0.02, text: '+4% DMG · +2% HP' },
+      { id: 'buff_titan',  kind: 'buff', name: 'Titan Buff',     emoji: '\uD83E\uDEA8', color: '#a3a3a3', weight: 16, dmg: 0.02, hp: 0.04, text: '+2% DMG · +4% HP' },
+      { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
+    ];
+    var ALLY_UPDATES = [
+      ['🃏 Ally Cards', 'New screen in character select. Two slots hold forever allies. 250 🪙 a roll, and a duplicate card gives 100 🪙 back.'],
+      ['✨ 10 new allies', 'Colossal, Mage, Ninja, Knight, Element Avatar, Robot, Blaze Fighter, Frost Mage, Cheese (1%) and Novariste (0.5%).'],
+      ['⚡ 5 buff cards', 'Might, Guard, Fury, Titan and Cosmic. They stack on top of your allies and never fill a slot.'],
+      ['🧪 Potion lab', 'Ten more potions (15 total) and a drop-chance table under the brew button.'],
+      ['🔨 Ban Hammer', 'The first bonk now pays back the admin wallet, and admin mode cannot grant it again.'],
+      ['🎁 Codes', 'A new redeem code is live. It is not in this list and not in the code list — it is secret.']
+    ];
+    function loadAllyOwned() {
+      try { var a = JSON.parse(localStorage.getItem(ALLY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function saveAllyOwned(a) { try { localStorage.setItem(ALLY_KEY, JSON.stringify(a)); } catch (e) {} }
+    var allyBuffs = (function () {
+      try { var b = JSON.parse(localStorage.getItem(ALLY_BUFF_KEY) || '[]'); return Array.isArray(b) ? b : []; } catch (e) { return []; }
+    })();
+    function saveAllyBuffs() { try { localStorage.setItem(ALLY_BUFF_KEY, JSON.stringify(allyBuffs)); } catch (e) {} }
+    var allySlots = (function () {
+      var s = [];
+      try { s = JSON.parse(localStorage.getItem(ALLY_SLOT_KEY) || '[]'); } catch (e) { s = []; }
+      if (!Array.isArray(s)) s = [];
+      var owned = loadAllyOwned();
+      var out = [];
+      for (var i = 0; i < ALLY_SLOTS; i++) {
+        var id = typeof s[i] === 'string' && owned.indexOf(s[i]) !== -1 ? s[i] : null;
+        out.push(id);
+      }
+      return out;
+    })();
+    function saveAllySlots() { try { localStorage.setItem(ALLY_SLOT_KEY, JSON.stringify(allySlots)); } catch (e) {} }
+    function allyCardById(id) {
+      for (var i = 0; i < ALLY_CARDS.length; i++) if (ALLY_CARDS[i].id === id) return ALLY_CARDS[i];
+      return null;
+    }
+    function allyTickets() { return ALLY_CARDS.reduce(function (s, c) { return s + c.weight; }, 0); }
+    function allyChance(id) {
+      var c = allyCardById(id), t = allyTickets();
+      return c && t ? (c.weight / t) * 100 : 0;
+    }
+    // 15 -> "15%", 12.5 -> "12.5%": a whole number loses its trailing .0.
+    function allyPctLabel(id) {
+      var p = Math.round(allyChance(id) * 10) / 10;
+      return (p % 1 === 0 ? p.toFixed(0) : p.toFixed(1)) + '%';
+    }
+    function allyEquippedCards() {
+      var owned = loadAllyOwned(), out = [];
+      allySlots.forEach(function (id) {
+        var c = id && allyCardById(id);
+        if (c && c.kind === 'ally' && owned.indexOf(c.id) !== -1) out.push(c);
+      });
+      return out;
+    }
+    function allyBuffCards() {
+      return allyBuffs.map(allyCardById).filter(function (c) { return !!c; });
+    }
+    // Every dmg/hp formula in the game reads these two, so a card changes the fight at
+    // once and needs no other wiring.
+    function allyBonusTotal(key) {
+      var t = 0;
+      allyEquippedCards().concat(allyBuffCards()).forEach(function (c) { t += c[key] || 0; });
+      return t;
+    }
+    function allyDmgMult() { return 1 + allyBonusTotal('dmg'); }
+    function allyHpMult() { return 1 + allyBonusTotal('hp'); }
+    // The secret code calls this: every ally card, all ten of them, in one go.
+    function grantAllAllyCards() {
+      var owned = loadAllyOwned();
+      ALLY_CARDS.forEach(function (c) {
+        if (c.kind === 'ally' && owned.indexOf(c.id) === -1) owned.push(c.id);
+      });
+      saveAllyOwned(owned);
+      renderAllyCards();
+      return owned.length;
+    }
+    var allyLastResult = '';
+    function rollAllyCard() {
+      if (totalPoints < ALLY_ROLL_COST) {
+        allyLastResult = '\u274C Need ' + ALLY_ROLL_COST + ' \uD83E\uDE99 — you have ' + totalPoints + '.';
+        renderAllyCards(); return null;
+      }
+      var total = allyTickets(), roll = Math.random() * total, pick = ALLY_CARDS[ALLY_CARDS.length - 1];
+      for (var i = 0; i < ALLY_CARDS.length; i++) {
+        roll -= ALLY_CARDS[i].weight;
+        if (roll <= 0) { pick = ALLY_CARDS[i]; break; }
+      }
+      totalPoints -= ALLY_ROLL_COST;
+      var dup = false;
+      if (pick.kind === 'buff') {
+        if (allyBuffs.indexOf(pick.id) !== -1) dup = true;
+        else { allyBuffs.push(pick.id); saveAllyBuffs(); }
+      } else {
+        var owned = loadAllyOwned();
+        if (owned.indexOf(pick.id) !== -1) dup = true;
+        else { owned.push(pick.id); saveAllyOwned(owned); }
+      }
+      if (dup) totalPoints = totalPoints + ALLY_DUP_REFUND; // a refund, not a reward: the rank ladder does not move
+      savePoints(); updateMenuPoints();
+      allyLastResult = (dup ? '\uD83D\uDD01 Duplicate ' : '\u2728 NEW ') + pick.emoji + ' ' + pick.name + ' — ' + pick.text +
+        (dup ? ' · refunded +' + ALLY_DUP_REFUND + ' \uD83E\uDE99' : '');
+      try { createTextParticle(CW / 2, 110, pick.emoji + ' ' + pick.name.toUpperCase() + (dup ? ' (DUPLICATE)' : '!'), pick.color, 18); } catch (e) {}
+      renderAllyCards();
+      return pick;
+    }
+    // Tap an owned card to put it in the first free slot; tap it again to take it out.
+    function equipAllyCard(id) {
+      var c = allyCardById(id);
+      if (!c || c.kind !== 'ally' || loadAllyOwned().indexOf(id) === -1) return false;
+      var at = allySlots.indexOf(id);
+      if (at !== -1) allySlots[at] = null;
+      else {
+        var free = allySlots.indexOf(null);
+        if (free === -1) { allyLastResult = '\u274C Both ally slots are full — remove one first.'; renderAllyCards(); return false; }
+        allySlots[free] = id;
+      }
+      saveAllySlots();
+      allyLastResult = at !== -1 ? '\u2796 ' + c.name + ' removed from its slot.' : '\u2795 ' + c.name + ' is now a forever ally.';
+      renderAllyCards();
+      return true;
+    }
+    function renderAllyCards() {
+      var pts = document.getElementById('allyPoints');
+      if (pts) pts.textContent = totalPoints;
+      var slotsEl = document.getElementById('allySlotList');
+      if (slotsEl) {
+        var shtml = '';
+        for (var i = 0; i < ALLY_SLOTS; i++) {
+          var c = allySlots[i] ? allyCardById(allySlots[i]) : null;
+          shtml += c
+            ? '<div class="flex-1 rounded-lg border p-1 text-center text-[10px]" style="border-color:' + c.color + ';background:rgba(15,23,42,.8)">' +
+              '<div class="text-lg leading-none">' + c.emoji + '</div>' +
+              '<div class="font-bold" style="color:' + c.color + '">' + c.name + '</div>' +
+              '<div class="text-[9px] text-slate-400">' + c.text + '</div>' +
+              '<button data-ally-remove="' + i + '" class="mt-1 px-1 rounded bg-slate-900/70 text-slate-300 hover:text-rose-300">\u2716 remove</button></div>'
+            : '<div class="flex-1 rounded-lg border border-slate-600 bg-slate-800/60 p-1 text-center text-[10px] text-slate-500">' +
+              '<div class="text-lg leading-none">\u2795</div><div>Slot ' + (i + 1) + ' empty</div>' +
+              '<div class="text-[9px]">tap an owned card</div></div>';
+        }
+        slotsEl.innerHTML = shtml;
+      }
+      var bonusEl = document.getElementById('allyBonus');
+      if (bonusEl) bonusEl.textContent = 'DMG ×' + allyDmgMult().toFixed(2) + ' · HP ×' + allyHpMult().toFixed(2);
+      var owned = loadAllyOwned();
+      var countEl = document.getElementById('allyOwnedCount');
+      if (countEl) countEl.textContent = owned.length + '/10 owned';
+      var colEl = document.getElementById('allyCollection');
+      if (colEl) {
+        var allies = ALLY_CARDS.filter(function (c) { return c.kind === 'ally'; });
+        colEl.innerHTML = allies.map(function (c) {
+          var has = owned.indexOf(c.id) !== -1;
+          var on = allySlots.indexOf(c.id) !== -1;
+          return '<button data-ally-equip="' + c.id + '" class="px-1.5 py-0.5 rounded border text-[10px] font-bold ' +
+            (has ? 'cursor-pointer' : 'cursor-not-allowed opacity-35 ') +
+            '" style="border-color:' + (has ? c.color : '#475569') + ';color:' + (has ? c.color : '#94a3b8') + (on ? ';box-shadow:0 0 0 2px ' + c.color + ' inset' : '') + '" ' +
+            (has ? '' : 'disabled ') + 'title="' + (has ? c.text + ' — tap to ' + (on ? 'remove' : 'equip') : 'not owned — roll the card') + '">' +
+            (has ? c.emoji + ' ' + c.name : '\uD83D\uDD12 ???') + '</button>';
+        }).join('');
+      }
+      var buffEl = document.getElementById('allyBuffList');
+      if (buffEl) {
+        var buffs = allyBuffCards();
+        buffEl.innerHTML = buffs.length
+          ? buffs.map(function (c) { return '<span class="px-1.5 py-0.5 rounded border text-[10px] font-bold" style="border-color:' + c.color + ';color:' + c.color + '">' + c.emoji + ' ' + c.name + ' <span class="opacity-70">' + c.text + '</span></span>'; }).join('')
+          : '<span class="text-[10px] text-slate-500">no buff cards yet — roll one</span>';
+      }
+      var oddsEl = document.getElementById('allyOdds');
+      if (oddsEl) {
+        oddsEl.innerHTML = '<div class="font-bold text-amber-300 mb-1">\uD83C\uDFB2 DROP CHANCES — ' + ALLY_CARDS.length + ' cards · ' + allyTickets() + ' tickets</div>' +
+          ALLY_CARDS.map(function (c) {
+            return '<div class="flex items-center justify-between gap-1 py-0.5 border-b border-slate-700/50">' +
+              '<span class="font-bold" style="color:' + c.color + '">' + c.emoji + ' ' + c.name + '</span>' +
+              '<span class="text-slate-400 text-[9px]">' + c.text + '</span>' +
+              '<span class="font-mono font-bold text-amber-200">' + allyPctLabel(c.id) + '</span></div>';
+          }).join('');
+      }
+      var res = document.getElementById('allyRollResult');
+      if (res) res.textContent = allyLastResult;
+    }
+    function openAllyCards() {
+      renderAllyCards();
+      var s = document.getElementById('allyCardScreen');
+      if (s) s.classList.add('open');
+    }
+    var allyCardBtnEl = document.getElementById('allyCardBtn');
+    if (allyCardBtnEl) allyCardBtnEl.addEventListener('click', function () { openAllyCards(); });
+    var allyCardCloseEl = document.getElementById('allyCardClose');
+    if (allyCardCloseEl) allyCardCloseEl.addEventListener('click', function () {
+      var s = document.getElementById('allyCardScreen');
+      if (s) s.classList.remove('open');
+    });
+    var allyRollBtnEl = document.getElementById('allyRollBtn');
+    if (allyRollBtnEl) allyRollBtnEl.addEventListener('click', function () { rollAllyCard(); });
+    var allyCollectionEl = document.getElementById('allyCollection');
+    if (allyCollectionEl) allyCollectionEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('[data-ally-equip]') : null;
+      if (!btn) return;
+      equipAllyCard(btn.getAttribute('data-ally-equip'));
+    });
+    var allySlotListEl = document.getElementById('allySlotList');
+    if (allySlotListEl) allySlotListEl.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('[data-ally-remove]') : null;
+      if (!btn) return;
+      var idx = parseInt(btn.getAttribute('data-ally-remove'), 10);
+      if (idx >= 0 && idx < ALLY_SLOTS) {
+        allySlots[idx] = null;
+        saveAllySlots();
+        allyLastResult = '\u2796 ally removed from slot ' + (idx + 1) + '.';
+        renderAllyCards();
+      }
+    });
+    renderAllyCards();
+    // ---- UPDATE notes: every new thing, and never the secret code ----
+    function renderUpdates() {
+      var box = document.getElementById('updateList');
+      if (!box) return;
+      box.innerHTML = ALLY_UPDATES.map(function (u) {
+        return '<div class="rounded-lg border border-slate-700 bg-slate-800/60 p-2"><div class="font-bold text-emerald-300">' + u[0] + '</div><div class="text-[10px] text-slate-300">' + u[1] + '</div></div>';
+      }).join('');
+    }
+    function openUpdates() {
+      renderUpdates();
+      var s = document.getElementById('updateScreen');
+      if (s) s.classList.add('open');
+      try { localStorage.setItem('sm_updateSeen', 'true'); } catch (e) {}
+      var dot = document.getElementById('updateDot');
+      if (dot) dot.style.display = 'none';
+    }
+    var updateBtnEl = document.getElementById('updateBtn');
+    if (updateBtnEl) updateBtnEl.addEventListener('click', function () { openUpdates(); });
+    var updateCloseEl = document.getElementById('updateClose');
+    if (updateCloseEl) updateCloseEl.addEventListener('click', function () {
+      var s = document.getElementById('updateScreen');
+      if (s) s.classList.remove('open');
+    });
+    var updateDotEl = document.getElementById('updateDot');
+    if (updateDotEl) { try { if (localStorage.getItem('sm_updateSeen') === 'true') updateDotEl.style.display = 'none'; } catch (e) {} }
+
     var QUEST_TABS = { daily: 'dailyQuestScreen', taoist: 'taoistQuestScreen', shard: 'shardQuestScreen' };
     var MAP_LABELS = {
       plain: '🌳 Plain', boss: '🔥 Boss', rain: '🌧️ Rain', house: '🏠 House', desert: '🏜️ Desert',

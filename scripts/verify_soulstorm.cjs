@@ -690,8 +690,8 @@ function check(name, cond, extra) {
     check(file + ': the skin HP bonus applies to every character',
       /function skinHpMult\(\) \{ return selectedSkin === 'fighter_zombie' \? 1\.25 : selectedSkin === 'soldier_skeleton' \? 1\.2 : selectedSkin === 'pharaoh' \? 1\.3 : 1; \}/.test(html) &&
       // Every round start goes through the one per-character HP table, skin included.
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(PLAYER_MAX_HP_CURRENT \* potionHpMult\(\) \* skinHpMult\(\)\)/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(PLAYER_MAX_HP_CURRENT \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\)/.test(html) &&
       /skinMaxHpMult|fighterSkinHpMult/.test(html) === false);
     check(file + ': the skin screen says the skins are universal',
       /Every skin works on every character\./.test(html) &&
@@ -977,7 +977,7 @@ function check(name, cond, extra) {
 
     check(file + ': 450 HP, and fullReset knows about him',
       num(/ULTRA_HP = (\d+)/) === 450 &&
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
       /case 'ultra': return ULTRA_HP;/.test(html));
 
     check(file + ': punch 20, blast 23, pulse 30 with +5% per use capped at +50%',
@@ -1257,7 +1257,7 @@ function check(name, cond, extra) {
       /\{ speaker: 'Hyper', color: '#c084fc', text: 'Your hour is up\. I will be taking it\.'/.test(html) &&
       // Hyper's real HP pool — fullReset used to fall through to 100 for him, and now
       // reads it from the per-character table instead of a ternary chain.
-      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
+      /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
       /case 'hyper': return HYPER_HP;/.test(html));
 
     check(file + ': the level is won only once he is truly broken',
@@ -1468,7 +1468,7 @@ function check(name, cond, extra) {
     check(file + ': potions actually reach damage and HP',
       /function potionDmgMult\(\)/.test(html) && /function potionHpMult\(\)/.test(html) &&
       (html.match(/pickupDmgMult\(\) \* lvDmgMult\(\) \* potionDmgMult\(\)/g) || []).length >= 6 &&
-      /charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* skinHpMult\(\)/.test(html));
+      /charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)/.test(html));
 
     // The lion used to scale to a 7,000 HP Sir-Cosmic — under a third of a Slayer's.
     check(file + ': Sir-Cosmic\'s lion is a real fight now',
@@ -2191,5 +2191,61 @@ function check(name, cond, extra) {
   });
 }
 
-console.log('\n' + pass + ' passed, ' + fail + ' failed');
+  console.log('\n===== ally cards =====');
+  ['index.html', 'index.standalone.html'].forEach((file) => {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+    check(file + ': ally cards give two forever slots and a 250 point roll',
+      /var ALLY_ROLL_COST = 250, ALLY_DUP_REFUND = 100, ALLY_SLOTS = 2;/.test(html) &&
+      /id="allySlotList"/.test(html) && /id="allyRollBtn"/.test(html) &&
+      /function rollAllyCard\(\)/.test(html) && /function equipAllyCard\(id\)/.test(html) &&
+      /if \(at !== -1\) allySlots\[at\] = null;/.test(html));
+
+    check(file + ': ten allies and five buff cards sit in one roll pool',
+      (html.match(/kind: 'ally', name:/g) || []).length >= 10 &&
+      (html.match(/kind: 'buff', name:/g) || []).length >= 5 &&
+      ['colossal', 'mage', 'ninja', 'knight', 'element', 'robot', 'blaze', 'frostmage', 'cheeseally', 'novariste']
+        .every((id) => new RegExp("id: '" + id + "',\\s+kind: 'ally'").test(html)) &&
+      /type: 'cold'/.test(html) === false &&
+      // 400 tickets: cheese 4 (1%), novariste 2 (0.5%)
+      /id: 'cheeseally',[\s\S]{0,220}?weight: 4,/.test(html) &&
+      /id: 'novariste',[\s\S]{0,220}?weight: 2,/.test(html) &&
+      /function allyTickets\(\)/.test(html));
+
+    check(file + ': a duplicate card refunds 100 points',
+      /if \(dup\) totalPoints = totalPoints \+ ALLY_DUP_REFUND;/.test(html) &&
+      /if \(owned\.indexOf\(pick\.id\) !== -1\) dup = true;/.test(html) &&
+      /refunded \+/.test(html));
+
+    check(file + ': the card screen lists the drop chance of every card',
+      /id="allyOdds"/.test(html) && /function allyPctLabel\(id\)/.test(html) &&
+      /id: 'novariste',[\s\S]{0,200}?weight: 2,/.test(html) &&
+      /function renderAllyCards\(\)/.test(html) &&
+      /DROP CHANCES/.test(html));
+
+    check(file + ': cards reach damage and HP',
+      /function allyDmgMult\(\) \{ return 1 \+ allyBonusTotal\('dmg'\); \}/.test(html) &&
+      /function allyHpMult\(\) \{ return 1 \+ allyBonusTotal\('hp'\); \}/.test(html) &&
+      (html.match(/potionDmgMult\(\) \* allyDmgMult\(\) \*/g) || []).length >= 6 &&
+      /potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)/.test(html));
+
+    check(file + ': the secret code gives every ally card and stays unlisted',
+      /'FORRERNYNY20PRO': \{ points: 0, bossPts: 0, allAllies: true, secret: true \}/.test(html) &&
+      /function grantAllAllyCards\(\)/.test(html) &&
+      /if \(CODE_REWARDS\[k\]\.secret\) continue;/.test(html) &&
+      /else if \(reward\.allAllies\) \{/.test(html) &&
+      // the update notes must not print the code either
+      !/FORRERNYNY20PRO/.test((/var ALLY_UPDATES = \[([\s\S]*?)\n    \];/.exec(html) || [])[1] || '') &&
+      /It is not in this list and not in the code list/.test(html));
+
+    check(file + ': the update screen lists the new things',
+      /id="updateBtn"/.test(html) && /id="updateScreen"/.test(html) &&
+      /function renderUpdates\(\)/.test(html) &&
+      /Ally Cards', 'New screen in character select/.test(html) &&
+      /10 new allies', 'Colossal, Mage, Ninja, Knight/.test(html) &&
+      /5 buff cards', 'Might, Guard, Fury, Titan and Cosmic/.test(html) &&
+      /sm_updateSeen/.test(html));
+  });
+
+  console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
