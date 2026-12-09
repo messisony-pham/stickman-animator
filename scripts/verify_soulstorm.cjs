@@ -2223,7 +2223,23 @@ function check(name, cond, extra) {
       /function renderAllyCards\(\)/.test(html) &&
       /DROP CHANCES/.test(html));
 
-    check(file + ': cards reach damage and HP',
+    check(file + ': an ally card summons a fighter, it does not buff the player',
+      // The player multiplier reads buff cards only.
+      /function allyBonusTotal\(key\) \{\s*\n\s*var t = 0;\s*\n\s*allyBuffCards\(\)\.forEach/.test(html) &&
+      !/allyEquippedCards\(\)\.concat\(allyBuffCards\(\)\)/.test(html) &&
+      /function spawnAllyCardFighter\(card, side\)/.test(html) &&
+      /type: 'card_ally', cardId: card\.id/.test(html) &&
+      /function syncAllyCardFighters\(\)/.test(html) &&
+      // One fighter per filled slot at the start of every round, and on an equip.
+      /syncAllyCardFighters\(\); \/\/ the two ally-card slots send their fighters out with you/.test(html) &&
+      /saveAllySlots\(\);\s*\n\s*syncAllyCardFighters\(\);/.test(html) &&
+      // The fighter has its own AI, damage chain and drawing.
+      /\} else if \(a\.type === 'card_ally'\) \{/.test(html) &&
+      /var cdmg = Math\.round\(cc\.dmg \* \(1 \+ playerLevel \* 0\.02\)\);/.test(html) &&
+      /dealColossalSentinelDamage\(nearest, cdmg, 'titan'\)/.test(html) &&
+      (html.match(/a\.type === 'card_ally'/g) || []).length >= 3);
+
+    check(file + ': the buff cards still reach damage and HP',
       /function allyDmgMult\(\) \{ return 1 \+ allyBonusTotal\('dmg'\); \}/.test(html) &&
       /function allyHpMult\(\) \{ return 1 \+ allyBonusTotal\('hp'\); \}/.test(html) &&
       (html.match(/potionDmgMult\(\) \* allyDmgMult\(\) \*/g) || []).length >= 6 &&
@@ -2242,6 +2258,7 @@ function check(name, cond, extra) {
       /id="updateBtn"/.test(html) && /id="updateScreen"/.test(html) &&
       /function renderUpdates\(\)/.test(html) &&
       /Ally Cards', 'New screen in character select/.test(html) &&
+      /forever allies that fight beside you/.test(html) &&
       /10 new allies', 'Colossal, Mage, Ninja, Knight/.test(html) &&
       /5 buff cards', 'Might, Guard, Fury, Titan and Cosmic/.test(html) &&
       /sm_updateSeen/.test(html));

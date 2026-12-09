@@ -741,7 +741,7 @@
   <div id="allyCardScreen" class="fixed inset-0 items-center justify-center p-3" style="z-index:67; background: rgba(2,6,23,0.92);">
     <div class="w-full max-w-[440px] max-h-[94vh] overflow-y-auto rounded-2xl border-2 border-amber-500/70 bg-slate-900 p-4" style="box-shadow:0 0 44px rgba(245,158,11,0.35)">
       <h2 class="text-white font-bold text-lg text-center mb-1">🃏 ALLY CARDS</h2>
-      <p class="text-[10px] text-slate-400 text-center mb-2">Roll cards. Two slots hold forever allies. A duplicate roll gives 100 🪙 back.</p>
+                <p class="text-[10px] text-slate-400 text-center mb-2">Roll cards. Two slots hold forever allies that walk out and fight beside you. A duplicate roll gives 100 🪙 back.</p>
       <div class="flex items-center justify-between text-[11px] mb-2">
         <span class="text-amber-300 font-bold">🪙 <span id="allyPoints">0</span></span>
         <span id="allyBonus" class="text-[10px] text-emerald-300"></span>
@@ -752,7 +752,7 @@
         <div id="allyCollection" class="flex flex-wrap gap-1"></div>
       </div>
       <div class="mb-2 text-xs bg-slate-800/60 rounded-lg p-2 border border-emerald-600/40">
-        <div class="font-bold text-emerald-300 mb-1">✨ Buff cards <span class="text-slate-500 font-normal">— stack forever</span></div>
+        <div class="font-bold text-emerald-300 mb-1">✨ Buff cards <span class="text-slate-500 font-normal">— these buff YOU, and stack forever</span></div>
         <div id="allyBuffList" class="flex flex-wrap gap-1"></div>
       </div>
       <button id="allyRollBtn" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm">🎲 ROLL CARD (250 🪙)</button>
@@ -8238,6 +8238,38 @@
               a.attackCD = CHEESE_PET_CD;
             }
           }
+        } else if (a.type === 'card_ally') {
+          // A card ally: the fighter a card summoned. It reads damage, range and speed
+          // from its card, so ten cards give ten different fighters.
+          const cc = allyCardById(a.cardId);
+          if (!cc) { a.alive = false; continue; }
+          let nearest = null, nDist = Infinity;
+          dummies.forEach(function (d) { if (d.alive && !d.isKamikaze) { var dd = Math.abs(a.x - d.x); if (dd < nDist) { nDist = dd; nearest = d; } } });
+          miniBosses.forEach(function (m) { if (m.alive) { var dm = Math.abs(a.x - m.x); if (dm < nDist) { nDist = dm; nearest = m; } } });
+          if (boss && boss.alive) { var db = Math.abs(a.x - boss.x); if (db < nDist) { nDist = db; nearest = boss; } }
+          if (sentinel && sentinel.alive) { var ds = Math.abs(a.x - sentinel.x); if (ds < nDist) { nDist = ds; nearest = sentinel; } }
+          if (bossRushSentinel1 && bossRushSentinel1.alive) { var d1 = Math.abs(a.x - bossRushSentinel1.x); if (d1 < nDist) { nDist = d1; nearest = bossRushSentinel1; } }
+          if (bossRushSentinel2 && bossRushSentinel2.alive) { var d2c = Math.abs(a.x - bossRushSentinel2.x); if (d2c < nDist) { nDist = d2c; nearest = bossRushSentinel2; } }
+          if (bossRushColossal && bossRushColossal.hp > 0) { var dc = Math.abs(a.x - bossRushColossal.x); if (dc < nDist) { nDist = dc; nearest = bossRushColossal; } }
+          if (nearest) {
+            a.facing = nearest.x > a.x ? 1 : -1;
+            if (nDist > cc.range) a.x += Math.sign(nearest.x - a.x) * cc.spd;
+            else if (nDist < cc.range * 0.55) a.x -= Math.sign(nearest.x - a.x) * cc.spd * 0.5;
+            a.attackCD--;
+            if (a.attackCD <= 0 && nDist < cc.range + 20) {
+              var cdmg = Math.round(cc.dmg * (1 + playerLevel * 0.02));
+              if (nearest === boss) dealDamageToBoss(cdmg, 'ally');
+              else if (nearest === sentinel) dealDamageToSentinel(cdmg, 'ally');
+              else if (nearest === bossRushSentinel1 || nearest === bossRushSentinel2) dealColossalSentinelDamage(nearest, cdmg, 'titan');
+              else if (nearest === bossRushColossal) dealColossalDamage(cdmg, 'titan', true);
+              else if (nearest === bossRushDeath) { nearest.hp -= cdmg; nearest.hitFlash = 6; }
+              else if (nearest.maxHp && nearest.type) dealDamageToMiniBoss(nearest, cdmg, 'ally');
+              else dealDamageToDummy(nearest, cdmg, 'ally');
+              createTextParticle(nearest.x, GROUND_Y - 60, cc.emoji + ' ' + cdmg, cc.color, 12);
+              createParticles(nearest.x, GROUND_Y - 30, 5, cc.color);
+              a.attackCD = cc.cd;
+            }
+          }
         } else if (a.type === 'gunner_ally') {
           // Gunner ally: shoots at nearest enemy
           let nearest = null, nDist = Infinity;
@@ -8449,6 +8481,29 @@
           var abw = 28, abx = dx - abw / 2, aby = GROUND_Y - 74;
           ctx.fillStyle = '#1e293b'; ctx.fillRect(abx, aby, abw, 3);
           ctx.fillStyle = abc; ctx.fillRect(abx, aby, abw * Math.max(0, a.hp / a.maxHp), 3);
+        } else if (a.type === 'card_ally') {
+          // A summoned card ally: its card colour, its emoji, its name and its HP bar.
+          var ccD = allyCardById(a.cardId) || { color: '#facc15', emoji: '\uD83E\uDD1D', name: 'Ally' };
+          var ccC = a.hitFlash > 0 ? '#ffffff' : (a.color || ccD.color);
+          var cS = a.scale || 1;
+          ctx.globalAlpha = 0.14 + Math.sin(time * 0.08) * 0.05; ctx.fillStyle = ccC;
+          ctx.beginPath(); ctx.arc(dx, GROUND_Y - 30, 26 * cS, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.strokeStyle = ccC; ctx.lineWidth = 3.5 * cS;
+          ctx.beginPath(); ctx.arc(dx, GROUND_Y - 55 * cS, 11 * cS, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 44 * cS); ctx.lineTo(dx, GROUND_Y - 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 36 * cS); ctx.lineTo(dx - 14 * cS, GROUND_Y - 27 * cS); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 36 * cS); ctx.lineTo(dx + 14 * cS, GROUND_Y - 27 * cS); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 5); ctx.lineTo(dx - 10 * cS, GROUND_Y + 16); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx, GROUND_Y - 5); ctx.lineTo(dx + 10 * cS, GROUND_Y + 16); ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.font = '13px serif'; ctx.fillText(a.emoji || ccD.emoji, dx, GROUND_Y - 68 * cS);
+          ctx.font = 'bold 9px system-ui, sans-serif'; ctx.fillStyle = ccC;
+          ctx.fillText(String(a.name || ccD.name).toUpperCase(), dx, GROUND_Y - 79 * cS);
+          var cbw = 30, cbx = dx - cbw / 2, cby = GROUND_Y - 88 * cS;
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(cbx, cby, cbw, 3);
+          ctx.fillStyle = ccC; ctx.fillRect(cbx, cby, cbw * Math.max(0, a.hp / a.maxHp), 3);
+          ctx.textAlign = 'start';
         } else {
           var isH = a.type === 'healer', isTA = a.type === 'tank_ally';
           // Taoist undead: rotting green, and the big one is scaled up with a crown of bones.
@@ -18887,6 +18942,7 @@
       var hasSummonAlly = false;
       for (var k in shopUpgrades) { if (k.indexOf('summon') === 0 && shopUpgrades[k] > 0) { hasSummonAlly = true; break; } }
       if (hasSummonAlly) { allySpawnTimer = ALLY_SPAWN_INTERVAL; }
+      syncAllyCardFighters(); // the two ally-card slots send their fighters out with you
       PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * allyHpMult() * skinHpMult());
       PLAYER_MAX_HP_CURRENT += getShopUpgradeEffect('maxHp');
       // Knight shield init
@@ -21911,16 +21967,18 @@
     var ALLY_ROLL_COST = 250, ALLY_DUP_REFUND = 100, ALLY_SLOTS = 2;
     var ALLY_CARDS = [
       // ---- the ten allies ----
-      { id: 'robot',       kind: 'ally', name: 'Robot',          emoji: '\uD83E\uDD16', color: '#94a3b8', weight: 50, dmg: 0.08, hp: 0.12, text: '+8% DMG · +12% HP' },
-      { id: 'frostmage',   kind: 'ally', name: 'Frost Mage',     emoji: '\u2744\uFE0F', color: '#93c5fd', weight: 50, dmg: 0.06, hp: 0.14, text: '+6% DMG · +14% HP' },
-      { id: 'blaze',       kind: 'ally', name: 'Blaze Fighter',  emoji: '\uD83D\uDD25', color: '#fb923c', weight: 46, dmg: 0.12, hp: 0.04, text: '+12% DMG · +4% HP' },
-      { id: 'knight',      kind: 'ally', name: 'Knight',         emoji: '\uD83D\uDEE1\uFE0F', color: '#a5b4fc', weight: 42, dmg: 0.04, hp: 0.14, text: '+4% DMG · +14% HP' },
-      { id: 'ninja',       kind: 'ally', name: 'Ninja',          emoji: '\uD83E\uDD77', color: '#f472b6', weight: 38, dmg: 0.10, hp: 0,    text: '+10% DMG' },
-      { id: 'mage',        kind: 'ally', name: 'Mage',           emoji: '\uD83E\uDDD9', color: '#c084fc', weight: 34, dmg: 0.07, hp: 0.07, text: '+7% DMG · +7% HP' },
-      { id: 'element',     kind: 'ally', name: 'Element Avatar', emoji: '\uD83C\uDF2A\uFE0F', color: '#5eead4', weight: 30, dmg: 0.10, hp: 0.10, text: '+10% DMG · +10% HP' },
-      { id: 'colossal',    kind: 'ally', name: 'Colossal',       emoji: '\uD83D\uDDFF', color: '#fbbf24', weight: 28, dmg: 0.15, hp: 0.15, text: '+15% DMG · +15% HP' },
-      { id: 'cheeseally',  kind: 'ally', name: 'Cheese',         emoji: '\uD83E\uDDC0', color: '#fde047', weight: 4,  dmg: 0.30, hp: 0.30, text: '+30% DMG · +30% HP' },
-      { id: 'novariste',   kind: 'ally', name: 'Novariste',      emoji: '\u2726',       color: '#818cf8', weight: 2,  dmg: 0.40, hp: 0.40, text: '+40% DMG · +40% HP' },
+      // An ally card SUMMONS a fighter. `hp`, `dmg`, `cd`, `range` and `spd` belong to that
+      // fighter, not to the player: it walks, picks a target and attacks on its own.
+      { id: 'robot',       kind: 'ally', name: 'Robot',          emoji: '\uD83E\uDD16', color: '#94a3b8', weight: 50, hp: 260, dmg: 12, cd: 40, range: 300, spd: 1.2, text: '12 DMG \u00B7 260 HP \u00B7 shoots' },
+      { id: 'frostmage',   kind: 'ally', name: 'Frost Mage',     emoji: '\u2744\uFE0F', color: '#93c5fd', weight: 50, hp: 150, dmg: 14, cd: 55, range: 280, spd: 1.4, text: '14 DMG \u00B7 150 HP \u00B7 ice bolts' },
+      { id: 'blaze',       kind: 'ally', name: 'Blaze Fighter',  emoji: '\uD83D\uDD25', color: '#fb923c', weight: 46, hp: 230, dmg: 20, cd: 45, range: 90,  spd: 2.2, text: '20 DMG \u00B7 230 HP \u00B7 fast' },
+      { id: 'knight',      kind: 'ally', name: 'Knight',         emoji: '\uD83D\uDEE1\uFE0F', color: '#a5b4fc', weight: 42, hp: 320, dmg: 16, cd: 55, range: 85,  spd: 2.0, text: '16 DMG \u00B7 320 HP \u00B7 shield' },
+      { id: 'ninja',       kind: 'ally', name: 'Ninja',          emoji: '\uD83E\uDD77', color: '#f472b6', weight: 38, hp: 180, dmg: 18, cd: 30, range: 80,  spd: 2.8, text: '18 DMG \u00B7 180 HP \u00B7 very fast' },
+      { id: 'mage',        kind: 'ally', name: 'Mage',           emoji: '\uD83E\uDDD9', color: '#c084fc', weight: 34, hp: 160, dmg: 22, cd: 70, range: 320, spd: 1.2, text: '22 DMG \u00B7 160 HP \u00B7 casts' },
+      { id: 'element',     kind: 'ally', name: 'Element Avatar', emoji: '\uD83C\uDF2A\uFE0F', color: '#5eead4', weight: 30, hp: 240, dmg: 18, cd: 45, range: 150, spd: 1.8, text: '18 DMG \u00B7 240 HP \u00B7 storm' },
+      { id: 'colossal',    kind: 'ally', name: 'Colossal',       emoji: '\uD83D\uDDFF', color: '#fbbf24', weight: 28, hp: 420, dmg: 30, cd: 75, range: 100, spd: 1.2, text: '30 DMG \u00B7 420 HP \u00B7 heavy' },
+      { id: 'cheeseally',  kind: 'ally', name: 'Cheese',         emoji: '\uD83E\uDDC0', color: '#fde047', weight: 4,  hp: 600, dmg: 45, cd: 60, range: 120, spd: 1.6, text: '45 DMG \u00B7 600 HP \u00B7 holy' },
+      { id: 'novariste',   kind: 'ally', name: 'Novariste',      emoji: '\u2726',       color: '#818cf8', weight: 2,  hp: 900, dmg: 70, cd: 50, range: 400, spd: 1.5, text: '70 DMG \u00B7 900 HP \u00B7 sleepwalker' },
       // ---- the five buff cards ----
       { id: 'buff_might',  kind: 'buff', name: 'Might Buff',     emoji: '\uD83D\uDCAA', color: '#f87171', weight: 16, dmg: 0.05, hp: 0,    text: '+5% DMG' },
       { id: 'buff_guard',  kind: 'buff', name: 'Guard Buff',     emoji: '\uD83E\uDDF1', color: '#60a5fa', weight: 16, dmg: 0,    hp: 0.05, text: '+5% HP' },
@@ -21929,7 +21987,7 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
-      ['🃏 Ally Cards', 'New screen in character select. Two slots hold forever allies. 250 🪙 a roll, and a duplicate card gives 100 🪙 back.'],
+      ['🃏 Ally Cards', 'New screen in character select. Two slots hold forever allies that fight beside you. 250 🪙 a roll, and a duplicate card gives 100 🪙 back.'],
       ['✨ 10 new allies', 'Colossal, Mage, Ninja, Knight, Element Avatar, Robot, Blaze Fighter, Frost Mage, Cheese (1%) and Novariste (0.5%).'],
       ['⚡ 5 buff cards', 'Might, Guard, Fury, Titan and Cosmic. They stack on top of your allies and never fill a slot.'],
       ['🧪 Potion lab', 'Ten more potions (15 total) and a drop-chance table under the brew button.'],
@@ -21984,10 +22042,41 @@
     }
     // Every dmg/hp formula in the game reads these two, so a card changes the fight at
     // once and needs no other wiring.
+    // Only BUFF cards touch the player. An ally card sends a fighter instead.
     function allyBonusTotal(key) {
       var t = 0;
-      allyEquippedCards().concat(allyBuffCards()).forEach(function (c) { t += c[key] || 0; });
+      allyBuffCards().forEach(function (c) { t += c[key] || 0; });
       return t;
+    }
+    // Called whenever the slots change and at the start of every round: put one fighter
+    // on the field for each filled slot, and take away the ones that lost their card.
+    function spawnAllyCardFighter(card, side) {
+      if (!card || typeof stick === 'undefined') return null;
+      var ax = Math.max(50, Math.min(CW - 50, stick.x + side * 70));
+      var a = {
+        x: ax, y: GROUND_Y, type: 'card_ally', cardId: card.id, name: card.name,
+        color: card.color, emoji: card.emoji, hp: card.hp, maxHp: card.hp,
+        dmg: card.dmg, range: card.range, spd: card.spd, cd: card.cd,
+        scale: card.hp >= 400 ? 1.35 : 1, attackCD: Math.floor(card.cd * 0.5),
+        life: Infinity, hitFlash: 0, alive: true, facing: 1, animTime: 0,
+      };
+      allies.push(a);
+      createParticles(ax, GROUND_Y, 10, card.color);
+      createTextParticle(ax, GROUND_Y - 92, card.emoji + ' ' + card.name.toUpperCase() + ' — FOREVER ALLY', card.color, 14);
+      return a;
+    }
+    function syncAllyCardFighters() {
+      if (typeof allies === 'undefined') return;
+      var want = allyEquippedCards(), keep = {};
+      want.forEach(function (c) { keep[c.id] = true; });
+      for (var i = allies.length - 1; i >= 0; i--) {
+        var a = allies[i];
+        if (a.type === 'card_ally' && !keep[a.cardId]) allies.splice(i, 1);
+      }
+      want.forEach(function (c, idx) {
+        var live = allies.some(function (a) { return a.alive && a.type === 'card_ally' && a.cardId === c.id; });
+        if (!live) spawnAllyCardFighter(c, idx === 0 ? -1 : 1);
+      });
     }
     function allyDmgMult() { return 1 + allyBonusTotal('dmg'); }
     function allyHpMult() { return 1 + allyBonusTotal('hp'); }
@@ -22042,7 +22131,8 @@
         allySlots[free] = id;
       }
       saveAllySlots();
-      allyLastResult = at !== -1 ? '\u2796 ' + c.name + ' removed from its slot.' : '\u2795 ' + c.name + ' is now a forever ally.';
+      syncAllyCardFighters();
+      allyLastResult = at !== -1 ? '\u2796 ' + c.name + ' removed from its slot.' : '\u2795 ' + c.name + ' summoned — it fights beside you.';
       renderAllyCards();
       return true;
     }
@@ -22067,7 +22157,7 @@
         slotsEl.innerHTML = shtml;
       }
       var bonusEl = document.getElementById('allyBonus');
-      if (bonusEl) bonusEl.textContent = 'DMG ×' + allyDmgMult().toFixed(2) + ' · HP ×' + allyHpMult().toFixed(2);
+      if (bonusEl) bonusEl.textContent = 'BUFF: DMG ×' + allyDmgMult().toFixed(2) + ' · HP ×' + allyHpMult().toFixed(2);
       var owned = loadAllyOwned();
       var countEl = document.getElementById('allyOwnedCount');
       if (countEl) countEl.textContent = owned.length + '/10 owned';
