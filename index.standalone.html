@@ -264,6 +264,157 @@
     @media (max-width: 560px) {
       .menuChip { padding: 2px 6px; }
     }
+
+    /* ===================== Unified menu UI theme ===================== */
+    /* Every screen that opens from the menu shares one panel: dark navy glass, a
+       soft glow in the screen's own accent colour, round corners and a scrolling
+       body. Each screen only sets --ui-accent. */
+    #menuScreen {
+      background: radial-gradient(900px 420px at 50% -8%, #20304d 0%, #0f172a 58%, #0a101d 100%) !important;
+    }
+    #customizeScreen { --ui-accent: #a855f7; --ui-accent-soft: rgba(168,85,247,0.18); }
+    #bgScreen { --ui-accent: #10b981; --ui-accent-soft: rgba(16,185,129,0.18); }
+    #questScreen { --ui-accent: #10b981; --ui-accent-soft: rgba(16,185,129,0.18); }
+    #achievementScreen { --ui-accent: #eab308; --ui-accent-soft: rgba(234,179,8,0.18); }
+    #settingsScreen { --ui-accent: #64748b; --ui-accent-soft: rgba(100,116,139,0.22); }
+    #campaignScreen { --ui-accent: #a855f7; --ui-accent-soft: rgba(168,85,247,0.18); }
+    #skinScreen { --ui-accent: #f97316; --ui-accent-soft: rgba(249,115,22,0.18); }
+    #musicScreen { --ui-accent: #06b6d4; --ui-accent-soft: rgba(6,182,212,0.18); }
+    #rankScreen { --ui-accent: #f59e0b; --ui-accent-soft: rgba(245,158,11,0.18); }
+    #dailyQuestScreen { --ui-accent: #10b981; --ui-accent-soft: rgba(16,185,129,0.18); }
+    #shardQuestScreen { --ui-accent: #06b6d4; --ui-accent-soft: rgba(6,182,212,0.18); }
+    #taoistQuestScreen { --ui-accent: #84cc16; --ui-accent-soft: rgba(132,204,22,0.18); }
+    #spellShopScreen { --ui-accent: #8b5cf6; --ui-accent-soft: rgba(139,92,246,0.2); }
+    #allyCardScreen { --ui-accent: #f59e0b; --ui-accent-soft: rgba(245,158,11,0.2); }
+    #updateScreen { --ui-accent: #10b981; --ui-accent-soft: rgba(16,185,129,0.2); }
+    #wheelScreen { --ui-accent: #0ea5e9; --ui-accent-soft: rgba(14,165,233,0.2); }
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) {
+      background: rgba(2, 6, 23, 0.84) !important;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div {
+      background: radial-gradient(130% 90% at 50% -10%, var(--ui-accent-soft, rgba(148,163,184,0.16)), transparent 62%),
+                  linear-gradient(180deg, #162033, #0b1220) !important;
+      border: 1px solid var(--ui-accent, #334155) !important;
+      border-radius: 22px !important;
+      box-shadow: 0 26px 70px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05) !important;
+      padding: 18px !important;
+    }
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div > h2 {
+      font-size: 17px !important;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f8fafc !important;
+    }
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div button {
+      transition: transform .12s ease, filter .12s ease;
+    }
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div button:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div button:active {
+      transform: translateY(0) scale(0.97);
+    }
+    .colorPickBtn { border-radius: 9999px !important; }
+    /* --- thin scrollbars in every menu list --------------------------------- */
+    #menuScreen::-webkit-scrollbar,
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div::-webkit-scrollbar,
+    #achList::-webkit-scrollbar, #updateList::-webkit-scrollbar, #allyOdds::-webkit-scrollbar,
+    #potionOdds::-webkit-scrollbar, #codeList::-webkit-scrollbar, #spellList::-webkit-scrollbar {
+      width: 8px; height: 8px;
+    }
+    #menuScreen::-webkit-scrollbar-thumb,
+    :where(#customizeScreen, #bgScreen, #questScreen, #achievementScreen, #settingsScreen,
+      #campaignScreen, #skinScreen, #musicScreen, #rankScreen, #dailyQuestScreen,
+      #shardQuestScreen, #taoistQuestScreen, #spellShopScreen, #allyCardScreen,
+      #updateScreen, #wheelScreen) > div::-webkit-scrollbar-thumb,
+    #achList::-webkit-scrollbar-thumb, #updateList::-webkit-scrollbar-thumb,
+    #allyOdds::-webkit-scrollbar-thumb, #potionOdds::-webkit-scrollbar-thumb,
+    #codeList::-webkit-scrollbar-thumb, #spellList::-webkit-scrollbar-thumb {
+      background: rgba(100,116,139,0.55); border-radius: 8px;
+    }
+    /* --- main menu header, sections, buttons ------------------------------- */
+    #menuTitle {
+      background: linear-gradient(92deg, #fde68a, #fb923c 48%, #f472b6);
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent !important;
+      letter-spacing: -0.02em;
+    }
+    #menuSub { text-transform: uppercase; letter-spacing: 0.18em; font-size: 10px !important; }
+    #menuLogo {
+      box-shadow: 0 12px 34px rgba(249,115,22,0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+      animation: menuLogoFloat 5s ease-in-out infinite;
+    }
+    @keyframes menuLogoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .menuSection {
+      width: 100%; max-width: 620px;
+      padding: 12px; border-radius: 20px;
+      background: linear-gradient(180deg, rgba(30,41,59,0.7), rgba(15,23,42,0.55));
+      border: 1px solid rgba(51,65,85,0.75);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .menuSection > div > p, .menuModesLabel {
+      letter-spacing: 0.14em; text-transform: uppercase; font-size: 9px !important;
+    }
+    .menuQuickRow { flex-wrap: wrap; }
+    .menuQuickRow button { border-radius: 9999px !important; }
+    #menuRecord {
+      background: linear-gradient(180deg, rgba(30,41,59,0.78), rgba(15,23,42,0.62)) !important;
+      border-color: rgba(71,85,105,0.8) !important;
+    }
+    .menuModes {
+      gap: 8px !important; padding: 10px;
+      border-radius: 18px;
+      background: rgba(15,23,42,0.55);
+      border: 1px solid rgba(51,65,85,0.7);
+      width: 100%; max-width: 560px;
+    }
+    .menuModes .mode-btn { padding: 7px 14px !important; border-radius: 12px !important; font-size: 11px !important; }
+    #playBtn {
+      border-radius: 14px !important;
+      background-image: linear-gradient(92deg, #fbbf24, #f97316 60%, #ef4444) !important;
+      box-shadow: 0 12px 30px rgba(249,115,22,0.4), inset 0 1px 0 rgba(255,255,255,0.35) !important;
+      letter-spacing: 0.08em;
+    }
+    #playBtn:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(249,115,22,0.5), inset 0 1px 0 rgba(255,255,255,0.35) !important; }
+    #playBtn:active { transform: translateY(0) scale(0.98); }
+    .menuHub { gap: 8px !important; }
+    #charGrid { gap: 6px !important; }
+    #charGrid .char-card {
+      background: linear-gradient(180deg, #24344d, #16223a) !important;
+      border-color: #3b4d6b !important;
+      border-radius: 14px !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    #charGrid .char-card:hover {
+      border-color: #facc15 !important;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    #charGrid .char-card.selected { outline: 2px solid #facc15; outline-offset: 2px; }
+    #menuWalletCard { border-radius: 18px; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -320,8 +471,8 @@
       </div>
 
       <!-- Character Select Grid -->
-      <div class="mb-6">
-        <div class="flex items-center justify-center gap-2 mb-2">
+      <div class="mb-6 menuSection">
+        <div class="flex items-center justify-center gap-2 mb-2 menuQuickRow">
           <p class="text-slate-400 text-xs font-bold text-center">SELECT CHARACTER</p>
           <button id="wheelBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-[10px] font-bold shadow active:scale-95">🎡 WHEEL</button>
           <button id="spellShopBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[10px] font-bold shadow active:scale-95">🔮 SPELL SHOP</button>
@@ -476,7 +627,7 @@
       <div class="w-full max-w-[560px] mx-auto mb-1 text-left">
         <span class="text-[9px] font-bold uppercase tracking-widest text-slate-500">Game mode</span>
       </div>
-      <div class="flex gap-3 justify-center mb-4 flex-wrap">
+      <div class="flex gap-3 justify-center mb-4 flex-wrap menuModes">
         <button id="modeEasy" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-cyan-400 font-bold text-sm transition-all">🟢 EASY</button>
         <button id="modeNormal" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-emerald-500 text-emerald-400 font-bold text-sm transition-all">🟢 NORMAL</button>
         <button id="modeHard" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-slate-400 font-bold text-sm transition-all">🔴 HARD</button>
@@ -495,7 +646,10 @@
 
       <!-- Action hub: every screen behind one tile, so the menu reads as a hub instead
            of a row of pills that wraps differently on every screen width. -->
-      <div class="grid grid-cols-3 gap-2 w-full max-w-[520px] mx-auto mb-3">
+      <div class="w-full max-w-[520px] mx-auto mb-1 text-left">
+        <span class="menuModesLabel text-slate-500 font-bold">Hub</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 w-full max-w-[520px] mx-auto mb-3 menuHub">
         <button id="campaignBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-purple-500 text-purple-300 font-bold transition-all hover:border-purple-300 hover:text-purple-100 active:scale-95">📖<div class="text-[10px] mt-0.5">Campaign</div><div class="text-[8px] font-normal text-slate-500">story levels</div></button>
         <button id="questsBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-emerald-400 text-emerald-300 font-bold transition-all hover:border-emerald-300 hover:text-emerald-100 active:scale-95">📜<div class="text-[10px] mt-0.5">Quests</div><div class="text-[8px] font-normal text-slate-500">daily + taoist</div></button>
         <button id="ranksBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-amber-400 text-amber-300 font-bold transition-all hover:border-amber-300 hover:text-amber-100 active:scale-95">🏅<div class="text-[10px] mt-0.5">Ranks</div><div class="text-[8px] font-normal text-slate-500">15 tiers</div></button>
@@ -22371,6 +22525,7 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
+      ['🎨 New menu look', 'A money balance card at the top, one panel style for every menu screen, and new hover and press effects on the buttons.'],
       ['🃏 Ally Cards', 'New screen in character select. Two slots hold forever allies that fight beside you. 250 🪙 a roll, and a duplicate card gives 100 🪙 back.'],
       ['✨ 10 new allies', 'Colossal, Mage, Ninja, Knight, Element Avatar, Robot, Blaze Fighter, Frost Mage, Cheese (1%) and Novariste (0.5%).'],
       ['⚡ 5 buff cards', 'Might, Guard, Fury, Titan and Cosmic. They stack on top of your allies and never fill a slot.'],
