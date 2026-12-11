@@ -415,6 +415,77 @@
     }
     #charGrid .char-card.selected { outline: 2px solid #facc15; outline-offset: 2px; }
     #menuWalletCard { border-radius: 18px; }
+
+    /* ===================== Character carousel ===================== */
+    /* Big cards in one row. Slide, swipe or use the arrows to see the rest of
+       the roster, the same way the first version of the game did. */
+    .charCarousel { position: relative; width: 100%; max-width: 620px; margin: 0 auto; }
+    .charStrip {
+      display: flex !important;
+      gap: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 6px 4px 10px;
+      margin: 0 auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .charStrip::-webkit-scrollbar { display: none; }
+    .charStrip.dragging { cursor: grabbing; scroll-behavior: auto; scroll-snap-type: none; }
+    /* The secret CHEESER card is shown and hidden with the .hidden class, so keep
+       it out of the flex row unless the code has unlocked it. */
+    .charStrip .char-card.hidden { display: none !important; }
+    .charStrip .char-card {
+      flex: 0 0 158px;
+      width: 158px;
+      min-height: 150px;
+      scroll-snap-align: center;
+      padding: 12px 8px !important;
+      border-radius: 16px !important;
+      background: radial-gradient(120% 80% at 50% 0%, rgba(56,189,248,0.10), transparent 62%),
+                  linear-gradient(180deg, #24344d, #16223a) !important;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .charStrip .char-card.selected {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 2px rgba(250,204,21,0.55), 0 12px 26px rgba(0,0,0,0.5);
+      background: radial-gradient(120% 80% at 50% 0%, rgba(250,204,21,0.16), transparent 62%),
+                  linear-gradient(180deg, #2a3b57, #182640) !important;
+    }
+    .charStrip .char-card > div.text-2xl { font-size: 30px !important; line-height: 1.1; margin-bottom: 4px; }
+    .charStrip .char-card > div[class*="font-bold"] { font-size: 12px !important; letter-spacing: 0.03em; }
+    .charStrip .char-card > div[id$="Lock"] { border-radius: 14px; }
+    .charStrip .char-card > div[id$="Lock"] span:first-child { font-size: 26px; }
+    .charStrip .char-card > div[id$="Lock"] span:last-child { font-size: 11px; }
+    .charNav {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 8;
+      width: 34px; height: 34px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(15,23,42,0.92); border: 1px solid rgba(148,163,184,0.5);
+      color: #e2e8f0; font-size: 20px; line-height: 1; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      transition: transform .12s ease, border-color .12s ease, color .12s ease;
+    }
+    .charNav:hover { transform: translateY(-50%) scale(1.08); border-color: #facc15; color: #facc15; }
+    .charNav:active { transform: translateY(-50%) scale(0.96); }
+    .charNavPrev { left: -4px; }
+    .charNavNext { right: -4px; }
+    @media (max-width: 560px) { .charNav { display: none; } }
+    .charTrack {
+      width: 150px; height: 4px; border-radius: 9999px;
+      background: rgba(148,163,184,0.22); overflow: hidden;
+    }
+    .charTrackFill {
+      height: 100%; width: 16%; border-radius: 9999px;
+      background: linear-gradient(90deg, #fbbf24, #f97316);
+      transition: width .15s ease;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -479,7 +550,10 @@
           <button id="allyCardBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[10px] font-bold shadow active:scale-95">🃏 ALLY CARDS</button>
           <button id="updateBtn" class="px-2 py-1 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[10px] font-bold shadow active:scale-95">🆕 UPDATE<span id="updateDot" class="text-amber-200">•</span></button>
         </div>
-        <div id="charGrid" class="grid grid-cols-4 gap-2 max-w-xl mx-auto">
+        <div class="charCarousel">
+          <button id="charPrev" class="charNav charNavPrev" aria-label="Previous characters">‹</button>
+          <button id="charNext" class="charNav charNavNext" aria-label="More characters">›</button>
+          <div id="charGrid" class="charStrip">
           <div id="charFighter" class="char-card selected bg-slate-800 border border-slate-600 rounded-lg p-2 cursor-pointer hover:border-sky-400 transition-all text-center" onclick="buyChar('fighter')">
             <div class="text-2xl">👊</div>
             <div class="font-bold text-sky-400 text-[11px]">FIGHTER</div>
@@ -584,6 +658,11 @@
             <div class="text-[9px] text-emerald-400">VOID SLASH 25</div>
             <div class="text-[9px] text-violet-300/70">HP:320 GALAXY EYE</div>
           </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-2 mt-1">
+          <div class="charTrack"><div id="charTrackFill" class="charTrackFill"></div></div>
+          <span class="text-[9px] text-slate-500 font-bold tracking-widest">SWIPE</span>
         </div>
       </div>
 
@@ -21225,6 +21304,58 @@
         num.classList.add('menuCountPop');
       }
     }
+    // ---- Character carousel: slide to see the rest of the roster ----
+    (function () {
+      var strip = document.getElementById('charGrid');
+      if (!strip) return;
+      var fill = document.getElementById('charTrackFill');
+      function stepSize() {
+        var card = strip.querySelector('.char-card');
+        if (!card) return 168;
+        var gap = parseFloat(getComputedStyle(strip).columnGap || '10') || 10;
+        return card.getBoundingClientRect().width + gap;
+      }
+      function updateTrack() {
+        if (!fill) return;
+        var max = strip.scrollWidth - strip.clientWidth;
+        var pct = max > 0 ? (strip.scrollLeft / max) * 100 : 0;
+        fill.style.width = Math.max(16, Math.min(100, pct)) + '%';
+      }
+      function step(dir) { strip.scrollBy({ left: dir * stepSize() * 1.6, behavior: 'smooth' }); }
+      var prev = document.getElementById('charPrev');
+      var next = document.getElementById('charNext');
+      if (prev) prev.addEventListener('click', function () { step(-1); });
+      if (next) next.addEventListener('click', function () { step(1); });
+      strip.addEventListener('scroll', updateTrack, { passive: true });
+      // Drag with a mouse. A touch screen already swipes the strip.
+      var down = false, startX = 0, startLeft = 0, moved = 0;
+      strip.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'touch' || e.button !== 0) return;
+        down = true; moved = 0; startX = e.clientX; startLeft = strip.scrollLeft;
+        strip.classList.add('dragging');
+        try { strip.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      strip.addEventListener('pointermove', function (e) {
+        if (!down) return;
+        var dx = e.clientX - startX;
+        moved = Math.max(moved, Math.abs(dx));
+        strip.scrollLeft = startLeft - dx;
+      });
+      function endDrag() { down = false; strip.classList.remove('dragging'); }
+      strip.addEventListener('pointerup', endDrag);
+      strip.addEventListener('pointercancel', endDrag);
+      // Let the drag finish before a card is bought by the release.
+      strip.addEventListener('click', function (e) {
+        if (moved > 6) { moved = 0; e.stopPropagation(); e.preventDefault(); }
+      }, true);
+      window.addEventListener('resize', updateTrack);
+      var chosen = strip.querySelector('.char-card.selected');
+      if (chosen && strip.scrollTo) {
+        strip.scrollTo({ left: chosen.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2, behavior: 'auto' });
+      }
+      updateTrack();
+      window.updateCharTrack = updateTrack;
+    })();
     function updateRankUI() {
       var el = document.getElementById('menuRank');
       if (!el) return;
@@ -22525,6 +22656,7 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
+      ['🎠 Sliding roster', 'The character cards are big again. Swipe, drag or use the arrows to see every character, with a progress bar under the row.'],
       ['🎨 New menu look', 'A money balance card at the top, one panel style for every menu screen, and new hover and press effects on the buttons.'],
       ['🃏 Ally Cards', 'New screen in character select. Two slots hold forever allies that fight beside you. 250 🪙 a roll, and a duplicate card gives 100 🪙 back.'],
       ['✨ 10 new allies', 'Colossal, Mage, Ninja, Knight, Element Avatar, Robot, Blaze Fighter, Frost Mage, Cheese (1%) and Novariste (0.5%).'],
