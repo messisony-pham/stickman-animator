@@ -238,6 +238,32 @@
     /* Ally cards and the update notes follow the same overlay rule as the spell shop. */
     #allyCardScreen, #updateScreen { display: none; }
     #allyCardScreen.open, #updateScreen.open { display: flex; }
+
+    /* ===================== Menu wallet and polish ===================== */
+    /* The balance is the headline number on the menu. One glass card holds the coin
+       balance and the boss points; the other currencies sit under it as small chips. */
+    .menuWalletCard {
+      background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(234,88,12,0.07) 55%, rgba(15,23,42,0.55));
+      box-shadow: 0 10px 30px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.07);
+    }
+    .menuChip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 9999px;
+      background: rgba(30,41,59,0.85); border: 1px solid rgba(71,85,105,0.65);
+      color: #94a3b8; line-height: 1.1; white-space: nowrap;
+    }
+    @keyframes menuCountPop { 0% { transform: scale(1); } 40% { transform: scale(1.2); color: #fff7d6; } 100% { transform: scale(1); } }
+    .menuCountPop { animation: menuCountPop .35s ease-out; }
+    @keyframes menuWalletFlash { from { box-shadow: 0 0 0 0 rgba(250,204,21,0.55); } to { box-shadow: 0 0 0 16px rgba(250,204,21,0); } }
+    .menuWalletFlash { animation: menuWalletFlash .7s ease-out; }
+    .mode-btn { transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+    .mode-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
+    .menuTile { transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, color .12s ease; }
+    .menuTile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+    .menuTile:active { transform: translateY(0) scale(0.97); }
+    @media (max-width: 560px) {
+      .menuChip { padding: 2px 6px; }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-900 text-white flex flex-col overflow-hidden">
@@ -254,7 +280,29 @@
       </div>
       <h1 id="menuTitle" class="text-4xl font-bold tracking-tight mb-2">Stick Fighter Universe</h1>
       <p id="menuSub" class="text-slate-400 text-sm mb-2">Choose your character</p>
-      <div id="menuPoints" class="text-xs text-slate-500 mb-4 flex gap-4 justify-center flex-wrap"><span>🪙 <span id="menuTotalPoints" class="text-amber-400 font-bold">0</span> pts</span><span>🏆 <span id="menuBossPoints" class="text-purple-400 font-bold">0</span> boss pts</span><span id="menuCandyWrap" title="Energy points — earned by killing enemies">⚡ <span id="menuEnergy" class="text-sky-400 font-bold">0</span> energy</span><span id="menuRankWrap" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span><span title="Ice cosmo — every Christmas enemy killed pays one">❄ <span id="menuIceCosmo" class="text-cyan-300 font-bold">0</span> ice</span><span title="Super ice cosmo — the Christmas jackpot">🧊 <span id="menuSuperCosmo" class="text-cyan-200 font-bold">0</span> super</span></div>
+      <!-- Money balance: the coin count is the big number, the rest are small chips. -->
+      <div class="w-full max-w-[520px] mx-auto mb-4">
+        <div id="menuWalletCard" class="menuWalletCard rounded-2xl border border-amber-500/40 px-3 py-2 flex items-center gap-3 text-left">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-lg shadow-inner">🪙</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-amber-300/80">Balance</div>
+            <div class="flex items-baseline gap-1">
+              <span id="menuTotalPoints" class="font-mono text-2xl font-bold tabular-nums text-amber-300">0</span>
+              <span class="text-[10px] font-bold text-amber-200/70">PTS</span>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Boss</div>
+            <div class="text-sm font-bold text-purple-300 tabular-nums">🏆 <span id="menuBossPoints">0</span></div>
+          </div>
+        </div>
+        <div id="menuPoints" class="mt-2 flex gap-1.5 justify-center flex-wrap">
+          <span id="menuCandyWrap" class="menuChip" title="Energy points — earned by killing enemies">⚡ <span id="menuEnergy" class="text-sky-400 font-bold">0</span> energy</span>
+          <span id="menuRankWrap" class="menuChip" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span>
+          <span class="menuChip" title="Ice cosmo — every Christmas enemy killed pays one">❄ <span id="menuIceCosmo" class="text-cyan-300 font-bold">0</span> ice</span>
+          <span class="menuChip" title="Super ice cosmo — the Christmas jackpot">🧊 <span id="menuSuperCosmo" class="text-cyan-200 font-bold">0</span> super</span>
+        </div>
+      </div>
 
       <!-- Record strip: answers "what am I working toward" on the menu itself — rank
            progress, best wave, streak and badge count, read straight from the save. -->
@@ -425,6 +473,9 @@
         <button id="sgClose" class="mt-2 px-4 py-1.5 rounded-lg bg-slate-700 text-slate-200 text-xs font-bold hidden">CLOSE</button>
       </div>
 
+      <div class="w-full max-w-[560px] mx-auto mb-1 text-left">
+        <span class="text-[9px] font-bold uppercase tracking-widest text-slate-500">Game mode</span>
+      </div>
       <div class="flex gap-3 justify-center mb-4 flex-wrap">
         <button id="modeEasy" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-cyan-400 font-bold text-sm transition-all">🟢 EASY</button>
         <button id="modeNormal" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-emerald-500 text-emerald-400 font-bold text-sm transition-all">🟢 NORMAL</button>
@@ -20995,11 +21046,30 @@
     function updateMenuPoints() {
       var mp = document.getElementById('menuTotalPoints');
       var mb = document.getElementById('menuBossPoints');
-      if (mp) mp.textContent = totalPoints;
+      if (mp && mp.textContent !== String(totalPoints)) {
+        mp.textContent = totalPoints;
+        popMenuWallet();
+      }
       if (mb) mb.textContent = bossPoints;
       updateIceUI();
       updateRankUI();
       updateTraitUI();
+    }
+    // A short pulse on the wallet card when the balance changes, so a payout or a
+    // purchase is visible on the menu itself.
+    function popMenuWallet() {
+      var card = document.getElementById('menuWalletCard');
+      var num = document.getElementById('menuTotalPoints');
+      if (card) {
+        card.classList.remove('menuWalletFlash');
+        void card.offsetWidth;
+        card.classList.add('menuWalletFlash');
+      }
+      if (num) {
+        num.classList.remove('menuCountPop');
+        void num.offsetWidth;
+        num.classList.add('menuCountPop');
+      }
     }
     function updateRankUI() {
       var el = document.getElementById('menuRank');
