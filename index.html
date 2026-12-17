@@ -1639,7 +1639,7 @@
         charUses.mage = 0; localStorage.setItem('sm_mageUses', 0);
       } else if (c === 'ninja' && totalPoints >= 1000 && bossPoints >= 5) {
         totalPoints -= 1000; bossPoints -= 5; savePoints(); boughtNinja = true; localStorage.setItem('sm_boughtNinja', 'true');
-      } else if (c === 'bots' && totalPoints >= 500 && bossPoints >= 3) {
+      } else if (c === 'bots' && totalPoints >= 650 && bossPoints >= 3) {
         totalPoints -= 650; bossPoints -= 3; savePoints(); boughtBots = true; localStorage.setItem('sm_boughtBots', 'true');
         charUses.bots = 0; localStorage.setItem('sm_botsUses', 0);
       } else if (c === 'knight' && totalPoints >= 800 && bossPoints >= 5) {
@@ -21279,11 +21279,16 @@
     function updateMenuPoints() {
       var mp = document.getElementById('menuTotalPoints');
       var mb = document.getElementById('menuBossPoints');
+      var walletChanged = false;
       if (mp && mp.textContent !== String(totalPoints)) {
         mp.textContent = totalPoints;
-        popMenuWallet();
+        walletChanged = true;
       }
-      if (mb) mb.textContent = bossPoints;
+      if (mb && mb.textContent !== String(bossPoints)) {
+        mb.textContent = bossPoints;
+        walletChanged = true;
+      }
+      if (walletChanged) popMenuWallet();
       updateIceUI();
       updateRankUI();
       updateTraitUI();
@@ -21328,22 +21333,31 @@
       if (next) next.addEventListener('click', function () { step(1); });
       strip.addEventListener('scroll', updateTrack, { passive: true });
       // Drag with a mouse. A touch screen already swipes the strip.
-      var down = false, startX = 0, startLeft = 0, moved = 0;
+      // The pointer is captured only after the drag has started: capturing on
+      // pointerdown sends the click to the strip instead of the card, and then a
+      // plain click could not buy or pick a character.
+      var down = false, startX = 0, startLeft = 0, moved = 0, captured = false;
       strip.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'touch' || e.button !== 0) return;
-        down = true; moved = 0; startX = e.clientX; startLeft = strip.scrollLeft;
-        strip.classList.add('dragging');
-        try { strip.setPointerCapture(e.pointerId); } catch (err) {}
+        down = true; moved = 0; captured = false; startX = e.clientX; startLeft = strip.scrollLeft;
       });
       strip.addEventListener('pointermove', function (e) {
         if (!down) return;
         var dx = e.clientX - startX;
-        moved = Math.max(moved, Math.abs(dx));
+        if (Math.abs(dx) <= 6) return;
+        moved = Math.abs(dx);
+        if (!captured) {
+          captured = true;
+          strip.classList.add('dragging');
+          try { strip.setPointerCapture(e.pointerId); } catch (err) {}
+        }
         strip.scrollLeft = startLeft - dx;
       });
-      function endDrag() { down = false; strip.classList.remove('dragging'); }
+      function endDrag() { down = false; captured = false; strip.classList.remove('dragging'); }
       strip.addEventListener('pointerup', endDrag);
       strip.addEventListener('pointercancel', endDrag);
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
       // Let the drag finish before a card is bought by the release.
       strip.addEventListener('click', function (e) {
         if (moved > 6) { moved = 0; e.stopPropagation(); e.preventDefault(); }
