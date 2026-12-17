@@ -9766,7 +9766,7 @@
 
     // Skin costumes — actually worn on the character when equipped
     function drawSkinCostume(x, y, facing, headY, btY, bbY) {
-      if (!selectedSkin) return;
+      if (!selectedSkin && selectedChar !== 'absolute') return;
       var t = time;
       if (selectedSkin === 'fighter_ghost') {
         var wave = Math.sin(t * 0.12) * 4;
@@ -10110,7 +10110,8 @@
       // ABSOLUTE: half ice, half normal, a yellow energy hand and one frost eye.
       // A gold-white aura and a crown sit on top of any skin.
       if (selectedChar === 'absolute') {
-        var abF = stick.facing || 1;
+        var abRig = stickRig({ x: x, y: y, facing: facing, state: stick.state, vy: stick.vy, speed: stick.vx, animTime: stick.animTime, crouch: 0 });
+        var abF = facing || 1;
         var abArmY = btY + 10;
         ctx.save();
         var abPulse = 0.5 + Math.sin(time * 0.12) * 0.2;
@@ -10130,13 +10131,13 @@
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.4;
         ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x, btY); ctx.lineTo(x, bbY); ctx.stroke();
-        for (var abLi = 0; abLi < rig.legs.length; abLi++) { var abl = rig.legs[abLi]; strokeLimb(x, bbY, abl.kx, abl.ky, abl.fx, abl.fy); }
-        for (var abAi = 0; abAi < rig.arms.length; abAi++) { var aba = rig.arms[abAi]; strokeLimb(x, abArmY, aba.ex, aba.ey, aba.hx, aba.hy); }
+        for (var abLi = 0; abLi < abRig.legs.length; abLi++) { var abl = abRig.legs[abLi]; strokeLimb(x, bbY, abl.kx, abl.ky, abl.fx, abl.fy); }
+        for (var abAi = 0; abAi < abRig.arms.length; abAi++) { var aba = abRig.arms[abAi]; strokeLimb(x, abArmY, aba.ex, aba.ey, aba.hx, aba.hy); }
         ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3.6;
         ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x, btY); ctx.lineTo(x, bbY); ctx.stroke();
-        for (var abL2 = 0; abL2 < rig.legs.length; abL2++) { var abl2 = rig.legs[abL2]; strokeLimb(x, bbY, abl2.kx, abl2.ky, abl2.fx, abl2.fy); }
-        for (var abA2 = 0; abA2 < rig.arms.length; abA2++) { var aba2 = rig.arms[abA2]; strokeLimb(x, abArmY, aba2.ex, aba2.ey, aba2.hx, aba2.hy); }
+        for (var abL2 = 0; abL2 < abRig.legs.length; abL2++) { var abl2 = abRig.legs[abL2]; strokeLimb(x, bbY, abl2.kx, abl2.ky, abl2.fx, abl2.fy); }
+        for (var abA2 = 0; abA2 < abRig.arms.length; abA2++) { var aba2 = abRig.arms[abA2]; strokeLimb(x, abArmY, aba2.ex, aba2.ey, aba2.hx, aba2.hy); }
         ctx.strokeStyle = 'rgba(240,249,255,0.75)'; ctx.lineWidth = 1.3;
         ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x, btY); ctx.lineTo(x, bbY); ctx.stroke();
@@ -10148,8 +10149,8 @@
         }
         ctx.restore();
         // ---- Yellow energy hand: the front hand crackles with gold power ----
-        var abHx = rig.arms[1].hx, abHy = rig.arms[1].hy;
-        if (state === 'shoot' || state === 'dash' || mobAimTimer > 0) {
+        var abHx = abRig.arms[1].hx, abHy = abRig.arms[1].hy;
+        if (stick.state === 'shoot' || stick.state === 'dash' || mobAimTimer > 0) {
           var abDx = mouseX - x, abDy = mouseY - abArmY, abD = Math.sqrt(abDx * abDx + abDy * abDy) || 1;
           abHx = x + (abDx / abD) * 32; abHy = abArmY + (abDy / abD) * 32;
         }
