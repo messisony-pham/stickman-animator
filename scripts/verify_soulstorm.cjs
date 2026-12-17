@@ -975,51 +975,51 @@ function check(name, cond, extra) {
       /if \(!ultraHasFifty\(\)\) ulMiss\.push\('🏅 THE FIFTY'\);/.test(html) &&
       /if \(!ultraBeatLv11\(\)\) ulMiss\.push\('📖 FIGHTER LV 11'\);/.test(html));
 
-    check(file + ': 450 HP, and fullReset knows about him',
-      num(/ULTRA_HP = (\d+)/) === 450 &&
+    check(file + ': 520 HP, and fullReset knows about him',
+      num(/ULTRA_HP = (\d+)/) === 520 &&
       /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
       /case 'ultra': return ULTRA_HP;/.test(html));
 
-    check(file + ': punch 20, blast 23, pulse 30 with +5% per use capped at +50%',
-      num(/ULTRA_PUNCH_DMG = (\d+)/) === 20 &&
-      num(/ULTRA_BLAST_DMG = (\d+)/) === 23 &&
-      num(/ULTRA_PULSE_DMG = (\d+)/) === 30 &&
+    check(file + ': punch 26, blast 30, pulse 38 with +5% per use capped at +50%',
+      num(/ULTRA_PUNCH_DMG = (\d+)/) === 26 &&
+      num(/ULTRA_BLAST_DMG = (\d+)/) === 30 &&
+      num(/ULTRA_PULSE_DMG = (\d+)/) === 38 &&
       /const ULTRA_PULSE_STEP = 0\.05, ULTRA_PULSE_MAX_USES = 10;/.test(html) &&
       /return 1 \+ Math\.min\(ULTRA_PULSE_MAX_USES, ultraPulseUses\) \* ULTRA_PULSE_STEP;/.test(html) &&
       /ultraPulseUses = Math\.min\(ULTRA_PULSE_MAX_USES, ultraPulseUses \+ 1\);/.test(html));
 
-    check(file + ': sky laser ticks 1 damage every 0.1s for 10s',
+    check(file + ': sky laser ticks 1 damage every 0.083s for 10s',
       num(/ULTRA_LASER_DMG = (\d+)/) === 1 &&
       num(/ULTRA_LASER_DUR = (\d+)/) === 600 &&
       /if \(ultraLaser\.tick % ULTRA_LASER_TICK === 0\) \{/.test(html) &&
       /ultraHitRadius\(ultraLaser\.x, 46, ULTRA_LASER_DMG, 'laser'\)/.test(html) &&
-      num(/ULTRA_LASER_TICK = (\d+)/) === 6);
+      num(/ULTRA_LASER_TICK = (\d+)/) === 5);
 
-    check(file + ': super slam is 45 + stun, super dash is 35 + a shockwave',
-      num(/ULTRA_SLAM_DMG = (\d+)/) === 45 &&
+    check(file + ': super slam is 56 + stun, super dash is 44 + a shockwave',
+      num(/ULTRA_SLAM_DMG = (\d+)/) === 56 &&
       /ultraStunAround\(stick\.x, ULTRA_SLAM_RADIUS\);/.test(html) &&
-      num(/ULTRA_DASH_DMG = (\d+)/) === 35 &&
+      num(/ULTRA_DASH_DMG = (\d+)/) === 44 &&
       /ultraHitRadius\(\(fromX \+ toX\) \/ 2, Math\.abs\(toX - fromX\) \/ 2 \+ 45, ULTRA_DASH_DMG, 'dash'\);/.test(html) &&
       /ultraHitRadius\(stick\.x, ULTRA_WAVE_RADIUS, ULTRA_WAVE_DMG, 'wave'\);/.test(html) &&
       // A boss can be stunned too, not just the small stuff.
       /if \(boss\.stunTimer > 0\) \{ boss\.stunTimer--;/.test(html));
 
-    check(file + ': heaven time strike is 40/0.5s for 5s then a 65% supernova',
-      num(/ULTRA_ULT_TICK_DMG = (\d+)/) === 40 &&
+    check(file + ': heaven time strike is 50/0.5s for 5s then a 70% supernova',
+      num(/ULTRA_ULT_TICK_DMG = (\d+)/) === 50 &&
       num(/ULTRA_ULT_DUR = (\d+)/) === 300 &&
-      num(/ULTRA_ULT_NOVA_PCT = ([0-9.]+)/) === 0.65 &&
+      num(/ULTRA_ULT_NOVA_PCT = ([0-9.]+)/) === 0.7 &&
       /ultraHitAll\(ULTRA_ULT_TICK_DMG, 'ult'\);/.test(html) &&
       // Percentage of each enemy's OWN max HP, bosses included.
       /function ultraHitAllPct\(pct\)/.test(html) &&
       /Math\.round\(\(t\.maxHp \|\| t\.hp \|\| 1\) \* pct\)/.test(html) &&
       /if \(boss && boss\.alive\) dealDamageToBoss\(pctOf\(boss\), 'nova'\);/.test(html));
 
-    check(file + ': 20% damage reduction, extra speed, and a 10% heal every 15s',
-      num(/ULTRA_TAKEN_MULT = ([0-9.]+)/) === 0.8 &&
+    check(file + ': 28% damage reduction, extra speed, and a 14% heal every 12s',
+      num(/ULTRA_TAKEN_MULT = ([0-9.]+)/) === 0.72 &&
       /if \(selectedChar === 'ultra'\) dmg = Math\.max\(1, Math\.floor\(dmg \* ULTRA_TAKEN_MULT\)\);/.test(html) &&
       /if \(selectedChar === 'ultra'\) spdMult \*= ULTRA_SPEED_MULT;/.test(html) &&
-      num(/ULTRA_HEAL_EVERY = (\d+)/) === 900 &&
-      num(/ULTRA_HEAL_PCT = ([0-9.]+)/) === 0.1);
+      num(/ULTRA_HEAL_EVERY = (\d+)/) === 720 &&
+      num(/ULTRA_HEAL_PCT = ([0-9.]+)/) === 0.14);
 
     check(file + ': purple gear halo behind him and a purple star eye',
       /ULTRA: the purple gear halo sits BEHIND him/.test(html) &&
@@ -1178,10 +1178,10 @@ function check(name, cond, extra) {
     const worse = pairs.filter((p) => !(p[1] >= p[2])).map((p) => p[0] + ' ' + p[1] + ' < ' + p[2]);
     check(file + ': every ability beats the Slayer on damage, reach and cooldown', worse.length === 0, worse.join(', '));
 
-    check(file + ': every third ultimate stops time for 7s, then a 60% supernova',
+    check(file + ': every third ultimate stops time for 7s, then a 65% supernova',
       num(/ULTRA_ULT_CASTS_FOR_STOP = (\d+)/) === 3 &&
       num(/ULTRA_TIME_STOP_DUR = (\d+)/) === 420 &&
-      num(/ULTRA_TIME_STOP_NOVA_PCT = ([0-9.]+)/) === 0.6 &&
+      num(/ULTRA_TIME_STOP_NOVA_PCT = ([0-9.]+)/) === 0.65 &&
       // The cast counter still gates the freeze; effect lines may sit between them.
       /ultraUltCasts\+\+;(?:[^\n]*\n){0,12}\s*if \(ultraUltCasts >= ULTRA_ULT_CASTS_FOR_STOP\) \{/.test(html) &&
       /ultraUltCasts = 0;\n        ultraTimeStop = ULTRA_TIME_STOP_DUR;/.test(html) &&

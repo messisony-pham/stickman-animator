@@ -625,7 +625,7 @@
             <div class="text-2xl">🌌</div>
             <div class="font-bold text-purple-400 text-[11px]">ULTRA</div>
             <div class="text-[9px] text-emerald-400">Punch 20</div>
-            <div class="text-[9px] text-purple-400/60">HP:450 ⚙</div>
+            <div class="text-[9px] text-purple-400/60">HP:520 ⚙</div>
           </div>
           <div id="charCheeser" class="char-card bg-slate-800 border border-slate-600 rounded-lg p-2 cursor-pointer hover:border-yellow-400 transition-all text-center relative hidden" onclick="buyChar('cheeser')">
             <div id="cheeserLock" class="absolute inset-0 bg-slate-900/80 rounded-lg flex flex-col items-center justify-center z-10 cursor-pointer"><span class="text-lg">🔒</span><span class="text-yellow-400 text-[9px] font-bold">100🏆</span></div>
@@ -674,7 +674,7 @@
             <div class="text-2xl">👑</div>
             <div class="font-bold text-amber-300 text-[11px]">ABSOLUTE</div>
             <div class="text-[9px] text-emerald-400">FIST 70 · BLAST 45</div>
-            <div class="text-[9px] text-amber-300/70">HP:460 👑</div>
+            <div class="text-[9px] text-amber-300/70">HP:300 👑</div>
           </div>
           </div>
         </div>
@@ -1883,22 +1883,22 @@
     // Ultra is the premium unlock, so every number below is deliberately ahead of the
     // Slayer's equivalent (see the comparisons in the comments): damage, reach and
     // cooldown all win, and 3 casts of the ultimate stop time.
-    const ULTRA_HP = 450, ULTRA_SPEED_MULT = 1.35, ULTRA_TAKEN_MULT = 0.8; // ~20% less damage taken
-    const ULTRA_PUNCH_DMG = 20, ULTRA_PUNCH_CD = 14, ULTRA_PUNCH_RANGE = 75;   // Slayer slash: 15 @ 14 / r75
-    const ULTRA_BLAST_DMG = 23, ULTRA_BLAST_CD = 30, ULTRA_BLAST_RANGE = 190;
-    const ULTRA_LASER_DMG = 1, ULTRA_LASER_TICK = 6, ULTRA_LASER_DUR = 600; // 1 dmg every 0.1s, 10s = 100 total
+    const ULTRA_HP = 520, ULTRA_SPEED_MULT = 1.45, ULTRA_TAKEN_MULT = 0.72; // ~28% less damage taken
+    const ULTRA_PUNCH_DMG = 26, ULTRA_PUNCH_CD = 14, ULTRA_PUNCH_RANGE = 75;   // Slayer slash: 15 @ 14 / r75
+    const ULTRA_BLAST_DMG = 30, ULTRA_BLAST_CD = 30, ULTRA_BLAST_RANGE = 190;
+    const ULTRA_LASER_DMG = 1, ULTRA_LASER_TICK = 5, ULTRA_LASER_DUR = 600; // 1 dmg every 0.083s, 10s = 120 total
     const ULTRA_LASER_CD = 480;                                              // Slayer multi-slash: 45 total @ 480
-    const ULTRA_PULSE_DMG = 30, ULTRA_PULSE_CD = 240, ULTRA_PULSE_RADIUS = 150;
+    const ULTRA_PULSE_DMG = 38, ULTRA_PULSE_CD = 240, ULTRA_PULSE_RADIUS = 150;
     const ULTRA_PULSE_STEP = 0.05, ULTRA_PULSE_MAX_USES = 10;               // +5% per use, cap +50%
-    const ULTRA_SLAM_DMG = 45, ULTRA_SLAM_CD = 240, ULTRA_SLAM_RADIUS = 170, ULTRA_SLAM_STUN = 180; // Slayer blade slam: 20 @ 240
-    const ULTRA_DASH_DMG = 35, ULTRA_DASH_CD = 150, ULTRA_DASH_DIST = 380, ULTRA_DASH_SPD = 22;     // Slayer super slash: 15 @ 150
-    const ULTRA_WAVE_DMG = 25, ULTRA_WAVE_RADIUS = 160;
-    // 40 x 10 ticks + 65% of the target's own max HP clears the Slayer's flat 1,000 at every
+    const ULTRA_SLAM_DMG = 56, ULTRA_SLAM_CD = 240, ULTRA_SLAM_RADIUS = 170, ULTRA_SLAM_STUN = 220; // Slayer blade slam: 20 @ 240
+    const ULTRA_DASH_DMG = 44, ULTRA_DASH_CD = 150, ULTRA_DASH_DIST = 380, ULTRA_DASH_SPD = 22;     // Slayer super slash: 15 @ 150
+    const ULTRA_WAVE_DMG = 32, ULTRA_WAVE_RADIUS = 160;
+    // 50 x 10 ticks + 70% of the target's own max HP clears the Slayer's flat 1,000 at every
     // boss-sized HP pool, and the percentage is what makes bosses the point.
-    const ULTRA_ULT_TICK_DMG = 40, ULTRA_ULT_TICK = 30, ULTRA_ULT_DUR = 300, ULTRA_ULT_NOVA_PCT = 0.65;
-    // Every 3rd ultimate: time stops for 7s, then a second, bigger nova (60% max HP).
-    const ULTRA_ULT_CASTS_FOR_STOP = 3, ULTRA_TIME_STOP_DUR = 420, ULTRA_TIME_STOP_NOVA_PCT = 0.60;
-    const ULTRA_HEAL_EVERY = 900, ULTRA_HEAL_PCT = 0.10;                    // 10% max HP every 15s
+    const ULTRA_ULT_TICK_DMG = 50, ULTRA_ULT_TICK = 30, ULTRA_ULT_DUR = 300, ULTRA_ULT_NOVA_PCT = 0.70;
+    // Every 3rd ultimate: time stops for 7s, then a second, bigger nova (65% max HP).
+    const ULTRA_ULT_CASTS_FOR_STOP = 3, ULTRA_TIME_STOP_DUR = 420, ULTRA_TIME_STOP_NOVA_PCT = 0.65;
+    const ULTRA_HEAL_EVERY = 720, ULTRA_HEAL_PCT = 0.14;                    // 14% max HP every 12s
 
     // Antidot — THE SECOND COMING: a plain orange stickman whose one green eye does the
     // fighting. Punch and kick are the fighter's own moves; everything else is green energy.
@@ -10107,33 +10107,93 @@
         ctx.beginPath(); ctx.arc(eyeX + 3.6, headY - 1.2, 0.55, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      // ABSOLUTE: a gold-white aura and a crown, drawn on top of any skin.
+      // ABSOLUTE: half ice, half normal, a yellow energy hand and one frost eye.
+      // A gold-white aura and a crown sit on top of any skin.
       if (selectedChar === 'absolute') {
+        var abF = stick.facing || 1;
+        var abArmY = btY + 10;
         ctx.save();
         var abPulse = 0.5 + Math.sin(time * 0.12) * 0.2;
         var abAura = ctx.createRadialGradient(x, y - 38, 4, x, y - 38, 46);
         abAura.addColorStop(0, 'rgba(254,240,138,' + (0.34 * abPulse + 0.2).toFixed(2) + ')');
-        abAura.addColorStop(0.6, 'rgba(250,204,21,0.12)');
+        abAura.addColorStop(0.6, 'rgba(125,211,252,0.14)');
         abAura.addColorStop(1, 'rgba(250,204,21,0)');
         ctx.fillStyle = abAura;
         ctx.beginPath(); ctx.arc(x, y - 38, 46, 0, Math.PI * 2); ctx.fill();
+        // ---- Ice half: the trailing half of his body is frozen solid ----
+        ctx.save();
+        ctx.beginPath();
+        if (abF >= 0) ctx.rect(x - 70, headY - 66, 70, 182); else ctx.rect(x, headY - 66, 70, 182);
+        ctx.clip();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        // Deep ice blue base over the skin, then a pale core, then a white glaze.
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.4;
+        ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, btY); ctx.lineTo(x, bbY); ctx.stroke();
+        for (var abLi = 0; abLi < rig.legs.length; abLi++) { var abl = rig.legs[abLi]; strokeLimb(x, bbY, abl.kx, abl.ky, abl.fx, abl.fy); }
+        for (var abAi = 0; abAi < rig.arms.length; abAi++) { var aba = rig.arms[abAi]; strokeLimb(x, abArmY, aba.ex, aba.ey, aba.hx, aba.hy); }
+        ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3.6;
+        ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, btY); ctx.lineTo(x, bbY); ctx.stroke();
+        for (var abL2 = 0; abL2 < rig.legs.length; abL2++) { var abl2 = rig.legs[abL2]; strokeLimb(x, bbY, abl2.kx, abl2.ky, abl2.fx, abl2.fy); }
+        for (var abA2 = 0; abA2 < rig.arms.length; abA2++) { var aba2 = rig.arms[abA2]; strokeLimb(x, abArmY, aba2.ex, aba2.ey, aba2.hx, aba2.hy); }
+        ctx.strokeStyle = 'rgba(240,249,255,0.75)'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, btY); ctx.lineTo(x, bbY); ctx.stroke();
+        // Icicles hanging off the frozen shoulder
+        ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1;
+        for (var abIc = 0; abIc < 3; abIc++) {
+          var icX = x - abF * (10 + abIc * 7), icY = btY + 2 + abIc * 9, icL = 12 + (abIc % 2) * 6;
+          ctx.beginPath(); ctx.moveTo(icX - 3, icY); ctx.lineTo(icX + 3, icY); ctx.lineTo(icX, icY + icL); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+        // ---- Yellow energy hand: the front hand crackles with gold power ----
+        var abHx = rig.arms[1].hx, abHy = rig.arms[1].hy;
+        if (state === 'shoot' || state === 'dash' || mobAimTimer > 0) {
+          var abDx = mouseX - x, abDy = mouseY - abArmY, abD = Math.sqrt(abDx * abDx + abDy * abDy) || 1;
+          abHx = x + (abDx / abD) * 32; abHy = abArmY + (abDy / abD) * 32;
+        }
+        var abGlow = ctx.createRadialGradient(abHx, abHy, 1, abHx, abHy, 17);
+        abGlow.addColorStop(0, 'rgba(255,251,235,0.98)');
+        abGlow.addColorStop(0.35, 'rgba(253,224,71,0.9)');
+        abGlow.addColorStop(1, 'rgba(250,204,21,0)');
+        ctx.fillStyle = abGlow; ctx.globalAlpha = 0.75 + Math.sin(time * 0.22) * 0.25;
+        ctx.beginPath(); ctx.arc(abHx, abHy, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.2;
+        for (var abSp = 0; abSp < 4; abSp++) {
+          var abSa = time * 0.16 + abSp * Math.PI / 2;
+          var abSx = abHx + Math.cos(abSa) * 11, abSy = abHy + Math.sin(abSa) * 11;
+          ctx.beginPath(); ctx.moveTo(abSx, abSy - 3.5); ctx.lineTo(abSx + 3, abSy); ctx.lineTo(abSx, abSy + 3.5); ctx.lineTo(abSx - 3, abSy); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
         // Crown
         ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x - 12, headY - 13);
-        ctx.lineTo(x - 14, headY - 27);
-        ctx.lineTo(x - 6, headY - 20);
-        ctx.lineTo(x, headY - 31);
-        ctx.lineTo(x + 6, headY - 20);
-        ctx.lineTo(x + 14, headY - 27);
+        ctx.lineTo(x - 8, headY - 26);
+        ctx.lineTo(x - 4, headY - 19);
+        ctx.lineTo(x, headY - 30);
+        ctx.lineTo(x + 4, headY - 19);
+        ctx.lineTo(x + 8, headY - 26);
         ctx.lineTo(x + 12, headY - 13);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ef4444';
+        ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(x, headY - 17, 2, 0, Math.PI * 2); ctx.fill();
-        // Glowing eyes
-        ctx.fillStyle = '#fefce8';
-        ctx.beginPath(); ctx.arc(x - 4 * (stick.facing || 1), headY + 1, 2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x + 6 * (stick.facing || 1), headY + 1, 2, 0, Math.PI * 2); ctx.fill();
+        // ---- Frost eye: one burning ice-blue eye on the normal side ----
+        var abEx = x + 6 * abF, abEy = headY + 1;
+        var abEye = ctx.createRadialGradient(abEx, abEy, 0.5, abEx, abEy, 11);
+        abEye.addColorStop(0, 'rgba(240,249,255,1)');
+        abEye.addColorStop(0.35, 'rgba(56,189,248,0.85)');
+        abEye.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = abEye;
+        ctx.beginPath(); ctx.arc(abEx, abEy, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f0f9ff';
+        ctx.beginPath(); ctx.arc(abEx, abEy, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(125,211,252,0.9)'; ctx.lineWidth = 1.1;
+        for (var abFr = 0; abFr < 3; abFr++) {
+          var abFa = -1.2 + abFr * 1.2;
+          ctx.beginPath(); ctx.moveTo(abEx, abEy); ctx.lineTo(abEx + Math.cos(abFa) * 8, abEy + Math.sin(abFa) * 8); ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -17921,15 +17981,15 @@
 
     // ==================== ABSOLUTE ====================
     // The secret character. His lore: he defeated the Dark Universe and outlasted the Ice
-    // Age. In a fight he is a very strong all-rounder with the full five-button kit.
-    const ABSOLUTE_HP = 460, ABS_GOLD = '#fde047', ABS_WHITE = '#fefce8';
-    const ABS_PUNCH_DMG = 70, ABS_PUNCH_CD = 9;
-    const ABS_BLAST_DMG = 45, ABS_BLAST_CD = 30, ABS_BLAST_SPEED = 18, ABS_BLAST_LIFE = 110;
-    const ABS_DASH_DIST = 380, ABS_DASH_CD = 200;
-    const ABS_NOVA_DMG = 90, ABS_NOVA_CD = 300, ABS_NOVA_RADIUS = 240;
-    const ABS_ULT_PCT = 0.55, ABS_ULT_FLAT = 180;
-    const ABS_HEAL_PCT = 0.35, ABS_HEAL_CD = 300, ABS_SHIELD_DUR = 240;
-    const ABS_FLASH_DMG = 130, ABS_FLASH_CD = 360;
+    // Age. In a fight he is a fast all-rounder with the full five-button kit.
+    const ABSOLUTE_HP = 300, ABS_GOLD = '#fde047', ABS_WHITE = '#fefce8';
+    const ABS_PUNCH_DMG = 40, ABS_PUNCH_CD = 9;
+    const ABS_BLAST_DMG = 26, ABS_BLAST_CD = 30, ABS_BLAST_SPEED = 18, ABS_BLAST_LIFE = 110;
+    const ABS_DASH_DIST = 300, ABS_DASH_CD = 200;
+    const ABS_NOVA_DMG = 55, ABS_NOVA_CD = 300, ABS_NOVA_RADIUS = 200;
+    const ABS_ULT_PCT = 0.30, ABS_ULT_FLAT = 70;
+    const ABS_HEAL_PCT = 0.25, ABS_HEAL_CD = 300, ABS_SHIELD_DUR = 180;
+    const ABS_FLASH_DMG = 70, ABS_FLASH_CD = 360;
     var absPunchCD = 0, absBlastCD = 0, absDashCD = 0, absNovaCD = 0, absHealCD = 0, absFlashCD = 0;
     var absBlasts = [];
     // Unlock: defeat Dark Universe (Phantom mission) AND survive the Ice Age fight.
@@ -17982,7 +18042,7 @@
       createTextParticle(stick.x, stick.y - 90, '🌟 ABSOLUTE NOVA', ABS_GOLD, 18);
       canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 250);
     }
-    // 3 — ultimate: 55% of every enemy's HP, flat damage, and a long stun.
+    // 3 — ultimate: 30% of every enemy's HP, flat damage, and a long stun.
     function performAbsoluteUlt() {
       if (!ultReady || gameState !== 'playing') return;
       ultReady = false; ultCharge = 0; ultActive = true; ultTimer = 90;
@@ -17998,7 +18058,7 @@
       createExplosion(cx0, GROUND_Y - 60, 200, ABS_GOLD);
       createParticles(cx0, GROUND_Y - 40, 60, ABS_WHITE);
       createTextParticle(CW / 2, 110, '👑 ABSOLUTE', ABS_WHITE, 32);
-      createTextParticle(CW / 2, 144, '55% HP · -' + ABS_ULT_FLAT + ' · STUN', ABS_GOLD, 14);
+      createTextParticle(CW / 2, 144, '30% HP · -' + ABS_ULT_FLAT + ' · STUN', ABS_GOLD, 14);
       canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 800);
     }
     // F — heal and a short shield.
@@ -19977,16 +20037,16 @@
         rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
         rows.push(['W/SPACE', 'FLY', 'text-cyan-400']);
       } else if (selectedChar === 'ultra') {
-        rows.push(['L-CLICK', 'PUNCH 20', 'text-emerald-400']);
-        rows.push(['R-CLICK', 'BLAST 23', 'text-rose-400']);
-        rows.push(['1', 'LASER ORBIT 1/0.1s 10s', 'text-purple-300']);
-        rows.push(['2', 'PULSE 30 (+5% dmg/use)', 'text-violet-400']);
-        rows.push(['F', 'SUPER SLAM 45 + STUN', 'text-fuchsia-400']);
-        rows.push(['E', 'SUPER DASH 35 + WAVE', 'text-purple-400']);
-        rows.push(['3', 'HEAVEN STRIKE 40/0.5s + 65% NOVA', 'text-white']);
+        rows.push(['L-CLICK', 'PUNCH 26', 'text-emerald-400']);
+        rows.push(['R-CLICK', 'BLAST 30', 'text-rose-400']);
+        rows.push(['1', 'LASER ORBIT 1/0.083s 10s', 'text-purple-300']);
+        rows.push(['2', 'PULSE 38 (+5% dmg/use)', 'text-violet-400']);
+        rows.push(['F', 'SUPER SLAM 56 + STUN', 'text-fuchsia-400']);
+        rows.push(['E', 'SUPER DASH 44 + WAVE', 'text-purple-400']);
+        rows.push(['3', 'HEAVEN STRIKE 50/0.5s + 70% NOVA', 'text-white']);
         rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
-        rows.push(['3 ×3', 'TIME STOP 7s → 60% NOVA', 'text-violet-300']);
-        rows.push(['PASSIVE', '450 HP · -20% DMG · +10%/15s', 'text-cyan-400']);
+        rows.push(['3 ×3', 'TIME STOP 7s → 65% NOVA', 'text-violet-300']);
+        rows.push(['PASSIVE', '520 HP · -28% DMG · +14%/12s', 'text-cyan-400']);
       } else if (selectedChar === 'cheeser') {
         rows.push(['L-CLICK', 'CHEESE 200', 'text-yellow-400']);
         rows.push(['R-CLICK', 'EAT HEAL 100%', 'text-green-400']);
@@ -20038,15 +20098,15 @@
         rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
         rows.push(['PASSIVE', '320 HP · VOID HELMET · GALAXY EYE', 'text-violet-400']);
       } else if (selectedChar === 'absolute') {
-        rows.push(['L-CLICK', 'ABSOLUTE FIST 70', 'text-amber-300']);
-        rows.push(['R-CLICK', 'ABSOLUTE BLAST 45', 'text-amber-200']);
+        rows.push(['L-CLICK', 'ABSOLUTE FIST 40', 'text-amber-300']);
+        rows.push(['R-CLICK', 'ABSOLUTE BLAST 26', 'text-amber-200']);
         rows.push(['1', 'ABSOLUTE DASH', 'text-yellow-300']);
-        rows.push(['2', 'ABSOLUTE NOVA 90 + STUN', 'text-amber-300']);
-        rows.push(['F', 'ABSOLUTE HEAL 35% + SHIELD', 'text-yellow-200']);
-        rows.push(['E', 'ABSOLUTE FLASH 130 + STUN', 'text-amber-100']);
-        rows.push(['3', 'ABSOLUTE 55% HP + 180 · STUN', 'text-yellow-100']);
+        rows.push(['2', 'ABSOLUTE NOVA 55 + STUN', 'text-amber-300']);
+        rows.push(['F', 'ABSOLUTE HEAL 25% + SHIELD', 'text-yellow-200']);
+        rows.push(['E', 'ABSOLUTE FLASH 70 + STUN', 'text-amber-100']);
+        rows.push(['3', 'ABSOLUTE 30% HP + 70 · STUN', 'text-yellow-100']);
         rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
-        rows.push(['PASSIVE', '460 HP · TAKES HALF DAMAGE', 'text-amber-500']);
+        rows.push(['PASSIVE', '300 HP · TAKES HALF DAMAGE', 'text-amber-500']);
         rows.push(['LORE', 'BEAT DARK UNIVERSE · SURVIVED THE ICE AGE', 'text-amber-400']);
       }
       rows.push(['ESC', 'PAUSE', 'text-slate-500']);
@@ -23005,7 +23065,7 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
-      ['👑 ABSOLUTE', 'New secret character. Defeat Dark Universe and survive the new Ice Age fight to unlock him. 460 HP, half damage taken, and five abilities (1, 2, 3, F, E).'],
+      ['👑 ABSOLUTE', 'New secret character. Defeat Dark Universe and survive the new Ice Age fight to unlock him. 300 HP, half damage taken, and five abilities (1, 2, 3, F, E).'],
       ['❄️ Ice Age', 'A new survival fight: press the dim snowflake in the menu corner and stay alive for 45 seconds of snowmen, elves and cold. It pays 1500 points, 8 boss points and 2 super ice cosmo.'],
       ['🗺️ Wider map', 'The arena is wider than the screen now. The view slides with your fighter and stops at the walls on both sides.'],
       ['🎠 Sliding roster', 'The character cards are big again. Swipe, drag or use the arrows to see every character, with a progress bar under the row.'],
