@@ -231,6 +231,16 @@
       opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
     }
     #lionSecret:hover, #lionSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(251,191,36,0.85); }
+    /* Ice Age survival trigger — the fourth quiet corner. */
+    #iceSecret {
+      position: fixed; right: 134px; bottom: 8px; z-index: 60;
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(8,47,73,0.5); border: 1px solid rgba(125,211,252,0.45);
+      color: #bae6fd; font-size: 15px; line-height: 1; cursor: pointer;
+      opacity: 0.22; transition: opacity .2s ease, box-shadow .2s ease;
+    }
+    #iceSecret:hover, #iceSecret:active { opacity: 1; box-shadow: 0 0 14px rgba(125,211,252,0.85); }
     /* Archmage Vex's spell shop is its own overlay so the same screen can open from the
        character select and from the in-game shop, above either of them. */
     #spellShopScreen { display: none; }
@@ -496,6 +506,7 @@
     <button id="novaritesSecret" title="???" aria-label="Secret">✦</button>
     <button id="santaSecret" title="Santa" aria-label="Santa">🎅</button>
     <button id="lionSecret" title="???" aria-label="Lion">🦁</button>
+    <button id="iceSecret" title="???" aria-label="Ice Age">❄️</button>
     <div class="min-h-full w-full flex flex-col items-center justify-center px-3 py-6 text-center fade-in">
       <div id="menuLogo" class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-2xl shadow-orange-500/40">
         <span class="font-mono text-4xl font-bold text-slate-900">S</span>
@@ -657,6 +668,13 @@
             <div class="font-bold text-violet-300 text-[11px]">SIR-COSMIC</div>
             <div class="text-[9px] text-emerald-400">VOID SLASH 25</div>
             <div class="text-[9px] text-violet-300/70">HP:320 GALAXY EYE</div>
+          </div>
+          <div id="charAbsolute" class="char-card bg-slate-800 border border-amber-400/60 rounded-lg p-2 cursor-pointer hover:border-amber-300 transition-all text-center relative hidden" onclick="buyChar('absolute')">
+            <div id="absoluteLock" class="absolute inset-0 bg-slate-900/85 rounded-lg flex flex-col items-center justify-center z-10 cursor-pointer"><span class="text-lg">👑</span><span class="text-amber-200 text-[8px] font-bold text-center px-1 leading-tight">BEAT DARK UNIVERSE<br>+ SURVIVE ICE AGE</span></div>
+            <div class="text-2xl">👑</div>
+            <div class="font-bold text-amber-300 text-[11px]">ABSOLUTE</div>
+            <div class="text-[9px] text-emerald-400">FIST 70 · BLAST 45</div>
+            <div class="text-[9px] text-amber-300/70">HP:460 👑</div>
           </div>
           </div>
         </div>
@@ -1561,6 +1579,7 @@
       if (c === 'taoist') return boughtTaoist;
       if (c === 'antidot') return boughtAntidot;
       if (c === 'sir_cosmic') return boughtSirCosmic;
+      if (c === 'absolute') return absoluteUnlocked();
       return false;
     }
     // Ultra is a one-off purchase: 5000 points and 10 boss points, kept for good.
@@ -1586,6 +1605,7 @@
       if (c === 'taoist') return; // permanent
       if (c === 'antidot') return; // permanent
       if (c === 'sir_cosmic') return; // wheel-only, never burns out
+      if (c === 'absolute') return; // secret, permanent
       if (c === 'ultra') return; // bought outright, never burns out
       charUses[c] = (charUses[c] || 0) + 1;
       localStorage.setItem('sm_' + c + 'Uses', charUses[c]);
@@ -1626,6 +1646,19 @@
           if (sirLockEl) {
             sirLockEl.innerHTML = '<span class="text-lg">🎡</span><span class="text-violet-300 text-[8px] font-bold text-center px-1 leading-tight">WHEEL ONLY<br>1%</span>';
             setTimeout(function () { updateCharLockUI(); }, 2500);
+          }
+          return;
+        }
+        selectChar(c);
+        return;
+      }
+      // Absolute is not for sale: defeat Dark Universe and survive the Ice Age first.
+      if (c === 'absolute') {
+        if (!absoluteUnlocked()) {
+          var abLockEl = document.getElementById('absoluteLock');
+          if (abLockEl) {
+            abLockEl.innerHTML = '<span class="text-lg">👑</span><span class="text-amber-200 text-[8px] font-bold text-center px-1 leading-tight">BEAT DARK UNIVERSE<br>+ SURVIVE ICE AGE</span>';
+            setTimeout(function () { if (!absoluteUnlocked()) updateCharLockUI(); }, 2600);
           }
           return;
         }
@@ -1749,6 +1782,11 @@
       if (anLock) anLock.classList.toggle('hidden', isCharBought('antidot'));
       var scLock = document.getElementById('sirLock');
       if (scLock) scLock.classList.toggle('hidden', isCharBought('sir_cosmic'));
+      // Absolute: hidden until BOTH the Dark Universe win and the Ice Age survival are done.
+      var abEl = document.getElementById('charAbsolute');
+      var abLock = document.getElementById('absoluteLock');
+      if (abEl) abEl.classList.toggle('hidden', !absoluteUnlocked());
+      if (abLock) abLock.classList.toggle('hidden', absoluteUnlocked());
       s.style.opacity = isCharBought('soldier') ? '1' : '1';
       sup.style.opacity = isCharBought('super') ? '1' : '1';
       mg.style.opacity = isCharBought('mage') ? '1' : '1';
@@ -1776,6 +1814,8 @@
       if (anEl) anEl.classList.toggle('selected', c === 'antidot');
       var scEl = document.getElementById('charSirCosmic');
       if (scEl) scEl.classList.toggle('selected', c === 'sir_cosmic');
+      var abSelEl = document.getElementById('charAbsolute');
+      if (abSelEl) abSelEl.classList.toggle('selected', c === 'absolute');
     };
 
     // Soldier abilities
@@ -2658,6 +2698,9 @@
     let phantomRainCD = 0, phantomRainTimer = 0, phantomRainTickTimer = 0, phantomRainActive = false;
     let phantomUltActive = false, phantomUltTimer = 0, phantomUltTickTimer = 0, phantomRealmFade = 0;
     let phantomMissionActive = false, darkUniverseTeleportCd = 0;
+    // Ice Age survival fight state (menu-corner snowflake).
+    var iceAgeActive = false, iceAgeTimer = 0, iceAgeSpawnTimer = 0, iceAgeColdTick = 0, iceAgeWon = false;
+    const ICE_AGE_DURATION = 45 * 60; // 45 seconds at 60 steps a second
     let darkOrbs = [], darkOrbCD = 0;
     // Slayer state
     let slayerSlashCD = 0, slayerLungeCD = 0, slayerLungeActive = false, slayerLungeDist = 0, slayerLungeDir = 1;
@@ -2720,7 +2763,7 @@
     var LION_HP_BY_CHAR = {
       fighter: 3000, soldier: 3600, ninja: 3200, mage: 2800, knight: 3400,
       super: 6000, hyper: 12000, bots: 9000, taoist: 4200, phantom: 3600,
-      antidot: 9000, slayer: 15000, sir_cosmic: 24000, cheeser: 60000, ultra: 100000
+      antidot: 9000, slayer: 15000, sir_cosmic: 24000, absolute: 50000, cheeser: 60000, ultra: 100000
     };
     var lionPlatforms = [], lionTrail = [], lionShock = [];
     // Hazards the abilities leave behind: ground quakes, homing lanterns, silk ribbons,
@@ -4767,6 +4810,7 @@
       else if (selectedChar === 'taoist') performTaoistSword();
       else if (selectedChar === 'antidot') performAntidotPunch();
       else if (selectedChar === 'sir_cosmic') performSirVoidSlash();
+      else if (selectedChar === 'absolute') performAbsolutePunch();
       else performPunch();
     }
     function mobKick() {
@@ -4785,6 +4829,7 @@
       else if (selectedChar === 'taoist') performTaoistPulse();
       else if (selectedChar === 'antidot') performAntidotBlast();
       else if (selectedChar === 'sir_cosmic') performSirWarp();
+      else if (selectedChar === 'absolute') performAbsoluteBlast();
     }
     function mobAbility1() {
       if (selectedChar === 'soldier') performDash();
@@ -4800,6 +4845,7 @@
       else if (selectedChar === 'taoist') performTaoistZombies();
       else if (selectedChar === 'antidot') performAntidotLaser();
       else if (selectedChar === 'sir_cosmic') performSirConfuse();
+      else if (selectedChar === 'absolute') performAbsoluteDash();
     }
     function mobAbility2() {
       if (selectedChar === 'soldier') performGrenade();
@@ -4815,6 +4861,7 @@
       else if (selectedChar === 'taoist') performTaoistSeal();
       else if (selectedChar === 'antidot') performAntidotGravity();
       else if (selectedChar === 'sir_cosmic') performSirMeteor();
+      else if (selectedChar === 'absolute') performAbsoluteNova();
     }
     function mobAbility3() {
       if (selectedChar === 'soldier') performUltimate();
@@ -4830,6 +4877,7 @@
       else if (selectedChar === 'taoist') performTaoistUlt();
       else if (selectedChar === 'antidot') performAntidotUlt();
       else if (selectedChar === 'sir_cosmic') performSirUlt();
+      else if (selectedChar === 'absolute') performAbsoluteUlt();
     }
     function mobAbilityF() {
       if (selectedChar === 'soldier') spawnAllyGunner();
@@ -4845,6 +4893,7 @@
       else if (selectedChar === 'taoist') performTaoistBigZombie();
       else if (selectedChar === 'antidot') performAntidotLunge();
       else if (selectedChar === 'sir_cosmic') performSirDimension();
+      else if (selectedChar === 'absolute') performAbsoluteHeal();
     }
     function mobAbilityE() {
       // Fighter's E slot is free, and on a phone it is the Hollow's sky-laser switch.
@@ -4859,6 +4908,7 @@
       else if (selectedChar === 'taoist') performTaoistAmulet();
       else if (selectedChar === 'antidot') performAntidotOrbRain();
       else if (selectedChar === 'sir_cosmic') performSirSuperNova();
+      else if (selectedChar === 'absolute') performAbsoluteFlash();
     }
     mobTap('mobBtn1', function() { if (gameState === 'playing') mobAbility1(); });
     mobTap('mobBtn2', function() { if (gameState === 'playing') mobAbility2(); });
@@ -7708,6 +7758,10 @@
         PLAYER_MAX_HP_CURRENT = SIR_HP;
         document.getElementById('charIcon').textContent = '🌌';
         document.getElementById('charName').textContent = 'Sir-Cosmic' + modeLabel;
+      } else if (selectedChar === 'absolute') {
+        PLAYER_MAX_HP_CURRENT = ABSOLUTE_HP;
+        document.getElementById('charIcon').textContent = '👑';
+        document.getElementById('charName').textContent = 'Absolute' + modeLabel;
       } else {
         PLAYER_MAX_HP_CURRENT = MAGE_HP;
         document.getElementById('charIcon').textContent = '🧙';
@@ -10053,6 +10107,35 @@
         ctx.beginPath(); ctx.arc(eyeX + 3.6, headY - 1.2, 0.55, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+      // ABSOLUTE: a gold-white aura and a crown, drawn on top of any skin.
+      if (selectedChar === 'absolute') {
+        ctx.save();
+        var abPulse = 0.5 + Math.sin(time * 0.12) * 0.2;
+        var abAura = ctx.createRadialGradient(x, y - 38, 4, x, y - 38, 46);
+        abAura.addColorStop(0, 'rgba(254,240,138,' + (0.34 * abPulse + 0.2).toFixed(2) + ')');
+        abAura.addColorStop(0.6, 'rgba(250,204,21,0.12)');
+        abAura.addColorStop(1, 'rgba(250,204,21,0)');
+        ctx.fillStyle = abAura;
+        ctx.beginPath(); ctx.arc(x, y - 38, 46, 0, Math.PI * 2); ctx.fill();
+        // Crown
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x - 12, headY - 13);
+        ctx.lineTo(x - 14, headY - 27);
+        ctx.lineTo(x - 6, headY - 20);
+        ctx.lineTo(x, headY - 31);
+        ctx.lineTo(x + 6, headY - 20);
+        ctx.lineTo(x + 14, headY - 27);
+        ctx.lineTo(x + 12, headY - 13);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(x, headY - 17, 2, 0, Math.PI * 2); ctx.fill();
+        // Glowing eyes
+        ctx.fillStyle = '#fefce8';
+        ctx.beginPath(); ctx.arc(x - 4 * (stick.facing || 1), headY + 1, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 6 * (stick.facing || 1), headY + 1, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     }
 
     function drawDummy(d) {
@@ -11605,6 +11688,8 @@
       if (selectedChar === 'ultra') dmg = Math.max(1, Math.floor(dmg * ULTRA_TAKEN_MULT));
       // Antidot's ink skin, which hardens further while he is awakened.
       if (selectedChar === 'antidot') dmg = Math.max(1, Math.floor(dmg * ANTIDOT_TAKEN_MULT * (antidotAwakened() ? ANTIDOT_ULT_TAKEN_MULT : 1)));
+      // Absolute is absolute: every hit does half.
+      if (selectedChar === 'absolute') dmg = Math.max(1, Math.floor(dmg * 0.5));
       if (ninjaIsInvis) { createTextParticle(stick.x, stick.y - 55, '👻 PHASE!', '#94a3b8', 12); return; }
       if (isShielded && !bypassShield) {
         createTextParticle(stick.x, stick.y - 55, '🛡 BLOCKED!', '#38bdf8', 14);
@@ -12065,7 +12150,7 @@
     }
 
     function checkBossSpawn() {
-      if (campaignMode || phantomMissionActive) return; // campaign/mission handles its own spawns
+      if (campaignMode || phantomMissionActive || iceAgeActive) return; // campaign/mission handles its own spawns
       if (deathOn()) return; // death mode fields its own bosses every 10th wave
       if (boss && boss.alive) return;
       // Titan spawns every 60s
@@ -14106,6 +14191,7 @@
         case 'taoist': return taoistMaxHp();
         case 'antidot': return ANTIDOT_HP;
         case 'sir_cosmic': return SIR_HP;
+        case 'absolute': return ABSOLUTE_HP;
         default: return MAGE_HP;
       }
     }
@@ -14895,6 +14981,8 @@
         // Update HP bar
         hpBar.style.width = Math.max(0, (playerHP / PLAYER_MAX_HP_CURRENT) * 100) + '%';
         hpText.textContent = Math.max(0, Math.round(playerHP));
+      } else if (iceAgeActive) {
+        updateIceAge();
       } else if (!campaignMode && !phantomMissionActive && !lionFightActive) {
         // Death mode tightens the spawn clock as the waves climb: 15s down to 3s.
         var spawnGap = deathOn() ? Math.max(180, Math.round(SPAWN_INTERVAL / (1 + 0.04 * wave))) : SPAWN_INTERVAL;
@@ -14919,7 +15007,7 @@
       // Ultra's 3rd-ult time stop freezes every enemy (they do not walk, shoot or summon),
       // while the player, his abilities and his own projectiles keep running.
       var frozen = ultraTimeFrozen();
-      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt(); updateSpellTick(); updateBanHammer();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
+      updateStickman(); if (!frozen) { updateNormalDummies(); updateCrossbows(); updateKamikazes(); updateBoss(); updateMiniBosses(); updateSentinel(); } updateAllyGunners(); updateAllies(); updateBullets(); updatePlayerBullets(); updateGrenades(); if (!frozen) updateEnemyGrenades(); updateSpikes(); updateSuperBlastOrbs(); updateMageFireballs(); updateMageFrostOrbs(); updateNinjaKunais(); updateNinjaClones(); updateNinjaSharins(); updateNinjaUlt(); updateSpellTick(); updateBanHammer();      updateBotsState(); updateBotStriders();      updateKnightAbilities(); updateHyperAbilities(); updateUltraAbilities(); updateCheeserAbilities(); updatePhantomAbilities(); updateSlayerAbilities(); updateTaoistAbilities(); updateAntidotAbilities(); updateAbsolute(); updateZenithLights(); if (!frozen) updateDarkUniverseBoss(); updateCampaignSpawns(); checkCampaignWin();
       // A taoist with his revival intact never stays dead: this catches every damage path
       // that sets 'gameover' directly (boss auras, airstrikes, bone hands, campaign deaths).
       if (gameState === 'gameover' && equippedTrait === 'abyss' && !abyssGhostUsed) { gameState = 'playing'; reviveAbyss(); }
@@ -14979,7 +15067,7 @@
       for (let i = 0; i < 8; i++) { const a = (Math.PI * 2 / 8) * i + time * 0.005; ctx.beginPath(); ctx.moveTo(780 + Math.cos(a) * 24, 60 + Math.sin(a) * 24); ctx.lineTo(780 + Math.cos(a) * 38, 60 + Math.sin(a) * 38); ctx.stroke(); }
       ctx.globalAlpha = 1;
       // The snow map is Christmas mode's arena, and it is also where Santa himself fights.
-      var activeBg = (gameMode === 'christmas' || miniBosses.some(function (m) { return m.alive && m.type === 'santa'; })) ? 'snow' : gameMode === 'bossrush' ? 'boss' : bgMode;
+      var activeBg = (gameMode === 'christmas' || iceAgeActive || miniBosses.some(function (m) { return m.alive && m.type === 'santa'; })) ? 'snow' : gameMode === 'bossrush' ? 'boss' : bgMode;
       if (activeBg === 'snow') {
         // ===== A still, cold night: moon, a pine ridge, a snowman and drifting flakes =====
         ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, CW, GROUND_Y);
@@ -16072,6 +16160,14 @@
       drawSpellFX();
       drawBanHammer();
       drawSirFx();
+      if (selectedChar === 'absolute') {
+        absBlasts.forEach(function (b) {
+          var abG = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 24);
+          abG.addColorStop(0, 'rgba(255,255,255,0.95)'); abG.addColorStop(0.5, 'rgba(253,224,71,0.75)'); abG.addColorStop(1, 'rgba(253,224,71,0)');
+          ctx.fillStyle = abG;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.fill();
+        });
+      }
       drawNovaritesOverlay();
       drawAllyGunners(); drawAllies(); drawBotStriders();
       // Cheeser cheese bullets
@@ -16746,7 +16842,7 @@
       if (gracePeriod > 0) { ctx.fillStyle = `rgba(74,222,128,${0.6 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('🛡 GRACE — ' + Math.ceil(gracePeriod / 60) + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; }
       loopFrameArmed = true;
       if (boss && boss.alive) { const tC = boss.type === 'titan' ? 'rgba(217,119,6,' : 'rgba(168,85,247,'; const tN = boss.type === 'titan' ? '⛏ TITAN LOCK — Kill the Titan!' : '🟣 BOSS LOCK — Kill the boss!'; ctx.fillStyle = tC + (0.5 + Math.sin(time * 0.1) * 0.3) + ')'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(tN, camX + VIEW_W / 2, CH - 8); ctx.textAlign = 'start'; }
-      if (campaignMode) {      var campLv = campaignLvDef(); if (campLv && campLv.duration) { var remain = Math.max(0, Math.ceil((campLv.duration - campaignTimer) / 60)); ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('📖 TIME: ' + remain + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } } else if (deathOn()) { var dwLeft = Math.max(0, Math.ceil((WAVE_FRAMES - waveTimer) / 60)); ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.fillText('☠️ WAVE ' + wave + (wave <= DEATH_TOTAL_WAVES ? ' / ' + DEATH_TOTAL_WAVES : ' · ENDLESS') + ' · next in ' + dwLeft + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } else if (!boss || !boss.alive) { const ts = SPAWN_INTERVAL - spawnTimer; if (ts < 120 && ts > 0 && spawnTimer > 30) { ctx.fillStyle = `rgba(251,146,60,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⚠ WAVE ' + Math.ceil(ts / 60) + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } const tk = KAMIKAZE_INTERVAL - kamikazeTimer; if (tk < 120 && tk > 0) { ctx.fillStyle = `rgba(239,68,68,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💣 KAMIKAZE ' + Math.ceil(tk / 60) + 's', camX + VIEW_W / 2, 35); ctx.textAlign = 'start'; } const tt = TITAN_SPAWN_INTERVAL - titanTimer; if (tt < 180 && tt > 0) { ctx.fillStyle = `rgba(217,119,6,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⛏ TITAN ' + Math.ceil(tt / 60) + 's', camX + VIEW_W / 2, 50); ctx.textAlign = 'start'; }      const tg = GRENADER_INTERVAL - grenaderTimer; if (tg < 120 && tg > 0) { ctx.fillStyle = `rgba(249,115,22,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💥 GRENADER ' + Math.ceil(tg / 60) + 's', camX + VIEW_W / 2, 35); ctx.textAlign = 'start'; } const bt = BOSS_RESPAWN_INTERVAL - bossTimer; if (bossSpawnedOnce && bt < 180 && bt > 0) { ctx.fillStyle = `rgba(168,85,247,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('🟣 BOSS ' + Math.ceil(bt / 60) + 's', camX + VIEW_W / 2, 50); ctx.textAlign = 'start'; } if (gameMode === 'hard') { var tse = SENTINEL_SPAWN_INTERVAL - sentinelTimer; if (tse < 180 && tse > 0 && !(sentinel && sentinel.alive)) { ctx.fillStyle = `rgba(6,182,212,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('👁 SENTINEL ' + Math.ceil(tse / 60) + 's', camX + VIEW_W / 2, 65); ctx.textAlign = 'start'; } } }
+      if (iceAgeActive) { ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('❄️ ICE AGE · SURVIVE ' + Math.max(0, Math.ceil(iceAgeTimer / 60)) + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } else if (campaignMode) {      var campLv = campaignLvDef(); if (campLv && campLv.duration) { var remain = Math.max(0, Math.ceil((campLv.duration - campaignTimer) / 60)); ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('📖 TIME: ' + remain + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } } else if (deathOn()) { var dwLeft = Math.max(0, Math.ceil((WAVE_FRAMES - waveTimer) / 60)); ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.fillText('☠️ WAVE ' + wave + (wave <= DEATH_TOTAL_WAVES ? ' / ' + DEATH_TOTAL_WAVES : ' · ENDLESS') + ' · next in ' + dwLeft + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } else if (!boss || !boss.alive) { const ts = SPAWN_INTERVAL - spawnTimer; if (ts < 120 && ts > 0 && spawnTimer > 30) { ctx.fillStyle = `rgba(251,146,60,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⚠ WAVE ' + Math.ceil(ts / 60) + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } const tk = KAMIKAZE_INTERVAL - kamikazeTimer; if (tk < 120 && tk > 0) { ctx.fillStyle = `rgba(239,68,68,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💣 KAMIKAZE ' + Math.ceil(tk / 60) + 's', camX + VIEW_W / 2, 35); ctx.textAlign = 'start'; } const tt = TITAN_SPAWN_INTERVAL - titanTimer; if (tt < 180 && tt > 0) { ctx.fillStyle = `rgba(217,119,6,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⛏ TITAN ' + Math.ceil(tt / 60) + 's', camX + VIEW_W / 2, 50); ctx.textAlign = 'start'; }      const tg = GRENADER_INTERVAL - grenaderTimer; if (tg < 120 && tg > 0) { ctx.fillStyle = `rgba(249,115,22,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💥 GRENADER ' + Math.ceil(tg / 60) + 's', camX + VIEW_W / 2, 35); ctx.textAlign = 'start'; } const bt = BOSS_RESPAWN_INTERVAL - bossTimer; if (bossSpawnedOnce && bt < 180 && bt > 0) { ctx.fillStyle = `rgba(168,85,247,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('🟣 BOSS ' + Math.ceil(bt / 60) + 's', camX + VIEW_W / 2, 50); ctx.textAlign = 'start'; } if (gameMode === 'hard') { var tse = SENTINEL_SPAWN_INTERVAL - sentinelTimer; if (tse < 180 && tse > 0 && !(sentinel && sentinel.alive)) { ctx.fillStyle = `rgba(6,182,212,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('👁 SENTINEL ' + Math.ceil(tse / 60) + 's', camX + VIEW_W / 2, 65); ctx.textAlign = 'start'; } } }
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       } catch (err) {
@@ -16819,6 +16915,10 @@
         if (ultDashUnlocked) { ultBtn1.style.opacity = ultraLaserCD > 0 ? '0.4' : '1'; ultBtn1.querySelector('span').textContent = ultraLaserCD > 0 ? Math.ceil(ultraLaserCD / 60) : '1'; }
         if (ultGrenadeUnlocked) { ultBtn2.style.opacity = ultraPulseCD > 0 ? '0.4' : '1'; ultBtn2.querySelector('span').textContent = ultraPulseCD > 0 ? Math.ceil(ultraPulseCD / 60) : '2'; }
         if (ultAllyUnlocked) { ultBtn3.style.opacity = ultraSlamCD > 0 ? '0.4' : '1'; ultBtn3.querySelector('span').textContent = ultraSlamCD > 0 ? Math.ceil(ultraSlamCD / 60) : 'F'; }
+      } else if (selectedChar === 'absolute') {
+        if (ultDashUnlocked) { ultBtn1.style.opacity = absDashCD > 0 ? '0.4' : '1'; ultBtn1.querySelector('span').textContent = absDashCD > 0 ? Math.ceil(absDashCD / 60) : '1'; }
+        if (ultGrenadeUnlocked) { ultBtn2.style.opacity = absNovaCD > 0 ? '0.4' : '1'; ultBtn2.querySelector('span').textContent = absNovaCD > 0 ? Math.ceil(absNovaCD / 60) : '2'; }
+        if (ultAllyUnlocked) { ultBtn3.style.opacity = absFlashCD > 0 ? '0.4' : '1'; ultBtn3.querySelector('span').textContent = absFlashCD > 0 ? Math.ceil(absFlashCD / 60) : 'F'; }
       } else {
         if (ultSlamUnlocked) { ultBtn2.style.opacity = ultSlamCD > 0 ? '0.4' : '1'; ultBtn2.querySelector('span').textContent = ultSlamCD > 0 ? Math.ceil(ultSlamCD / 60) : '2'; }
         if (ultParryUnlocked) { ultBtn3.style.opacity = parryCD > 0 ? '0.4' : '1'; ultBtn3.querySelector('span').textContent = parryCD > 0 ? Math.ceil(parryCD / 60) : 'F'; }
@@ -17818,6 +17918,191 @@
         ultraFx = ultraFx.filter(function(f) { return f.life > 0; });
       }
     }
+
+    // ==================== ABSOLUTE ====================
+    // The secret character. His lore: he defeated the Dark Universe and outlasted the Ice
+    // Age. In a fight he is a very strong all-rounder with the full five-button kit.
+    const ABSOLUTE_HP = 460, ABS_GOLD = '#fde047', ABS_WHITE = '#fefce8';
+    const ABS_PUNCH_DMG = 70, ABS_PUNCH_CD = 9;
+    const ABS_BLAST_DMG = 45, ABS_BLAST_CD = 30, ABS_BLAST_SPEED = 18, ABS_BLAST_LIFE = 110;
+    const ABS_DASH_DIST = 380, ABS_DASH_CD = 200;
+    const ABS_NOVA_DMG = 90, ABS_NOVA_CD = 300, ABS_NOVA_RADIUS = 240;
+    const ABS_ULT_PCT = 0.55, ABS_ULT_FLAT = 180;
+    const ABS_HEAL_PCT = 0.35, ABS_HEAL_CD = 300, ABS_SHIELD_DUR = 240;
+    const ABS_FLASH_DMG = 130, ABS_FLASH_CD = 360;
+    var absPunchCD = 0, absBlastCD = 0, absDashCD = 0, absNovaCD = 0, absHealCD = 0, absFlashCD = 0;
+    var absBlasts = [];
+    // Unlock: defeat Dark Universe (Phantom mission) AND survive the Ice Age fight.
+    function absoluteUnlocked() {
+      try {
+        return localStorage.getItem('sm_phantomUnlocked') === 'true' && localStorage.getItem('sm_iceAgeSurvived') === '1';
+      } catch (e) { return false; }
+    }
+    // LMB — golden fist: heavy melee hit in front of him.
+    function performAbsolutePunch() {
+      if (absPunchCD > 0 || gameState !== 'playing') return;
+      absPunchCD = ABS_PUNCH_CD; attackCooldown = 10;
+      stick.state = 'shoot'; stick.animTime = 0;
+      var px = stick.x + 55 * stick.facing;
+      charFlare(ABS_GOLD, px, stick.y - 36, true);
+      hitBandScaled(px, 90, ABS_PUNCH_DMG, 'punch');
+      ultraRing(px, stick.y - 36, 14, 96, ABS_WHITE, 'burst', 12);
+      createParticles(px, stick.y - 36, 8, ABS_GOLD);
+    }
+    // RMB — golden blast: a fast orb that bursts on the first enemy it touches.
+    function performAbsoluteBlast() {
+      if (absBlastCD > 0 || gameState !== 'playing') return;
+      absBlastCD = ABS_BLAST_CD;
+      stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 12;
+      var dx = mouseX - stick.x, dy = mouseY - (stick.y - 35);
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      stick.facing = dx >= 0 ? 1 : -1;
+      absBlasts.push({ x: stick.x, y: stick.y - 35, vx: (dx / d) * ABS_BLAST_SPEED, vy: (dy / d) * ABS_BLAST_SPEED, life: ABS_BLAST_LIFE });
+      charFlare(ABS_GOLD);
+      createParticles(stick.x + stick.facing * 20, stick.y - 35, 8, ABS_GOLD);
+    }
+    // 1 — dash. Reuses the shared dash engine (it ends with the dash hit).
+    function performAbsoluteDash() {
+      if (absDashCD > 0 || isDashing || gameState !== 'playing') return;
+      absDashCD = ABS_DASH_CD;
+      isDashing = true; dashDist = ABS_DASH_DIST; stick.state = 'dash'; stick.animTime = 0;
+      charFlare(ABS_GOLD, undefined, undefined, true);
+      createTextParticle(stick.x, stick.y - 85, '💨 ABSOLUTE DASH', ABS_GOLD, 14);
+    }
+    // 2 — nova: hurts and stuns everything around him.
+    function performAbsoluteNova() {
+      if (absNovaCD > 0 || gameState !== 'playing') return;
+      absNovaCD = ABS_NOVA_CD;
+      stick.state = 'grenade'; stick.animTime = 0; attackCooldown = 16;
+      hitBandScaled(stick.x, ABS_NOVA_RADIUS, ABS_NOVA_DMG, 'nova');
+      ultraStunAround(stick.x, ABS_NOVA_RADIUS);
+      ultraRing(stick.x, GROUND_Y - 30, 20, ABS_NOVA_RADIUS + 60, ABS_GOLD, 'wave', 24);
+      ultraRing(stick.x, GROUND_Y - 30, 12, ABS_NOVA_RADIUS, ABS_WHITE, 'wave', 20);
+      ultraRing(stick.x, GROUND_Y - 30, 10, ABS_NOVA_RADIUS * 0.6, ABS_GOLD, 'ring', 16);
+      createTextParticle(stick.x, stick.y - 90, '🌟 ABSOLUTE NOVA', ABS_GOLD, 18);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 250);
+    }
+    // 3 — ultimate: 55% of every enemy's HP, flat damage, and a long stun.
+    function performAbsoluteUlt() {
+      if (!ultReady || gameState !== 'playing') return;
+      ultReady = false; ultCharge = 0; ultActive = true; ultTimer = 90;
+      ultBar.style.width = '0%'; ultBarText.textContent = '0%';
+      ultraHitAllPct(ABS_ULT_PCT);
+      hitBandScaled(stick.x, CW, ABS_ULT_FLAT, 'nova');
+      ultraStunAround(stick.x, CW);
+      var cx0 = stick.x;
+      for (var af = 0; af < 6; af++) ultraRing(cx0, GROUND_Y - 40, 20, 300 + af * 80, af % 2 ? ABS_WHITE : ABS_GOLD, 'wave', 28 + af * 4);
+      ultraRing(cx0, GROUND_Y, 20, CW, ABS_GOLD, 'crack', 32);
+      ultraRing(cx0, GROUND_Y - 60, 24, 260, ABS_WHITE, 'flash', 18);
+      charFlare(ABS_GOLD, cx0, GROUND_Y - 60, true);
+      createExplosion(cx0, GROUND_Y - 60, 200, ABS_GOLD);
+      createParticles(cx0, GROUND_Y - 40, 60, ABS_WHITE);
+      createTextParticle(CW / 2, 110, '👑 ABSOLUTE', ABS_WHITE, 32);
+      createTextParticle(CW / 2, 144, '55% HP · -' + ABS_ULT_FLAT + ' · STUN', ABS_GOLD, 14);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 800);
+    }
+    // F — heal and a short shield.
+    function performAbsoluteHeal() {
+      if (absHealCD > 0 || gameState !== 'playing') return;
+      absHealCD = ABS_HEAL_CD;
+      stick.state = 'grenade'; stick.animTime = 0; attackCooldown = 18;
+      var healed = Math.max(1, Math.round(PLAYER_MAX_HP_CURRENT * ABS_HEAL_PCT));
+      playerHP = Math.min(PLAYER_MAX_HP_CURRENT, playerHP + healed);
+      updateHPBar();
+      isShielded = true; shieldTimer = Math.max(shieldTimer || 0, ABS_SHIELD_DUR); shieldCD = Math.max(shieldCD || 0, ABS_SHIELD_DUR + 180);
+      createTextParticle(stick.x, stick.y - 90, '👑 +' + healed + ' HP · SHIELD', ABS_GOLD, 16);
+      createParticles(stick.x, stick.y - 30, 14, ABS_WHITE);
+      charFlare(ABS_GOLD, undefined, undefined, true);
+    }
+    // E — flash: hits and stuns every enemy in the arena.
+    function performAbsoluteFlash() {
+      if (absFlashCD > 0 || gameState !== 'playing') return;
+      absFlashCD = ABS_FLASH_CD;
+      stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 16;
+      hitBandScaled(CW / 2, CW, ABS_FLASH_DMG, 'nova');
+      ultraStunAround(stick.x, CW);
+      for (var ff = 0; ff < 4; ff++) ultraRing(stick.x, GROUND_Y - 40, 20, 420 + ff * 90, ff % 2 ? ABS_GOLD : ABS_WHITE, 'wave', 22 + ff * 4);
+      ultraRing(stick.x, GROUND_Y - 50, 24, 300, ABS_WHITE, 'flash', 16);
+      createTextParticle(stick.x, stick.y - 90, '⚡ ABSOLUTE FLASH', ABS_WHITE, 18);
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 300);
+    }
+    function updateAbsolute() {
+      if (absPunchCD > 0) absPunchCD--;
+      if (absBlastCD > 0) absBlastCD--;
+      if (absDashCD > 0) absDashCD--;
+      if (absNovaCD > 0) absNovaCD--;
+      if (absHealCD > 0) absHealCD--;
+      if (absFlashCD > 0) absFlashCD--;
+      for (var i = absBlasts.length - 1; i >= 0; i--) {
+        var b = absBlasts[i];
+        b.x += b.vx; b.y += b.vy; b.life--;
+        if (b.x < -40 || b.x > CW + 40 || b.y < -40 || b.y > CH + 40) b.life = 0;
+        if (b.life > 0) {
+          var near = false;
+          dummies.forEach(function (d) { if (d.alive && Math.abs(b.x - d.x) < 34 && Math.abs(b.y - (GROUND_Y - 30)) < 60) near = true; });
+          miniBosses.forEach(function (m) { if (m.alive && Math.abs(b.x - m.x) < 40 && Math.abs(b.y - (GROUND_Y - 30)) < 70) near = true; });
+          if (boss && boss.alive && Math.abs(b.x - boss.x) < 44) near = true;
+          if (near) {
+            hitBandScaled(b.x, 80, ABS_BLAST_DMG, 'nova');
+            ultraRing(b.x, b.y, 8, 80, ABS_GOLD, 'wave', 14);
+            createParticles(b.x, b.y, 10, ABS_GOLD);
+            b.life = 0;
+          }
+        }
+        if (b.life <= 0) absBlasts.splice(i, 1);
+      }
+    }
+
+    // ==================== ICE AGE SURVIVAL ====================
+    // Menu-corner snowflake: a timed blizzard. Snowmen and elves come in from both sides
+    // while the cold bites every second. Stay alive until the timer ends and it pays.
+    // Surviving it is one half of Absolute's unlock.
+    function finishIceAgeWin() {
+      iceAgeActive = false; iceAgeWon = true;
+      try { localStorage.setItem('sm_iceAgeSurvived', '1'); } catch (e) {}
+      bossPoints += 8; grantPoints(1500, true); addCandy(30); savePoints();
+      superIceCosmo += 2; saveIceCosmo();
+      updateMenuPoints(); updateCharLockUI();
+      victoryMode = true; gameState = 'gameover';
+      scoreEl.textContent = '✅ VICTORY!'; killsEl.textContent = '';
+      var gos = document.getElementById('gameoverScreen');
+      var gh = gos ? gos.querySelector('h2') : null; if (gh) gh.textContent = '🏆 YOU WIN!';
+      var msg = document.getElementById('gameoverMsg');
+      if (msg) msg.textContent = absoluteUnlocked()
+        ? 'You survived the Ice Age! +1500 pts · +8 🏆 · ABSOLUTE awakens!'
+        : 'You survived the Ice Age! +1500 pts · +8 🏆 · Defeat Dark Universe to unlock ABSOLUTE.';
+      if (gos) gos.classList.remove('hidden');
+      try { stopBossMusic(); } catch (e) {}
+    }
+    function updateIceAge() {
+      if (!iceAgeActive) return;
+      iceAgeTimer--;
+      iceAgeColdTick++;
+      if (iceAgeColdTick >= 60) { iceAgeColdTick = 0; damagePlayer(2, '#bae6fd'); }
+      iceAgeSpawnTimer++;
+      if (iceAgeSpawnTimer >= 150) {
+        iceAgeSpawnTimer = 0;
+        var leftX = Math.max(70, camX + 50), rightX = Math.min(CW - 70, camX + VIEW_W - 50);
+        if (Math.random() < 0.5) spawnSnowmanEnemy(leftX); else spawnSnowmanEnemy(rightX);
+        if (Math.random() < 0.6) { if (Math.random() < 0.5) spawnElf(leftX); else spawnElf(rightX); }
+        createTextParticle(camX + VIEW_W / 2, 70, '❄ ICE STORM', '#bae6fd', 14);
+      }
+      if (iceAgeTimer <= 0 && gameState === 'playing') finishIceAgeWin();
+    }
+    function startIceAgeFight() {
+      if (gameState === 'playing' || gameState === 'paused') return;
+      selectMode('normal');
+      document.getElementById('campaignScreen').classList.add('hidden');
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('playBtn').click();
+      miniBosses = []; dummies = []; bullets = []; enemyGrenades = []; pickups = []; boss = null;
+      iceAgeActive = true; iceAgeWon = false; iceAgeTimer = ICE_AGE_DURATION; iceAgeSpawnTimer = 0; iceAgeColdTick = 0;
+      spawnTimer = 0; kamikazeTimer = 0; grenaderTimer = 0; miniBossTimer = 0;
+      createTextParticle(CW / 2, 62, '❄️ ICE AGE — SURVIVE 45s', '#bae6fd', 26);
+      createTextParticle(CW / 2, 96, 'THE COLD BITES · STAY ALIVE UNTIL THE TIMER ENDS', '#7dd3fc', 12);
+      resumeGameLoop();
+    }
+    window.startIceAgeFight = startIceAgeFight;
 
     // ==================== PHANTOM SECRET MISSION ====================
     // The menu-corner star: a clean one-on-one duel against the secret boss.
@@ -19385,6 +19670,12 @@
         if (e.key === '3') performSirUlt();
         if (e.key.toLowerCase() === 'e') performSirSuperNova();
         if (e.key.toLowerCase() === 'f') performSirDimension();
+      } else if (selectedChar === 'absolute') {
+        if (e.key === '1') performAbsoluteDash();
+        if (e.key === '2') performAbsoluteNova();
+        if (e.key === '3') performAbsoluteUlt();
+        if (e.key.toLowerCase() === 'f') performAbsoluteHeal();
+        if (e.key.toLowerCase() === 'e') performAbsoluteFlash();
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -19430,6 +19721,8 @@
         if (e.button === 2) performAntidotBlast(); else performAntidotPunch();
       } else if (selectedChar === 'sir_cosmic') {
         if (e.button === 2) performSirWarp(); else performSirVoidSlash();
+      } else if (selectedChar === 'absolute') {
+        if (e.button === 2) performAbsoluteBlast(); else performAbsolutePunch();
       }
     });
     canvas.addEventListener('mousemove', (e) => {
@@ -19456,13 +19749,14 @@
       mobAimTimer = 0; // a direct tap takes the aim back from the sticks
       if (mouseX > stick.x) stick.facing = 1; else stick.facing = -1;
       if (banHammerActive()) { banHammerSwing(mouseX, mouseY); return; }
-      if (selectedChar === 'soldier') performShoot(); else if (selectedChar === 'mage') performMageFireball(); else if (selectedChar === 'ninja') performNinjaSlash(); else if (selectedChar === 'bots') performBotBlast(); else if (selectedChar === 'knight') performKnightSlash(); else if (selectedChar === 'hyper') performHyperPunch(); else if (selectedChar === 'ultra') performUltraPunch(); else if (selectedChar === 'cheeser') performCheeserThrow(); else if (selectedChar === 'phantom') performPhantomPunch(); else if (selectedChar === 'slayer') performSlayerSlash(); else if (selectedChar === 'taoist') performTaoistSword(); else if (selectedChar === 'antidot') performAntidotPunch(); else performPunch();
+      if (selectedChar === 'soldier') performShoot(); else if (selectedChar === 'mage') performMageFireball(); else if (selectedChar === 'ninja') performNinjaSlash(); else if (selectedChar === 'bots') performBotBlast(); else if (selectedChar === 'knight') performKnightSlash(); else if (selectedChar === 'hyper') performHyperPunch(); else if (selectedChar === 'ultra') performUltraPunch(); else if (selectedChar === 'cheeser') performCheeserThrow(); else if (selectedChar === 'phantom') performPhantomPunch(); else if (selectedChar === 'slayer') performSlayerSlash(); else if (selectedChar === 'taoist') performTaoistSword(); else if (selectedChar === 'antidot') performAntidotPunch(); else if (selectedChar === 'absolute') performAbsolutePunch(); else performPunch();
     }, { passive: false });
 
     // ==================== RESET ====================
     function fullReset() {
       victoryMode = false; phantomMissionActive = false; darkUniverseTeleportCd = 0; darkOrbs = []; darkOrbCD = 0;
       camX = 0;
+      iceAgeActive = false; iceAgeTimer = 0; iceAgeSpawnTimer = 0; iceAgeColdTick = 0; iceAgeWon = false;
       var ghReset = document.querySelector('#gameoverScreen h2'); if (ghReset) ghReset.textContent = '💀 GAME OVER';
       document.getElementById('cutsceneUI').style.display = '';
       stick.x = 150; stick.y = GROUND_Y; stick.vx = 0; stick.vy = 0;
@@ -19483,6 +19777,7 @@
       bossRushWave = 0; bossRushTimer = 0; bossRushSpawnTimer = 0; bossRushActive = false; bossRushPhase = 'wave1'; bossRushDeath = null; bossRushBoneHands = []; bossRushGrabbed = false; bossRushDeathAtkCd = 0; bossRushDeathBoneCd = 0; bossRushDeathZombieCd = 0; bossRushDeathSwing = 0; bossRushUltra = null; bossRushUltraDashing = false; bossRushUltraSlamming = false; bossRushUltraAtkCd = 0; bossRushUltraDashCd = 0; bossRushUltraSlamCd = 0; bossRushUltraLightningCd = 0; bossRushUltraSpawnBossCd = 0; bossRushSentinel1 = null; bossRushSentinel2 = null; bossRushColossal = null; bossRushColossalPhase = 0; bossRushColossalAtkCd = 0; bossRushColossalDiveBombCd = 0; bossRushColossalDiveBombState = 'idle'; bossRushColossalDiveBombTimer = 0; bossRushColossalDiveBombVy = 0; bossRushColossalDiveBombVx = 0; bossRushColossalSpikeCd = 0; bossRushColossalLightningCd = 0; bossRushColossalBlastCd = 0; bossRushColossalDashCd = 0; bossRushColossalDashing = false; bossRushColossalDashDist = 0;
       ultDashUnlocked = false; ultGrenadeUnlocked = false; ultAllyUnlocked = false;
       ultSlamUnlocked = false; ultParryUnlocked = false;
+      if (selectedChar === 'absolute') { ultDashUnlocked = true; ultGrenadeUnlocked = true; ultAllyUnlocked = true; }
       ultDashCD = 0; ultGrenadeCD = 0; ultAllyCD = 0; ultSlamCD = 0;
       isParrying = false; parryWindow = 0; parryCD = 0;
       ninjaSlashCD = 0; ninjaKunaiCD = 0; ninjaDashCD = 0; ninjaInvisCD = 0; ninjaInvisTimer = 0; ninjaIsInvis = false;
@@ -19514,6 +19809,8 @@
       sirSlashCD = 0; sirWarpCD = 0; sirConfuseCD = 0; sirMeteorCD = 0; sirNovaCD = 0; sirDimCD = 0;
       sirSlashFx = 0; sirEffects = []; sirMeteors = []; sirNovas = [];
       sirBlackHole = 0; sirBlackHoleTargets = [];
+      // Absolute's kit is per-round too.
+      absPunchCD = 0; absBlastCD = 0; absDashCD = 0; absNovaCD = 0; absHealCD = 0; absFlashCD = 0; absBlasts = [];
       phantomPunchCD = 0; phantomTeleportCD = 0; phantomTeleportWinding = false; phantomTeleportTimer = 0;
       phantomPossessCD = 0; phantomPossessProjectiles = []; phantomExplodeCD = 0;
       phantomDashCD = 0; phantomDashing = false; phantomDashDist = 0; phantomDashDir = 1;
@@ -19573,7 +19870,7 @@
       if (selectedChar === 'knight') { knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else { knightShieldHP = 0; knightShieldMax = 0; }
       regenTimer = 0; shopRegenTimer = 0; isParrying = false; parryWindow = 0; parryCD = 0;
       scoreEl.textContent = '0'; killsEl.textContent = '0';
-      ultBtn1.classList.add('hidden'); ultBtn2.classList.add('hidden'); ultBtn3.classList.add('hidden');        ultBarWrap.classList.remove('hidden');
+      ultBtn1.classList.add('hidden'); ultBtn2.classList.add('hidden'); ultBtn3.classList.add('hidden');        ultBarWrap.classList.remove('hidden'); if (selectedChar === 'absolute') { ultDashUnlocked = true; ultGrenadeUnlocked = true; ultAllyUnlocked = true; ultBtn1.classList.remove('hidden'); ultBtn2.classList.remove('hidden'); ultBtn3.classList.remove('hidden'); }
       ultProgress.textContent = '0'; levelTextEl.textContent = 'LV 1'; levelTextEl.className = 'font-bold text-xs text-violet-400';
       updateHPBar(); updateEXPBar(); updateShieldBar(); spawnInitialDummies();
       applyThemeMusic();
@@ -19583,10 +19880,11 @@
     document.getElementById('campSecret').addEventListener('click', function() { startPhantomMission(); });
     document.getElementById('novaritesSecret').addEventListener('click', function() { startNovaritesFight(); });
     document.getElementById('lionSecret').addEventListener('click', function() { startLionDanceFight(); });
+    document.getElementById('iceSecret').addEventListener('click', function() { startIceAgeFight(); });
     document.getElementById('closeInstructions').addEventListener('click', () => { showInstructions = false; instructionsEl.style.display = 'none'; });
-    ultBtn1.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraLaser() : selectedChar === 'super' ? performSuperCharge() : selectedChar === 'mage' ? performMageLightning() : selectedChar === 'ninja' ? performNinjaFarDash() : selectedChar === 'bots' ? performBotJetpack() : selectedChar === 'antidot' ? performAntidotLaser() : performDash(); });
-    ultBtn2.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraPulse() : selectedChar === 'soldier' ? performGrenade() : selectedChar === 'super' ? performSuperBlast() : selectedChar === 'mage' ? performMageFrostNova() : selectedChar === 'ninja' ? performNinjaSharin() : selectedChar === 'bots' ? performBotStrider() : selectedChar === 'antidot' ? performAntidotGravity() : performSlam(); });
-    ultBtn3.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraUlt() : selectedChar === 'soldier' ? performAllyGunner() : selectedChar === 'super' ? performSuperCrossbowAlly() : selectedChar === 'mage' ? performMageHeal() : selectedChar === 'ninja' ? performNinjaClones() : selectedChar === 'bots' ? performBotLaserCore() : selectedChar === 'antidot' ? performAntidotLunge() : performParry(); });
+    ultBtn1.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraLaser() : selectedChar === 'super' ? performSuperCharge() : selectedChar === 'mage' ? performMageLightning() : selectedChar === 'ninja' ? performNinjaFarDash() : selectedChar === 'bots' ? performBotJetpack() : selectedChar === 'absolute' ? performAbsoluteDash() : selectedChar === 'antidot' ? performAntidotLaser() : performDash(); });
+    ultBtn2.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraPulse() : selectedChar === 'soldier' ? performGrenade() : selectedChar === 'super' ? performSuperBlast() : selectedChar === 'mage' ? performMageFrostNova() : selectedChar === 'ninja' ? performNinjaSharin() : selectedChar === 'bots' ? performBotStrider() : selectedChar === 'absolute' ? performAbsoluteNova() : selectedChar === 'antidot' ? performAntidotGravity() : performSlam(); });
+    ultBtn3.addEventListener('click', (e) => { e.stopPropagation(); selectedChar === 'ultra' ? performUltraUlt() : selectedChar === 'soldier' ? performAllyGunner() : selectedChar === 'super' ? performSuperCrossbowAlly() : selectedChar === 'mage' ? performMageHeal() : selectedChar === 'ninja' ? performNinjaClones() : selectedChar === 'bots' ? performBotLaserCore() : selectedChar === 'absolute' ? performAbsoluteHeal() : selectedChar === 'antidot' ? performAntidotLunge() : performParry(); });
     // Gameover screen buttons
     document.getElementById('retryBtn').addEventListener('click', function() {
       document.getElementById('gameoverScreen').classList.add('hidden');
@@ -19739,6 +20037,17 @@
         rows.push(['3', 'BLACK HOLE 50% · -50% SPD/DMG · 10s', 'text-violet-200']);
         rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
         rows.push(['PASSIVE', '320 HP · VOID HELMET · GALAXY EYE', 'text-violet-400']);
+      } else if (selectedChar === 'absolute') {
+        rows.push(['L-CLICK', 'ABSOLUTE FIST 70', 'text-amber-300']);
+        rows.push(['R-CLICK', 'ABSOLUTE BLAST 45', 'text-amber-200']);
+        rows.push(['1', 'ABSOLUTE DASH', 'text-yellow-300']);
+        rows.push(['2', 'ABSOLUTE NOVA 90 + STUN', 'text-amber-300']);
+        rows.push(['F', 'ABSOLUTE HEAL 35% + SHIELD', 'text-yellow-200']);
+        rows.push(['E', 'ABSOLUTE FLASH 130 + STUN', 'text-amber-100']);
+        rows.push(['3', 'ABSOLUTE 55% HP + 180 · STUN', 'text-yellow-100']);
+        rows.push(['3 REQ', 'NEEDS 100% ULT', 'text-amber-400']);
+        rows.push(['PASSIVE', '460 HP · TAKES HALF DAMAGE', 'text-amber-500']);
+        rows.push(['LORE', 'BEAT DARK UNIVERSE · SURVIVED THE ICE AGE', 'text-amber-400']);
       }
       rows.push(['ESC', 'PAUSE', 'text-slate-500']);
       rows.push(['TAB', 'SHOP', 'text-amber-400']);
@@ -21914,7 +22223,7 @@
     var CHAR_LABELS = {
       fighter: 'Fighter', soldier: 'Soldier', ninja: 'Ninja', mage: 'Mage', knight: 'Knight',
       super: 'Super', hyper: 'Hyper', bots: 'Bots', taoist: 'Taoist', phantom: 'Phantom',
-      antidot: 'Antidot', slayer: 'Slayer', sir_cosmic: 'Sir-Cosmic', cheeser: 'Cheeser', ultra: 'Ultra'
+      antidot: 'Antidot', slayer: 'Slayer', sir_cosmic: 'Sir-Cosmic', cheeser: 'Cheeser', ultra: 'Ultra', absolute: 'Absolute'
     };
     var brewTarget = null;
     function loadShards() {
@@ -22696,6 +23005,8 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
+      ['👑 ABSOLUTE', 'New secret character. Defeat Dark Universe and survive the new Ice Age fight to unlock him. 460 HP, half damage taken, and five abilities (1, 2, 3, F, E).'],
+      ['❄️ Ice Age', 'A new survival fight: press the dim snowflake in the menu corner and stay alive for 45 seconds of snowmen, elves and cold. It pays 1500 points, 8 boss points and 2 super ice cosmo.'],
       ['🗺️ Wider map', 'The arena is wider than the screen now. The view slides with your fighter and stops at the walls on both sides.'],
       ['🎠 Sliding roster', 'The character cards are big again. Swipe, drag or use the arrows to see every character, with a progress bar under the row.'],
       ['🎨 New menu look', 'A money balance card at the top, one panel style for every menu screen, and new hover and press effects on the buttons.'],
