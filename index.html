@@ -1514,7 +1514,11 @@
     })();
 
     // ==================== CONSTANTS ====================
-    const CW = 900, CH = 500;
+    // The arena is wider than the screen. VIEW_W is the window the fighter sees and
+    // camX slides that window across the map. The walls at 50 and CW - 50 stop the fighter.
+    const CW = 1200, CH = 500;
+    const VIEW_W = 900;
+    let camX = 0;
     const GRAVITY = 0.6, GROUND_Y = 380, MOVE_SPEED = 5, JUMP_FORCE = -14;
     let selectedChar = 'fighter';
     let gameMode = 'normal';
@@ -2692,7 +2696,7 @@
     let MOVE_SPEED_BONUS = 0;
     // Ultimate bar
     let ultCharge = 0, ultReady = false, ultActive = false, ultTimer = 0;
-    let mouseX = CW / 2, mouseY = CH / 2;
+    let mouseX = VIEW_W / 2, mouseY = CH / 2;
 
     const stick = { x: 150, y: GROUND_Y, vx: 0, vy: 0, facing: 1, state: 'idle', animTime: 0, hitFlash: 0 };
 
@@ -4346,7 +4350,7 @@
 
     // ==================== DOM ====================
     const canvas = document.getElementById('gameCanvas');
-    canvas.width = CW; canvas.height = CH;
+    canvas.width = VIEW_W; canvas.height = CH;
     const ctx = canvas.getContext('2d');
     const scoreEl = document.getElementById('score');
     const killsEl = document.getElementById('kills');
@@ -4409,10 +4413,12 @@
       var maxH = Math.max(120, vp.h - headerH - reserved);
       // Never upscale: the canvas is a 900x500 bitmap and stretching it only blurs.
       var s = Math.min(maxW / CW, maxH / CH, 1);
+      // The canvas shows one VIEW_W-wide window of the wider arena.
+      s = Math.min(maxW / VIEW_W, maxH / CH, 1);
       if (mobileMode) {
         s = Math.min(s * 0.88, 0.92); // make screen smaller on mobile for easier play
       }
-      var w = Math.round(CW * s), h = Math.round(CH * s);
+      var w = Math.round(VIEW_W * s), h = Math.round(CH * s);
       // Mobile browsers fire visualViewport resize while the URL bar slides away. Re-fitting
       // the canvas on every one of those made the whole scene jump mid-fight, so only
       // react when the box genuinely changed.
@@ -8134,6 +8140,9 @@
     function createTextParticle(x, y, text, color, size) {
       // Cap text particles to prevent rendering overload
       if (particles.length > 100) return;
+      // A banner placed at the arena centre belongs to the view: with the sliding
+      // camera it must show on screen wherever the fighter is.
+      if (x === CW / 2) x = camX + VIEW_W / 2;
       particles.push({ x: x + (Math.random() - 0.5) * 20, y: y - 30 - Math.random() * 15, vx: (Math.random() - 0.5) * 1.5, vy: -2.5, life: 50, color, text, isText: true, size: size || 14 });
     }
     function createExplosion(x, y, radius, color) {
@@ -14950,8 +14959,15 @@
       particles.length = pi;
       if (particles.length > 120) particles.length = 120;
 
+      // Camera: the arena is wider than the screen. The view slides with the fighter and
+      // stops at the walls, so the map scrolls when you go out to the edge of the map.
+      var camTarget = Math.max(0, Math.min(CW - VIEW_W, stick.x - VIEW_W / 2));
+      camX += (camTarget - camX) * 0.16;
+      if (Math.abs(camTarget - camX) < 0.4) camX = camTarget;
+
       // === DRAW ===
       if (!skipDraw) {
+      ctx.setTransform(1, 0, 0, 1, -Math.round(camX), 0);
       ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, CW, CH);
       // Sun
       const sunPulse = Math.sin(time * 0.02) * 3;
@@ -15938,35 +15954,35 @@
         }
         ctx.globalAlpha = 1;
         // Demo sign
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(CW / 2 - 80, 4, 160, 16);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(camX + VIEW_W / 2 - 80, 4, 160, 16);
         ctx.fillStyle = '#f97316'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-        ctx.fillText('🔥 BOSS RUSH — DEMO 🔥', CW / 2, 15); ctx.textAlign = 'start';
+        ctx.fillText('🔥 BOSS RUSH — DEMO 🔥', camX + VIEW_W / 2, 15); ctx.textAlign = 'start';
         // Wave info
         var waveMax = bossRushPhase === 'wave1' ? BR_WAVE1_DUR : bossRushPhase === 'wave2' ? BR_WAVE2_DUR : bossRushPhase === 'wave3' ? BR_WAVE3_DUR : bossRushPhase === 'wave4' ? BR_WAVE4_DUR : 0;
         if (bossRushTimer > 0 && waveMax > 0) {
           var pct = bossRushTimer / waveMax;
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(CW / 2 - 60, 22, 120, 5);
-          ctx.fillStyle = pct > 0.3 ? '#f97316' : '#ef4444'; ctx.fillRect(CW / 2 - 60, 22, 120 * Math.max(0, pct), 5);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(camX + VIEW_W / 2 - 60, 22, 120, 5);
+          ctx.fillStyle = pct > 0.3 ? '#f97316' : '#ef4444'; ctx.fillRect(camX + VIEW_W / 2 - 60, 22, 120 * Math.max(0, pct), 5);
           ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
-          ctx.fillText(bossRushPhase === 'wave1' ? 'WAVE 1' : bossRushPhase === 'wave2' ? 'WAVE 2' : bossRushPhase === 'wave3' ? 'WAVE 3' : 'WAVE 4', CW / 2, 20);
+          ctx.fillText(bossRushPhase === 'wave1' ? 'WAVE 1' : bossRushPhase === 'wave2' ? 'WAVE 2' : bossRushPhase === 'wave3' ? 'WAVE 3' : 'WAVE 4', camX + VIEW_W / 2, 20);
           ctx.textAlign = 'start';
         }
         if (bossRushPhase === 'death') {
           ctx.fillStyle = '#ef4444'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-          ctx.fillText('☠ DEATH', CW / 2, 20); ctx.textAlign = 'start';
+          ctx.fillText('☠ DEATH', camX + VIEW_W / 2, 20); ctx.textAlign = 'start';
         }
         if (bossRushPhase === 'ultra') {
           ctx.fillStyle = '#a855f7'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-          ctx.fillText('⚡ ULTRA BOSS', CW / 2, 20); ctx.textAlign = 'start';
+          ctx.fillText('⚡ ULTRA BOSS', camX + VIEW_W / 2, 20); ctx.textAlign = 'start';
         }
         if (bossRushPhase === 'sentinels') {
           ctx.fillStyle = '#06b6d4'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-          ctx.fillText('👁 SENTINEL GAUNTLET', CW / 2, 20); ctx.textAlign = 'start';
+          ctx.fillText('👁 SENTINEL GAUNTLET', camX + VIEW_W / 2, 20); ctx.textAlign = 'start';
         }
         if (bossRushPhase === 'colossal' && bossRushColossal) {
           var cc = bossRushColossalPhase === 2 ? '#ef4444' : '#f97316';
           ctx.fillStyle = cc; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-          ctx.fillText(bossRushColossalPhase === 2 ? '💀 COLOSSAL RAGE' : '💀 THE COLOSSAL', CW / 2, 20); ctx.textAlign = 'start';
+          ctx.fillText(bossRushColossalPhase === 2 ? '💀 COLOSSAL RAGE' : '💀 THE COLOSSAL', camX + VIEW_W / 2, 20); ctx.textAlign = 'start';
         }
         // DEATH HP bar
         if (bossRushDeath && bossRushDeath.hp > 0) {
@@ -16042,6 +16058,13 @@
       ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
       for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(0, GROUND_Y + 25 + i * 9); ctx.lineTo(CW, GROUND_Y + 25 + i * 9); ctx.stroke(); }
       ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, GROUND_Y + 18); ctx.lineTo(CW, GROUND_Y + 18); ctx.stroke();
+      // Arena walls: the two edges of the map. The fighter stops at them, the view too.
+      for (var wallI = 0; wallI < 2; wallI++) {
+        var wallX = wallI === 0 ? 0 : CW - 50;
+        ctx.fillStyle = 'rgba(148,163,184,0.14)'; ctx.fillRect(wallX, 0, 50, GROUND_Y + 15);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(wallI === 0 ? 44 : CW - 50, 0, 6, GROUND_Y + 15);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(wallX, 0, 50, 4);
+      }
       pickups.forEach(p => drawPickup(p));
       drawSpikes();
       dummies.forEach(d => drawDummy(d));
@@ -16576,8 +16599,8 @@
           // A turning sigil overhead and starlight drifting down: the sky is open.
           var ubUsSpin = time * 0.012;
           ctx.strokeStyle = 'rgba(233,213,255,0.5)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(CW / 2, 60, 46, ubUsSpin, ubUsSpin + 4.6); ctx.stroke();
-          ctx.beginPath(); ctx.arc(CW / 2, 60, 30, -ubUsSpin * 1.6, -ubUsSpin * 1.6 + 3.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(camX + VIEW_W / 2, 60, 46, ubUsSpin, ubUsSpin + 4.6); ctx.stroke();
+          ctx.beginPath(); ctx.arc(camX + VIEW_W / 2, 60, 30, -ubUsSpin * 1.6, -ubUsSpin * 1.6 + 3.9); ctx.stroke();
           for (var ubMoteI = 0; ubMoteI < 4; ubMoteI++) {
             var ubMotePh = (time * 0.01 + ubMoteI * 0.25) % 1;
             ctx.globalAlpha = (1 - ubMotePh) * 0.5;
@@ -16594,26 +16617,26 @@
           ctx.fillStyle = '#4c1d95'; ctx.fillRect(0, 0, CW, CH);
           ctx.globalAlpha = 0.5 + Math.sin(time * 0.2) * 0.2;
           ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(CW / 2, GROUND_Y - 60, 60 + 200 * tsLeft, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(camX + VIEW_W / 2, GROUND_Y - 60, 60 + 200 * tsLeft, 0, Math.PI * 2); ctx.stroke();
           // Clock hands sweeping round the frozen core, plus cracked-glass spokes across the arena.
           var ubTsAng = -Math.PI / 2 + (1 - tsLeft) * Math.PI * 2;
           ctx.globalAlpha = 0.9; ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(CW / 2, GROUND_Y - 60);
-          ctx.lineTo(CW / 2 + Math.cos(ubTsAng) * 70, GROUND_Y - 60 + Math.sin(ubTsAng) * 70); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(camX + VIEW_W / 2, GROUND_Y - 60);
+          ctx.lineTo(camX + VIEW_W / 2 + Math.cos(ubTsAng) * 70, GROUND_Y - 60 + Math.sin(ubTsAng) * 70); ctx.stroke();
           ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(CW / 2, GROUND_Y - 60);
-          ctx.lineTo(CW / 2 + Math.cos(ubTsAng * 3) * 46, GROUND_Y - 60 + Math.sin(ubTsAng * 3) * 46); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(camX + VIEW_W / 2, GROUND_Y - 60);
+          ctx.lineTo(camX + VIEW_W / 2 + Math.cos(ubTsAng * 3) * 46, GROUND_Y - 60 + Math.sin(ubTsAng * 3) * 46); ctx.stroke();
           ctx.globalAlpha = 0.25 + Math.sin(time * 0.2) * 0.1;
           ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 2;
           for (var ubSpokeI = 0; ubSpokeI < 10; ubSpokeI++) {
             var ubSpokeA = ubSpokeI * (Math.PI * 2 / 10) + time * 0.004;
-            ctx.beginPath(); ctx.moveTo(CW / 2, GROUND_Y - 60);
-            ctx.lineTo(CW / 2 + Math.cos(ubSpokeA) * (200 + 60 * tsLeft), GROUND_Y - 60 + Math.sin(ubSpokeA) * (200 + 60 * tsLeft));
+            ctx.beginPath(); ctx.moveTo(camX + VIEW_W / 2, GROUND_Y - 60);
+            ctx.lineTo(camX + VIEW_W / 2 + Math.cos(ubSpokeA) * (200 + 60 * tsLeft), GROUND_Y - 60 + Math.sin(ubSpokeA) * (200 + 60 * tsLeft));
             ctx.stroke();
           }
           ctx.globalAlpha = 0.9;
           ctx.fillStyle = '#e9d5ff'; ctx.font = 'bold 22px monospace'; ctx.textAlign = 'center';
-          ctx.fillText('⏳ TIME STOP ' + Math.ceil(ultraTimeStop / 60) + 's', CW / 2, 46);
+          ctx.fillText('⏳ TIME STOP ' + Math.ceil(ultraTimeStop / 60) + 's', camX + VIEW_W / 2, 46);
           ctx.textAlign = 'start';
           ctx.globalAlpha = 1;
         }
@@ -16720,11 +16743,12 @@
       ctx.beginPath(); ctx.moveTo(mouseX - 8, mouseY); ctx.lineTo(mouseX + 8, mouseY); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(mouseX, mouseY - 8); ctx.lineTo(mouseX, mouseY + 8); ctx.stroke();
       ctx.beginPath(); ctx.arc(mouseX, mouseY, 12, 0, Math.PI * 2); ctx.stroke();
-      if (gracePeriod > 0) { ctx.fillStyle = `rgba(74,222,128,${0.6 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('🛡 GRACE — ' + Math.ceil(gracePeriod / 60) + 's', CW / 2, 20); ctx.textAlign = 'start'; }
+      if (gracePeriod > 0) { ctx.fillStyle = `rgba(74,222,128,${0.6 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('🛡 GRACE — ' + Math.ceil(gracePeriod / 60) + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; }
       loopFrameArmed = true;
-      if (boss && boss.alive) { const tC = boss.type === 'titan' ? 'rgba(217,119,6,' : 'rgba(168,85,247,'; const tN = boss.type === 'titan' ? '⛏ TITAN LOCK — Kill the Titan!' : '🟣 BOSS LOCK — Kill the boss!'; ctx.fillStyle = tC + (0.5 + Math.sin(time * 0.1) * 0.3) + ')'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(tN, CW / 2, CH - 8); ctx.textAlign = 'start'; }
-      if (campaignMode) {      var campLv = campaignLvDef(); if (campLv && campLv.duration) { var remain = Math.max(0, Math.ceil((campLv.duration - campaignTimer) / 60)); ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('📖 TIME: ' + remain + 's', CW / 2, 20); ctx.textAlign = 'start'; } } else if (deathOn()) { var dwLeft = Math.max(0, Math.ceil((WAVE_FRAMES - waveTimer) / 60)); ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.fillText('☠️ WAVE ' + wave + (wave <= DEATH_TOTAL_WAVES ? ' / ' + DEATH_TOTAL_WAVES : ' · ENDLESS') + ' · next in ' + dwLeft + 's', CW / 2, 20); ctx.textAlign = 'start'; } else if (!boss || !boss.alive) { const ts = SPAWN_INTERVAL - spawnTimer; if (ts < 120 && ts > 0 && spawnTimer > 30) { ctx.fillStyle = `rgba(251,146,60,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⚠ WAVE ' + Math.ceil(ts / 60) + 's', CW / 2, 20); ctx.textAlign = 'start'; } const tk = KAMIKAZE_INTERVAL - kamikazeTimer; if (tk < 120 && tk > 0) { ctx.fillStyle = `rgba(239,68,68,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💣 KAMIKAZE ' + Math.ceil(tk / 60) + 's', CW / 2, 35); ctx.textAlign = 'start'; } const tt = TITAN_SPAWN_INTERVAL - titanTimer; if (tt < 180 && tt > 0) { ctx.fillStyle = `rgba(217,119,6,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⛏ TITAN ' + Math.ceil(tt / 60) + 's', CW / 2, 50); ctx.textAlign = 'start'; }      const tg = GRENADER_INTERVAL - grenaderTimer; if (tg < 120 && tg > 0) { ctx.fillStyle = `rgba(249,115,22,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💥 GRENADER ' + Math.ceil(tg / 60) + 's', CW / 2, 35); ctx.textAlign = 'start'; } const bt = BOSS_RESPAWN_INTERVAL - bossTimer; if (bossSpawnedOnce && bt < 180 && bt > 0) { ctx.fillStyle = `rgba(168,85,247,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('🟣 BOSS ' + Math.ceil(bt / 60) + 's', CW / 2, 50); ctx.textAlign = 'start'; } if (gameMode === 'hard') { var tse = SENTINEL_SPAWN_INTERVAL - sentinelTimer; if (tse < 180 && tse > 0 && !(sentinel && sentinel.alive)) { ctx.fillStyle = `rgba(6,182,212,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('👁 SENTINEL ' + Math.ceil(tse / 60) + 's', CW / 2, 65); ctx.textAlign = 'start'; } } }
+      if (boss && boss.alive) { const tC = boss.type === 'titan' ? 'rgba(217,119,6,' : 'rgba(168,85,247,'; const tN = boss.type === 'titan' ? '⛏ TITAN LOCK — Kill the Titan!' : '🟣 BOSS LOCK — Kill the boss!'; ctx.fillStyle = tC + (0.5 + Math.sin(time * 0.1) * 0.3) + ')'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(tN, camX + VIEW_W / 2, CH - 8); ctx.textAlign = 'start'; }
+      if (campaignMode) {      var campLv = campaignLvDef(); if (campLv && campLv.duration) { var remain = Math.max(0, Math.ceil((campLv.duration - campaignTimer) / 60)); ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('📖 TIME: ' + remain + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } } else if (deathOn()) { var dwLeft = Math.max(0, Math.ceil((WAVE_FRAMES - waveTimer) / 60)); ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.fillText('☠️ WAVE ' + wave + (wave <= DEATH_TOTAL_WAVES ? ' / ' + DEATH_TOTAL_WAVES : ' · ENDLESS') + ' · next in ' + dwLeft + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } else if (!boss || !boss.alive) { const ts = SPAWN_INTERVAL - spawnTimer; if (ts < 120 && ts > 0 && spawnTimer > 30) { ctx.fillStyle = `rgba(251,146,60,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⚠ WAVE ' + Math.ceil(ts / 60) + 's', camX + VIEW_W / 2, 20); ctx.textAlign = 'start'; } const tk = KAMIKAZE_INTERVAL - kamikazeTimer; if (tk < 120 && tk > 0) { ctx.fillStyle = `rgba(239,68,68,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💣 KAMIKAZE ' + Math.ceil(tk / 60) + 's', camX + VIEW_W / 2, 35); ctx.textAlign = 'start'; } const tt = TITAN_SPAWN_INTERVAL - titanTimer; if (tt < 180 && tt > 0) { ctx.fillStyle = `rgba(217,119,6,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('⛏ TITAN ' + Math.ceil(tt / 60) + 's', camX + VIEW_W / 2, 50); ctx.textAlign = 'start'; }      const tg = GRENADER_INTERVAL - grenaderTimer; if (tg < 120 && tg > 0) { ctx.fillStyle = `rgba(249,115,22,${0.5 + Math.sin(time * 0.2) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('💥 GRENADER ' + Math.ceil(tg / 60) + 's', camX + VIEW_W / 2, 35); ctx.textAlign = 'start'; } const bt = BOSS_RESPAWN_INTERVAL - bossTimer; if (bossSpawnedOnce && bt < 180 && bt > 0) { ctx.fillStyle = `rgba(168,85,247,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('🟣 BOSS ' + Math.ceil(bt / 60) + 's', camX + VIEW_W / 2, 50); ctx.textAlign = 'start'; } if (gameMode === 'hard') { var tse = SENTINEL_SPAWN_INTERVAL - sentinelTimer; if (tse < 180 && tse > 0 && !(sentinel && sentinel.alive)) { ctx.fillStyle = `rgba(6,182,212,${0.5 + Math.sin(time * 0.15) * 0.3})`; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillText('👁 SENTINEL ' + Math.ceil(tse / 60) + 's', camX + VIEW_W / 2, 65); ctx.textAlign = 'start'; } } }
       }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       } catch (err) {
         reportLoopError('gameLoop', err);
         // The id we still hold is the frame that just threw, so drop it: otherwise
@@ -16762,15 +16786,16 @@
     }
 
     function drawGameOver() {
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, CW, CH);
-      ctx.fillStyle = '#334155'; ctx.fillRect(0, GROUND_Y + 15, CW, CH - GROUND_Y);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, CW, CH);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, VIEW_W, CH);
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, GROUND_Y + 15, VIEW_W, CH - GROUND_Y);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, VIEW_W, CH);
       ctx.fillStyle = victoryMode ? '#facc15' : '#f87171'; ctx.font = 'bold 48px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(victoryMode ? 'YOU WIN!' : 'GAME OVER', CW / 2, CH / 2 - 30);
+      ctx.fillText(victoryMode ? 'YOU WIN!' : 'GAME OVER', VIEW_W / 2, CH / 2 - 30);
       ctx.fillStyle = '#94a3b8'; ctx.font = '18px monospace';
-      ctx.fillText('Score: ' + score + '  |  Kills: ' + kills + '  |  LV: ' + playerLevel, CW / 2, CH / 2 + 10);
+      ctx.fillText('Score: ' + score + '  |  Kills: ' + kills + '  |  LV: ' + playerLevel, VIEW_W / 2, CH / 2 + 10);
       ctx.fillStyle = '#64748b'; ctx.font = '14px monospace';
-      ctx.fillText(victoryMode ? 'Press Menu to continue' : 'Press RESET or ESC to return', CW / 2, CH / 2 + 40);
+      ctx.fillText(victoryMode ? 'Press Menu to continue' : 'Press RESET or ESC to return', VIEW_W / 2, CH / 2 + 40);
       ctx.textAlign = 'start';
     }
 
@@ -19369,8 +19394,8 @@
 
     canvas.addEventListener('mousedown', (e) => {
       if (gameState !== 'playing') return; e.preventDefault();
-      const rect = canvas.getBoundingClientRect(); const sx = CW / rect.width;
-      mouseX = (e.clientX - rect.left) * sx;
+      const rect = canvas.getBoundingClientRect(); const sx = VIEW_W / rect.width;
+      mouseX = (e.clientX - rect.left) * sx + camX;
       mouseY = (e.clientY - rect.top) * (CH / rect.height);
       if (mouseX > stick.x) stick.facing = 1; else stick.facing = -1;
       // Admin Ban Hammer: an armed hammer takes the click instead of the character's attack.
@@ -19409,7 +19434,7 @@
     });
     canvas.addEventListener('mousemove', (e) => {
       const rect = canvas.getBoundingClientRect();
-      mouseX = (e.clientX - rect.left) * (CW / rect.width);
+      mouseX = (e.clientX - rect.left) * (VIEW_W / rect.width) + camX;
       mouseY = (e.clientY - rect.top) * (CH / rect.height);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -19419,14 +19444,14 @@
       if (gameState !== 'playing') return;
       const t = e.touches[0]; if (!t) return;
       const rect = canvas.getBoundingClientRect();
-      mouseX = (t.clientX - rect.left) * (CW / rect.width);
+      mouseX = (t.clientX - rect.left) * (VIEW_W / rect.width) + camX;
       mouseY = (t.clientY - rect.top) * (CH / rect.height);
       if (hollowLaser.active) e.preventDefault();
     }, { passive: false });
     canvas.addEventListener('touchstart', (e) => {
       if (gameState !== 'playing') return; e.preventDefault();
       const t = e.touches[0]; const rect = canvas.getBoundingClientRect();
-      mouseX = (t.clientX - rect.left) * (CW / rect.width);
+      mouseX = (t.clientX - rect.left) * (VIEW_W / rect.width) + camX;
       mouseY = (t.clientY - rect.top) * (CH / rect.height);
       mobAimTimer = 0; // a direct tap takes the aim back from the sticks
       if (mouseX > stick.x) stick.facing = 1; else stick.facing = -1;
@@ -19437,6 +19462,7 @@
     // ==================== RESET ====================
     function fullReset() {
       victoryMode = false; phantomMissionActive = false; darkUniverseTeleportCd = 0; darkOrbs = []; darkOrbCD = 0;
+      camX = 0;
       var ghReset = document.querySelector('#gameoverScreen h2'); if (ghReset) ghReset.textContent = '💀 GAME OVER';
       document.getElementById('cutsceneUI').style.display = '';
       stick.x = 150; stick.y = GROUND_Y; stick.vx = 0; stick.vy = 0;
@@ -22670,6 +22696,7 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
+      ['🗺️ Wider map', 'The arena is wider than the screen now. The view slides with your fighter and stops at the walls on both sides.'],
       ['🎠 Sliding roster', 'The character cards are big again. Swipe, drag or use the arrows to see every character, with a progress bar under the row.'],
       ['🎨 New menu look', 'A money balance card at the top, one panel style for every menu screen, and new hover and press effects on the buttons.'],
       ['🃏 Ally Cards', 'New screen in character select. Two slots hold forever allies that fight beside you. 250 🪙 a roll, and a duplicate card gives 100 🪙 back.'],
