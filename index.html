@@ -2221,7 +2221,7 @@
       { id: 'ice_golem', char: 'fighter', name: 'Ice Golem', emoji: '🧊', cost: 24, desc: 'Hits slow 35% · 25% freeze 3s' },
       { id: 'snowman_skin', char: 'soldier', name: 'Snowman', emoji: '⛄', cost: 22, desc: 'Every enemy −20% SPD' },
       { id: 'xmas_helper', char: 'fighter', name: 'Santa’s Helper', emoji: '🎅', cost: 26, desc: '×1.8 SPD · heal 1% HP/s' },
-      { id: 'krampus', char: 'fighter', name: 'Krampus', emoji: '😈', cost: 30, desc: '×1.2 DMG · hits slow 35% · 25% freeze' }
+      { id: 'krampus', char: 'fighter', name: 'Krampus', emoji: '😈', superCost: 1, cost: 30, desc: '×1.4 DMG · ×1.15 SPD · slow 50% · 40% freeze 4s' }
     ];
     let ownedSkins = {};
     try { ownedSkins = JSON.parse(localStorage.getItem('sm_ownedSkins') || '{}'); } catch (e) { ownedSkins = {}; }
@@ -2239,10 +2239,10 @@
       if (selectedSkin === 'phantom_reaper') return 1.5;
       if (selectedSkin === 'storm_warden') return 1.22;
       if (selectedSkin === 'pharaoh') return 1.12;
-      if (selectedSkin === 'krampus') return 1.2;
+      if (selectedSkin === 'krampus') return 1.4;
       return 1;
     }
-    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1) * spellRageSpeedMult(); }
+    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1) * (selectedSkin === 'krampus' ? 1.15 : 1) * spellRageSpeedMult(); }
     // One HP hook for every skin on every character (was split between the fighter's
     // 100 and the soldier's 90 before skins went universal).
     function skinHpMult() { return selectedSkin === 'fighter_zombie' ? 1.25 : selectedSkin === 'soldier_skeleton' ? 1.2 : selectedSkin === 'pharaoh' ? 1.3 : 1; }
@@ -2260,6 +2260,18 @@
         frozenTargets.push({ obj: t, speed: t.speed, t: 180 });
         t.speed = 0;
         createTextParticle(t.x, GROUND_Y - 74, '❄ FROZEN 3s', '#bae6fd', 12);
+      }
+    }
+    // Krampus: a stronger chill than the Ice Golem. Hits halve the target's speed and
+    // four hits in ten freeze it for four seconds.
+    function krampusChill(t) {
+      if (!t || t.__krampusChill || t.speed === 0) return;
+      t.speed = (t.speed || 1) * 0.5;
+      t.__krampusChill = true;
+      if (Math.random() < 0.4) {
+        frozenTargets.push({ obj: t, speed: t.speed, t: 240 });
+        t.speed = 0;
+        createTextParticle(t.x, GROUND_Y - 74, '❄ FROZEN 4s', '#fca5a5', 12);
       }
     }
     // Called from every damage path. The Vampire skin heals for the full hit; the shop's
@@ -11949,7 +11961,7 @@
     function dealDamageToDummy(d, dmg, source) {
       dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
-      if (selectedSkin === 'krampus' && d.alive && d.hp > 0) chillTarget(d);
+      if (selectedSkin === 'krampus' && d.alive && d.hp > 0) krampusChill(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
       createParticles(d.x, GROUND_Y - 30, 6, c);
@@ -12093,7 +12105,7 @@
       }
       mb.hp -= dmg; mb.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && mb.hp > 0) chillTarget(mb);
-      if (selectedSkin === 'krampus' && mb.hp > 0) chillTarget(mb);
+      if (selectedSkin === 'krampus' && mb.hp > 0) krampusChill(mb);
       if (mb.type === 'santa') {
         // Phase 1 ends at zero and he rises colder, not dead. Phase 2 is the real end.
         if (mb.phase === 1) { mb.hp = 0; return; }
@@ -22458,10 +22470,15 @@
         btn.type = 'button';
         btn.className = 'text-left p-2 rounded-lg border-2 transition-colors ' + (equipped ? 'border-orange-400 bg-orange-900/40' : owned ? 'border-slate-600 bg-slate-700/50 hover:border-orange-400' : 'border-slate-700 bg-slate-800 hover:border-orange-500');
         var skCost = sk.price || sk.cost * SKIN_COST_MULT;
-        btn.innerHTML = '<div class="text-lg">' + sk.emoji + '</div><div class="text-[11px] font-bold text-white">' + sk.name + '</div><div class="text-[9px] text-slate-400">every character</div><div class="text-[9px] text-orange-300">' + sk.desc + '</div><div class="text-[9px] mt-0.5 ' + (equipped ? 'text-emerald-400' : 'text-amber-400') + '">' + (equipped ? '✓ EQUIPPED' : owned ? 'Click to equip' : skCost + ' ⚡') + '</div>';
+        var skSuper = sk.superCost || 0;
+        btn.innerHTML = '<div class="text-lg">' + sk.emoji + '</div><div class="text-[11px] font-bold text-white">' + sk.name + '</div><div class="text-[9px] text-slate-400">every character</div><div class="text-[9px] text-orange-300">' + sk.desc + '</div><div class="text-[9px] mt-0.5 ' + (equipped ? 'text-emerald-400' : 'text-amber-400') + '">' + (equipped ? '✓ EQUIPPED' : owned ? 'Click to equip' : skSuper ? skSuper + ' 🧊 SUPER ICE' : skCost + ' ⚡') + '</div>';
         btn.addEventListener('click', function() {
           if (selectedSkin === sk.id) { selectedSkin = ''; saveSkins(); }
           else if (ownedSkins[sk.id]) { selectedSkin = sk.id; saveSkins(); }
+          else if (skSuper) {
+            if (superIceCosmo >= skSuper) { superIceCosmo -= skSuper; ownedSkins[sk.id] = true; selectedSkin = sk.id; saveIceCosmo(); saveSkins(); updateMenuPoints(); }
+            else { var sc1 = document.getElementById('skinEnergy'); if (sc1) sc1.textContent = energyText(candy) + ' · need ' + skSuper + ' 🧊 super ice (you have ' + superIceCosmo + ')'; return; }
+          }
           else if (candy >= skCost) { candy -= skCost; ownedSkins[sk.id] = true; selectedSkin = sk.id; saveCandy(); saveSkins(); }
           else { var sc0 = document.getElementById('skinEnergy'); if (sc0) sc0.textContent = energyText(candy) + ' (need ' + skCost + ')'; return; }
           renderSkins(); updateCandyUI();
