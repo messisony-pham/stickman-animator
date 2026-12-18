@@ -1424,41 +1424,17 @@
     <div id="playArea" class="flex-1 flex items-center justify-center p-3 sm:p-5">
       <div class="relative inline-block">
         <canvas id="gameCanvas" class="rounded-xl border border-slate-600 shadow-2xl cursor-crosshair"></canvas>
-        <button id="sandboxToggleBtn" class="absolute top-3 right-3 z-30 hidden px-2.5 py-1.5 rounded-lg bg-fuchsia-700/90 hover:bg-fuchsia-600 text-white text-[11px] font-bold border-2 border-fuchsia-400 shadow-lg transition-colors">🧪 HIDE UI</button>
-        <div id="sandboxPanel" class="absolute top-12 right-3 bg-slate-800/95 border border-fuchsia-500/50 rounded-xl p-2 text-[9px] backdrop-blur shadow-xl z-20 hidden w-40">
-          <div class="font-bold text-fuchsia-400 text-[10px] mb-1.5 text-center border-b border-slate-600 pb-1">🧪 SANDBOX SPAWNER</div>
-          <div class="text-slate-400 text-[8px] mb-1 font-bold uppercase">Enemies</div>
-          <div class="grid grid-cols-3 gap-1 mb-1.5">
-            <button onclick="window.sandboxSpawn('dummy')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">👊 Dummy</button>
-            <button onclick="window.sandboxSpawn('tank')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">🛡 Tank</button>
-            <button onclick="window.sandboxSpawn('speed')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">⚡ Speed</button>
-            <button onclick="window.sandboxSpawn('gunner')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">🔫 Gunner</button>
-            <button onclick="window.sandboxSpawn('kamikaze')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">💣 Kamikaze</button>
-            <button onclick="window.sandboxSpawn('grenader')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">💥 Grenader</button>
-            <button onclick="window.sandboxSpawn('crossbow')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">🦅 Crossbow</button>
-            <button onclick="window.sandboxSpawn('summoner')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">🔵 Summoner</button>
-            <button onclick="window.sandboxSpawn('zombie')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">🧟 Zombie</button>
-            <button onclick="window.sandboxSpawn('necro')" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] border border-slate-600">☠️ Necro</button>
-            <button onclick="window.sandboxSpawn('boss')" class="py-1 rounded bg-purple-700 hover:bg-purple-600 text-purple-200 text-[9px] border border-purple-500">💀 Boss</button>
-            <button onclick="window.sandboxSpawn('titan')" class="py-1 rounded bg-amber-700 hover:bg-amber-600 text-amber-200 text-[9px] border border-amber-500">⛏ Titan</button>
-            <button onclick="window.sandboxSpawn('sentinel')" class="py-1 rounded bg-cyan-700 hover:bg-cyan-600 text-cyan-200 text-[9px] border border-cyan-500">👁 Sentinel</button>
-            <button onclick="window.sandboxSpawn('milkson')" class="py-1 rounded bg-red-700 hover:bg-red-600 text-red-200 text-[9px] border border-red-500">🥛 Milkson</button>
-          </div>
-          <div class="text-slate-400 text-[8px] mb-1 font-bold uppercase">Allies (FREE)</div>
-          <div class="grid grid-cols-3 gap-1 mb-1">
-            <button onclick="window.sandboxSpawnAlly('attacker')" class="py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-emerald-200 text-[9px] border border-emerald-500">⚔ Melee</button>
-            <button onclick="window.sandboxSpawnAlly('healer')" class="py-1 rounded bg-green-700 hover:bg-green-600 text-green-200 text-[9px] border border-green-500">💚 Heal</button>
-            <button onclick="window.sandboxSpawnAlly('gunner')" class="py-1 rounded bg-teal-700 hover:bg-teal-600 text-teal-200 text-[9px] border border-teal-500">🔫 FlyGun</button>
-          </div>
-          <div class="grid grid-cols-3 gap-1">
-            <button onclick="window.sandboxSpawnAlly('gunner_ally')" class="py-1 rounded bg-teal-700 hover:bg-teal-600 text-teal-200 text-[9px] border border-teal-500">🎯 Gunner</button>
-            <button onclick="window.sandboxSpawnAlly('crossbow_ally')" class="py-1 rounded bg-blue-700 hover:bg-blue-600 text-blue-200 text-[9px] border border-blue-500">🏹 Cross</button>
-            <button onclick="window.sandboxSpawnAlly('tank_ally')" class="py-1 rounded bg-purple-700 hover:bg-purple-600 text-purple-200 text-[9px] border border-purple-500">🛡 Tank</button>
-          </div>
-          <div class="grid grid-cols-3 gap-1">
-            <button onclick="window.sandboxSpawnAlly('titan_ally')" class="py-1 rounded bg-amber-700 hover:bg-amber-600 text-amber-200 text-[9px] border border-amber-500">⛏ Titan</button>
-          </div>
-          <button onclick="window.sandboxClearAll()" class="w-full mt-1.5 py-1 rounded bg-red-800/60 hover:bg-red-700/60 text-red-300 text-[9px] border border-red-600/50">🗑 Clear All</button>
+        <button id="sandboxEnemyBtn" class="absolute top-3 left-3 z-30 hidden w-10 h-10 rounded-full bg-indigo-700/90 hover:bg-indigo-600 text-white text-lg border-2 border-indigo-400 shadow-lg transition-colors">👾</button>
+        <button id="sandboxToggleBtn" class="absolute top-3 right-3 z-30 hidden w-10 h-10 rounded-full bg-fuchsia-700/90 hover:bg-fuchsia-600 text-white text-lg border-2 border-fuchsia-400 shadow-lg transition-colors">🙈</button>
+        <button id="sandboxAllyBtn" class="absolute bottom-3 left-3 z-30 hidden w-10 h-10 rounded-full bg-emerald-700/90 hover:bg-emerald-600 text-white text-lg border-2 border-emerald-400 shadow-lg transition-colors">🤝</button>
+        <button id="sandboxClearBtn" class="absolute bottom-3 right-3 z-30 hidden w-10 h-10 rounded-full bg-red-800/90 hover:bg-red-700 text-white text-lg border-2 border-red-500 shadow-lg transition-colors">🗑</button>
+        <div id="sandboxPanel" class="absolute top-14 left-14 bg-slate-800/95 border border-indigo-500/50 rounded-xl p-2 text-[9px] backdrop-blur shadow-xl z-20 hidden w-44 max-h-[70%] overflow-y-auto">
+          <div class="font-bold text-indigo-400 text-[10px] mb-1.5 text-center border-b border-slate-600 pb-1">👾 ENEMIES</div>
+          <div id="sandboxEnemyGrid" class="grid grid-cols-2 gap-1"></div>
+        </div>
+        <div id="sandboxAllyPanel" class="absolute top-14 right-14 bg-slate-800/95 border border-emerald-500/50 rounded-xl p-2 text-[9px] backdrop-blur shadow-xl z-20 hidden w-44 max-h-[70%] overflow-y-auto">
+          <div class="font-bold text-emerald-400 text-[10px] mb-1.5 text-center border-b border-slate-600 pb-1">🤝 ALLIES (FREE)</div>
+          <div id="sandboxAllyGrid" class="grid grid-cols-2 gap-1"></div>
         </div>
         <div id="voiceBanner" class="absolute left-1/2 -translate-x-1/2 top-4 z-30 hidden pointer-events-none">
           <div id="voiceBannerBox" class="voice-banner px-5 py-2.5 rounded-2xl bg-slate-950/90 border-2 border-yellow-400 backdrop-blur" style="box-shadow:0 0 25px rgba(250,204,21,0.45);">
@@ -2244,7 +2220,8 @@
       // The Christmas set: the wheel's jackpot, a walking blizzard, and Santa's runner.
       { id: 'ice_golem', char: 'fighter', name: 'Ice Golem', emoji: '🧊', cost: 24, desc: 'Hits slow 35% · 25% freeze 3s' },
       { id: 'snowman_skin', char: 'soldier', name: 'Snowman', emoji: '⛄', cost: 22, desc: 'Every enemy −20% SPD' },
-      { id: 'xmas_helper', char: 'fighter', name: 'Santa’s Helper', emoji: '🎅', cost: 26, desc: '×1.8 SPD · heal 1% HP/s' }
+      { id: 'xmas_helper', char: 'fighter', name: 'Santa’s Helper', emoji: '🎅', cost: 26, desc: '×1.8 SPD · heal 1% HP/s' },
+      { id: 'krampus', char: 'fighter', name: 'Krampus', emoji: '😈', cost: 30, desc: '×1.2 DMG · hits slow 35% · 25% freeze' }
     ];
     let ownedSkins = {};
     try { ownedSkins = JSON.parse(localStorage.getItem('sm_ownedSkins') || '{}'); } catch (e) { ownedSkins = {}; }
@@ -2262,6 +2239,7 @@
       if (selectedSkin === 'phantom_reaper') return 1.5;
       if (selectedSkin === 'storm_warden') return 1.22;
       if (selectedSkin === 'pharaoh') return 1.12;
+      if (selectedSkin === 'krampus') return 1.2;
       return 1;
     }
     function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1) * spellRageSpeedMult(); }
@@ -7691,11 +7669,9 @@
       document.getElementById('cutsceneScreen').classList.add('hidden');
       document.getElementById('cutsceneUI').style.display = '';
       campaignMode = false; activeCampaignType = 'fighter'; victoryMode = false;
-      // Show/hide sandbox panel
-      var sbPanel = document.getElementById('sandboxPanel');
+      // Sandbox: show the corner icons, hide the controls card.
       var instrPanel = document.getElementById('instructions');
-      var sbToggle = document.getElementById('sandboxToggleBtn');
-      if (gameMode === 'sandbox') { sbPanel.classList.remove('hidden'); instrPanel.classList.add('hidden'); if (sbToggle) { sbToggle.classList.remove('hidden'); sbToggle.textContent = '🧪 HIDE UI'; } } else { sbPanel.classList.add('hidden'); instrPanel.classList.remove('hidden'); if (sbToggle) sbToggle.classList.add('hidden'); }
+      if (gameMode === 'sandbox') { instrPanel.classList.add('hidden'); sandboxSetUIVisible(true); } else { instrPanel.classList.remove('hidden'); sandboxSetUIVisible(false); }
       // Apply character-specific stats
       var modeLabel = gameMode === 'hard' ? ' 🔴H' : gameMode === 'insane' ? ' 🟣INS' : gameMode === 'bossrush' ? ' 🔥BR' : gameMode === 'easy' ? ' 🟢E' : gameMode === 'death' ? ' ☠️D' : gameMode === 'sandbox' ? ' 🧪SB' : '';
       if (selectedChar === 'soldier') {
@@ -7783,8 +7759,7 @@
     document.getElementById('menuBtn').addEventListener('click', () => {
       pauseScreen.classList.add('hidden'); gameUI.classList.add('hidden'); gameUI.classList.remove('flex');
       var mc = document.getElementById('mobileControls'); if (mc) mc.classList.add('hidden');
-      document.getElementById('sandboxPanel').classList.add('hidden'); document.getElementById('instructions').classList.remove('hidden');
-      var sbT = document.getElementById('sandboxToggleBtn'); if (sbT) sbT.classList.add('hidden');
+      sandboxSetUIVisible(false); document.getElementById('instructions').classList.remove('hidden');
       menuScreen.classList.remove('hidden'); gameState = 'menu'; animFrameId = null;
       campaignMode = false; campaignLevel = 0;
       try { stopBossMusic(); } catch(e) {}
@@ -8148,6 +8123,49 @@
     }
 
     // ==================== SANDBOX SPAWNERS ====================
+    // Every enemy and ally in the game, listed for the two corner panels.
+    var SB_ENEMIES = [
+      ['dummy', '👊 Dummy'], ['tank', '🛡 Tank'], ['speed', '⚡ Speed'], ['gunner', '🔫 Gunner'],
+      ['kamikaze', '💣 Kamikaze'], ['grenader', '💥 Grenader'], ['crossbow', '🦅 Crossbow'], ['summoner', '🔵 Summoner'],
+      ['zombie', '🧟 Zombie'], ['necro', '☠️ Necro'], ['boss', '💀 Boss'], ['titan', '⛏ Titan'],
+      ['sentinel', '👁 Sentinel'], ['milkson', '🥛 Milkson'],
+      ['big_gunner', '🔫 Big Gunner'], ['sniper', '🎯 Sniper'], ['medic', '➕ Medic'], ['magicer', '🔮 Magicer'],
+      ['big_monster', '🦎 Big Monster'], ['big_summoner', '🔮 Big Summoner'], ['giant_gunner', '🔫 Giant Gunner'], ['titan_gunner', '🔫 Titan Gunner'],
+      ['dark_ninja', '🥷 Dark Ninja'], ['giant', '💀 Giant'], ['colossal', '🌋 Colossal'], ['amethyst', '💠 Amethyst'],
+      ['shadow_master', '🌑 Shadow Master'], ['master_mage', '✴ Master Mage'], ['time_chainer', '⏳ Time Chainer'], ['novarites', '🌠 Novarites'],
+      ['santa', '🎅 Santa'], ['elf', '🎁 Elf'], ['snowman_enemy', '⛄ Snowman'], ['lion_dance', '🦁 Lion Dance'],
+      ['void_sovereign', '👑 Void Sovereign'],
+      ['void_drift', '🌌 Void Drift'], ['void_crawler', '🌌 Void Crawler'], ['void_spitter', '🌌 Void Spitter'], ['void_lurker', '🌌 Void Lurker'], ['void_sentinel', '🌌 Void Sentinel'],
+      ['void_brute', '🌌 Void Brute'], ['void_weaver', '🌌 Void Weaver'], ['void_reaver', '🌌 Void Reaver'], ['void_colossus', '🌌 Void Colossus'], ['void_monarch', '🌌 Void Monarch'],
+      ['fest_ribbon', '🏮 Ribbon Imp'], ['fest_wisp', '🏮 Lantern Wisp'], ['fest_urchin', '🏮 Drum Urchin'], ['fest_bat', '🏮 Cymbal Bat'], ['fest_dancer', '🏮 Silk Dancer'],
+      ['fest_pup', '🏮 Firecracker Pup'], ['fest_fan', '🏮 Fan Dancer'], ['fest_iron', '🏮 Iron Lantern'], ['fest_master', '🏮 Drum Master'], ['fest_cub', '🏮 Golden Lion Cub']
+    ];
+    var SB_ALLIES = [
+      ['attacker', '⚔ Melee'], ['healer', '💚 Heal'], ['gunner', '🔫 FlyGun'], ['gunner_ally', '🎯 Gunner'],
+      ['crossbow_ally', '🏹 Cross'], ['tank_ally', '🛡 Tank'], ['titan_ally', '⛏ Titan'], ['bomb_healer', '💣 Heal Bomb'],
+      ['cheese_pet', '🧀 Cheese Pet'], ['spell_ninja', '🥷 Spell Ninja']
+    ];
+    var sandboxUIHidden = false;
+    function sandboxSetUIVisible(on) {
+      sandboxUIHidden = false;
+      ['sandboxEnemyBtn', 'sandboxAllyBtn', 'sandboxClearBtn', 'sandboxToggleBtn'].forEach(function(id) {
+        var b = document.getElementById(id); if (b) b.classList.toggle('hidden', !on);
+      });
+      var t = document.getElementById('sandboxToggleBtn'); if (t) t.textContent = '🙈';
+      var ep = document.getElementById('sandboxPanel'); if (ep) ep.classList.add('hidden');
+      var ap = document.getElementById('sandboxAllyPanel'); if (ap) ap.classList.add('hidden');
+    }
+    function sandboxBuildGrids() {
+      var eg = document.getElementById('sandboxEnemyGrid');
+      if (eg) eg.innerHTML = SB_ENEMIES.map(function(e) {
+        return '<button onclick="window.sandboxSpawn(\'' + e[0] + '\')" class="py-1 px-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[8px] font-bold border border-slate-600 leading-tight">' + e[1] + '</button>';
+      }).join('');
+      var ag = document.getElementById('sandboxAllyGrid');
+      if (ag) ag.innerHTML = SB_ALLIES.map(function(a) {
+        return '<button onclick="window.sandboxSpawnAlly(\'' + a[0] + '\')" class="py-1 px-0.5 rounded bg-emerald-800 hover:bg-emerald-700 text-emerald-100 text-[8px] font-bold border border-emerald-600 leading-tight">' + a[1] + '</button>';
+      }).join('');
+    }
+    sandboxBuildGrids();
     window.sandboxSpawn = function(type) {
       if (gameMode !== 'sandbox') return;
       var x = stick.x > CW / 2 ? 150 + Math.random() * 200 : CW - 150 - Math.random() * 200;
@@ -8166,6 +8184,36 @@
         case 'titan': boss = { x: x, y: GROUND_Y, hp: 500, maxHp: 500, facing: stick.x < x ? -1 : 1, state: 'chase', animTime: 0, attackCD: TITAN_ATK_CD, hitFlash: 0, alive: true, vy: 0, type: 'titan', slamHit: false, stompCD: 0 }; createParticles(x, GROUND_Y, 15, '#d97706'); createTextParticle(x, GROUND_Y - 60, '⛏ TITAN!', '#d97706', 16); break;
         case 'sentinel': sentinel = { x: x, y: GROUND_Y, hp: SENTINEL_HP, maxHp: SENTINEL_HP, facing: stick.x < x ? -1 : 1, state: 'chase', animTime: 0, attackCD: 60, hitFlash: 0, alive: true, vy: 0, dodgeCount: 3, dashDist: 0, dashVx: 0, dashHit: false, teleportCD: 180 }; createParticles(x, GROUND_Y, 15, '#06b6d4'); createTextParticle(x, GROUND_Y - 60, '👁 SENTINEL!', '#06b6d4', 16); canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 300); break;
         case 'milkson': miniBosses.push({ x: x, y: GROUND_Y, hp: MILKSON_HP, maxHp: MILKSON_HP, speed: MILKSON_SPD, attackCD: MILKSON_ATK_CD, hitFlash: 0, facing: stick.x < x ? -1 : 1, alive: true, type: 'milkson', animTime: 0, spawnCD: 0 }); createParticles(x, GROUND_Y, 20, '#fca5a5'); createTextParticle(x, GROUND_Y - 95, '🥛 MILKSON 10K HP!', '#ef4444', 18); canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 400); break;
+        case 'big_gunner': miniBosses.push({ x: x, y: GROUND_Y, hp: BIG_GUNNER_HP, maxHp: BIG_GUNNER_HP, speed: BIG_GUNNER_SPD, attackCD: BIG_GUNNER_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'big_gunner', animTime: 0, vy: 0, bulletCount: 0 }); createParticles(x, GROUND_Y, 10, '#dc2626'); createTextParticle(x, GROUND_Y - 60, '🔫 Big Gunner!', '#dc2626', 12); break;
+        case 'sniper': miniBosses.push({ x: x, y: GROUND_Y, hp: SNIPER_HP, maxHp: SNIPER_HP, speed: SNIPER_SPD, attackCD: SNIPER_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'sniper', animTime: 0, vy: 0 }); createParticles(x, GROUND_Y, 10, '#eab308'); createTextParticle(x, GROUND_Y - 60, '🎯 Sniper!', '#eab308', 12); break;
+        case 'medic': miniBosses.push({ x: x, y: GROUND_Y, hp: MEDIC_HP, maxHp: MEDIC_HP, speed: MEDIC_SPD, attackCD: MEDIC_HEAL_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'medic', animTime: 0, vy: 0 }); createParticles(x, GROUND_Y, 10, '#f8fafc'); createTextParticle(x, GROUND_Y - 60, '➕ Medic!', '#f8fafc', 12); break;
+        case 'magicer': miniBosses.push({ x: x, y: GROUND_Y, hp: MAGICER_HP, maxHp: MAGICER_HP, speed: MAGICER_SPD, attackCD: MAGICER_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'magicer', animTime: 0, vy: 0 }); createParticles(x, GROUND_Y, 10, '#a855f7'); createTextParticle(x, GROUND_Y - 60, '🔮 Magicer!', '#a855f7', 12); break;
+        case 'big_monster': miniBosses.push({ x: x, y: GROUND_Y, hp: BIG_MONSTER_HP, maxHp: BIG_MONSTER_HP, speed: BIG_MONSTER_SPD, attackCD: BIG_MONSTER_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'big_monster', animTime: 0, vy: 0 }); createParticles(x, GROUND_Y, 12, '#a3e635'); createTextParticle(x, GROUND_Y - 60, '🦎 Big Monster!', '#a3e635', 12); break;
+        case 'big_summoner': miniBosses.push({ x: x, y: GROUND_Y, hp: BIG_SUMMONER_HP, maxHp: BIG_SUMMONER_HP, speed: BIG_SUMMONER_SPD, attackCD: BIG_SUMMONER_CALL, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'big_summoner', animTime: 0, vy: 0, meleeCD: 0 }); createParticles(x, GROUND_Y, 12, '#8b5cf6'); createTextParticle(x, GROUND_Y - 60, '🔮 Big Summoner!', '#8b5cf6', 12); break;
+        case 'giant_gunner': miniBosses.push({ x: x, y: GROUND_Y, hp: GIANT_GUNNER_HP, maxHp: GIANT_GUNNER_HP, speed: GIANT_GUNNER_SPD, attackCD: GIANT_GUNNER_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'giant_gunner', animTime: 0, vy: 0, bulletCount: 0 }); createParticles(x, GROUND_Y, 12, '#dc2626'); createTextParticle(x, GROUND_Y - 60, '🔫 Giant Gunner!', '#dc2626', 12); break;
+        case 'titan_gunner': miniBosses.push({ x: x, y: GROUND_Y, hp: TITAN_GUNNER_HP, maxHp: TITAN_GUNNER_HP, speed: 0.55, attackCD: TITAN_GUNNER_CD, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'titan_gunner', animTime: 0, vy: 0, bulletCount: 0 }); createParticles(x, GROUND_Y, 14, '#b91c1c'); createTextParticle(x, GROUND_Y - 60, '🔫 Titan Gunner!', '#b91c1c', 12); break;
+        case 'dark_ninja': dummies.push(createDummy(x, { hp: DARK_NINJA_HP, speed: DARK_NINJA_SPD, isDarkNinja: true })); createParticles(x, GROUND_Y, 10, '#a855f7'); createTextParticle(x, GROUND_Y - 60, '🥷 Dark Ninja!', '#a855f7', 12); break;
+        case 'giant': miniBosses.push({ x: x, y: GROUND_Y, hp: GIANT_HP, maxHp: GIANT_HP, speed: 1, attackCD: 60, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'giant', animTime: 0, vy: 0 }); createParticles(x, GROUND_Y, 15, '#a855f7'); createTextParticle(x, GROUND_Y - 60, '💀 Giant!', '#a855f7', 14); break;
+        case 'colossal': miniBosses.push({ x: x, y: GROUND_Y, hp: COLOSSAL_HP, maxHp: COLOSSAL_HP, speed: 1, attackCD: 60, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'colossal', animTime: 0, vy: 0, dmgReduction: COLOSSAL_RESIST }); createParticles(x, GROUND_Y, 18, '#22d3ee'); createTextParticle(x, GROUND_Y - 70, '🌋 Colossal!', '#22d3ee', 14); break;
+        case 'amethyst': miniBosses.push({ x: x, y: GROUND_Y, hp: AMETHYST_HP, maxHp: AMETHYST_HP, speed: AMETHYST_SPD, attackCD: 150, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'amethyst', animTime: 0, vy: 0, state: 'chase', dmgReduction: AMETHYST_RESIST, jumpCount: 0, contactCD: 0 }); createParticles(x, GROUND_Y, 18, '#a855f7'); createTextParticle(x, GROUND_Y - 70, '💠 Amethyst!', '#a855f7', 14); break;
+        case 'shadow_master': miniBosses.push({ x: x, y: GROUND_Y, hp: SHADOW_MASTER_HP, maxHp: SHADOW_MASTER_HP, speed: SHADOW_MASTER_SPD, attackCD: 90, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'shadow_master', animTime: 0, vy: 0, state: 'chase', contactCD: 0, kunaiCD: 90, katanaCD: 60, teleCD: 120, phase: 1 }); createParticles(x, GROUND_Y, 18, '#c084fc'); createTextParticle(x, GROUND_Y - 70, '🌑 Shadow Master!', '#c084fc', 14); break;
+        case 'master_mage': miniBosses.push({ x: x, y: GROUND_Y, hp: MASTER_MAGE_HP, maxHp: MASTER_MAGE_HP, speed: MASTER_MAGE_SPD, attackCD: 120, hitFlash: 0, alive: true, facing: stick.x < x ? -1 : 1, type: 'master_mage', animTime: 0, vy: 0, phase: 1, state: 'chase', rotation: 0, contactCD: 0 }); createParticles(x, GROUND_Y, 20, '#c084fc'); createTextParticle(x, GROUND_Y - 70, '✴ Master Mage!', '#c084fc', 14); break;
+        case 'time_chainer': spawnTimeChainer(); break;
+        case 'novarites': spawnNovarites(); break;
+        case 'santa': spawnSanta(); break;
+        case 'elf': spawnElf(x); break;
+        case 'snowman_enemy': spawnSnowmanEnemy(x); break;
+        case 'lion_dance': sandboxSpawnLion(); break;
+        case 'void_sovereign': spawnVoidBoss(); break;
+        default:
+          if (type.indexOf('void_') === 0) {
+            var vi = VOID_BESTIARY.findIndex(function(v) { return 'void_' + v.id === type; });
+            if (vi >= 0) spawnVoidEnemy(vi);
+          } else if (type.indexOf('fest_') === 0) {
+            var fi = FEST_BESTIARY.findIndex(function(v) { return 'fest_' + v.id === type; });
+            if (fi >= 0) spawnTroupeEnemy(fi);
+          }
+          break;
       }
     };
     window.sandboxSpawnAlly = function(type) {
@@ -8179,11 +8227,19 @@
         case 'crossbow_ally': allies.push({ x: x, y: GROUND_Y - 120, type: 'crossbow_ally', hp: 60, maxHp: 60, attackCD: 90, life: Infinity, hitFlash: 0, alive: true, facing: 1, flyY: GROUND_Y - 120 }); createParticles(x, GROUND_Y - 120, 8, '#3b82f6'); createTextParticle(x, GROUND_Y - 160, '🏹 Crossbow!', '#3b82f6', 12); break;
         case 'tank_ally': allies.push({ x: x, y: GROUND_Y, type: 'tank_ally', hp: 200, maxHp: 200, attackCD: ALLY_ATTACKER_CD, life: Infinity, hitFlash: 0, alive: true, facing: -1, speed: 2.5 }); createParticles(x, GROUND_Y, 10, '#c084fc'); createTextParticle(x, GROUND_Y - 60, '🛡 Tank Ally!', '#c084fc', 14); break;
         case 'titan_ally': allies.push({ x: x, y: GROUND_Y, type: 'titan_ally', hp: 750, maxHp: 750, attackCD: 80, life: Infinity, hitFlash: 0, alive: true, facing: -1, speed: 0.8, state: 'chase', animTime: 0, slamCD: 150, stompCD: 200 }); createParticles(x, GROUND_Y, 15, '#d97706'); createTextParticle(x, GROUND_Y - 60, '⛏ TITAN ALLY!', '#d97706', 16); break;
+        case 'bomb_healer': allies.push({ x: x, y: GROUND_Y, type: 'bomb_healer', hp: 110, maxHp: 110, attackCD: ALLY_BOMB_HEAL_CD, life: ALLY_LIFETIME, hitFlash: 0, alive: true, facing: 1 }); createParticles(x, GROUND_Y, 8, '#4ade80'); createTextParticle(x, GROUND_Y - 60, '💣 Heal Bomb!', '#4ade80', 12); break;
+        case 'cheese_pet': allies.push({ x: x, y: GROUND_Y, type: 'cheese_pet', hp: 90, maxHp: 90, attackCD: CHEESE_PET_CD, life: ALLY_LIFETIME, hitFlash: 0, alive: true, facing: 1 }); createParticles(x, GROUND_Y, 8, '#facc15'); createTextParticle(x, GROUND_Y - 60, '🧀 Cheese Pet!', '#facc15', 12); break;
+        case 'spell_ninja': allies.push({ x: x, y: GROUND_Y, type: 'spell_ninja', hp: 1000, maxHp: 1000, attackCD: 0, kunaiCD: 60, life: Infinity, hitFlash: 0, alive: true, facing: 1, animTime: 0, state: 'idle' }); createParticles(x, GROUND_Y, 12, '#a855f7'); createTextParticle(x, GROUND_Y - 60, '🥷 Spell Ninja!', '#a855f7', 14); break;
       }
     };
     window.sandboxClearAll = function() {
       dummies = []; miniBosses = []; spikes = []; enemyGrenades = []; bullets = []; boss = null; sentinel = null;
       allies = []; allyGunners = []; playerBullets = []; grenades = []; projectiles = [];
+      tcBlasts = []; timeChainTimer = 0; stopTimeChainerMusic();
+      novaStars = []; novaBeam = null; novaNightmare = null; stopNovaritesMusic();
+      lionPlatforms = []; lionTrail = []; lionShock = []; lionClearHazards(); lionFightActive = false; lionFightWon = false; stopLionMusic();
+      santaSpikes = []; santaGamePending = false; frozenTargets = [];
+      amethystBolts = []; masterRunes = []; commander = null; commanderAirstrikes = [];
       createTextParticle(CW / 2, GROUND_Y - 80, '🗑 CLEARED!', '#ef4444', 18);
     };
 
@@ -10060,6 +10116,85 @@
         ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, headY - 14); ctx.quadraticCurveTo(x + 7, headY - 20, x + 2, headY - 27); ctx.stroke();
         ctx.restore();
+      } else if (selectedSkin === 'krampus') {
+        // ---- Krampus: a charred fur cloak, curling ram horns, burning red eyes and a
+        //      lolling tongue, with a sack of toys and a jingle bell at the collar.
+        ctx.save();
+        var ksway = Math.sin(t * 0.1) * 3;
+        // Fur cloak behind the body, ragged at the hem
+        ctx.globalAlpha = 0.96; ctx.fillStyle = '#3b0d0d';
+        ctx.beginPath();
+        ctx.moveTo(x - 15, btY - 2);
+        ctx.quadraticCurveTo(x - 30, bbY - 6, x - 24 + ksway, bbY + 28);
+        ctx.lineTo(x - 12 + ksway, bbY + 22);
+        ctx.lineTo(x - 4 + ksway, bbY + 30);
+        ctx.lineTo(x + 4 + ksway, bbY + 22);
+        ctx.lineTo(x + 12 + ksway, bbY + 30);
+        ctx.lineTo(x + 24 + ksway, bbY + 24);
+        ctx.quadraticCurveTo(x + 30, bbY - 6, x + 15, btY - 2);
+        ctx.closePath(); ctx.fill();
+        // Fur collar around the neck
+        ctx.globalAlpha = 1; ctx.fillStyle = '#1c0a0a';
+        ctx.beginPath();
+        ctx.moveTo(x - 18, btY + 4);
+        ctx.lineTo(x - 8, btY - 6);
+        ctx.lineTo(x, btY + 4);
+        ctx.lineTo(x + 8, btY - 6);
+        ctx.lineTo(x + 18, btY + 4);
+        ctx.lineTo(x + 12, btY + 16);
+        ctx.lineTo(x - 12, btY + 16);
+        ctx.closePath(); ctx.fill();
+        // Sack of toys slung over the back
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.ellipse(x - 24 * facing, btY + 26, 13, 17, 0.3 * facing, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath(); ctx.ellipse(x - 26 * facing, btY + 18, 6, 4, 0.3 * facing, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x - 20 * facing, btY + 10); ctx.lineTo(x - 12 * facing, btY + 4); ctx.stroke();
+        // Horns: two curling ram horns, ridged
+        ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x - 10, headY - 10);
+        ctx.quadraticCurveTo(x - 26, headY - 24, x - 17, headY - 38);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + 10, headY - 10);
+        ctx.quadraticCurveTo(x + 26, headY - 24, x + 17, headY - 38);
+        ctx.stroke();
+        ctx.strokeStyle = '#78716c'; ctx.lineWidth = 1.6;
+        for (var khi = 0; khi < 3; khi++) {
+          ctx.beginPath();
+          ctx.moveTo(x - 16 - khi * 2, headY - 14 - khi * 6);
+          ctx.lineTo(x - 10 - khi * 2, headY - 16 - khi * 6);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x + 16 + khi * 2, headY - 14 - khi * 6);
+          ctx.lineTo(x + 10 + khi * 2, headY - 16 - khi * 6);
+          ctx.stroke();
+        }
+        // Burning red eyes
+        ctx.globalAlpha = 0.95; ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(x - 5, headY - 1, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 5, headY - 1, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(x - 5, headY - 1, 1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 5, headY - 1, 1, 0, Math.PI * 2); ctx.fill();
+        // Long lolling tongue
+        ctx.globalAlpha = 1;
+        var ktongue = Math.sin(t * 0.16) * 2;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(x - 3, headY + 7);
+        ctx.quadraticCurveTo(x + 2, headY + 20 + ktongue, x + (6 + ktongue) * facing, headY + 24 + ktongue);
+        ctx.quadraticCurveTo(x + 7, headY + 17 + ktongue, x + 3, headY + 7);
+        ctx.closePath(); ctx.fill();
+        // Jingle bell at the collar
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(x, btY + 8, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 1, btY + 7, 2, 2);
+        ctx.fillRect(x - 3, btY + 10, 6, 1.5);
+        ctx.restore();
       }
       // Sir-Cosmic's helmet is its own pass, after the skins, so it lands on any skin.
       if (selectedChar === 'sir_cosmic') {
@@ -11797,6 +11932,7 @@
     function dealDamageToDummy(d, dmg, source) {
       dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1)); d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && d.alive && d.hp > 0) chillTarget(d);
+      if (selectedSkin === 'krampus' && d.alive && d.hp > 0) chillTarget(d);
       const c = source === 'dash' ? '#22d3ee' : source === 'grenade' ? '#f97316' : source === 'shoot' ? '#4ade80' : source === 'kick' ? '#fb7185' : '#facc15';
       createTextParticle(d.x, GROUND_Y - 55, '-' + dmg, c, 14);
       createParticles(d.x, GROUND_Y - 30, 6, c);
@@ -11928,6 +12064,7 @@
       }
       mb.hp -= dmg; mb.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && mb.hp > 0) chillTarget(mb);
+      if (selectedSkin === 'krampus' && mb.hp > 0) chillTarget(mb);
       if (mb.type === 'santa') {
         // Phase 1 ends at zero and he rises colder, not dead. Phase 2 is the real end.
         if (mb.phase === 1) { mb.hp = 0; return; }
@@ -18625,8 +18762,7 @@
       document.getElementById('gameoverScreen').classList.add('hidden');
       document.getElementById('cutsceneScreen').classList.add('hidden');
       document.getElementById('cutsceneUI').style.display = '';
-      document.getElementById('sandboxPanel').classList.add('hidden');
-      var sbT2 = document.getElementById('sandboxToggleBtn'); if (sbT2) sbT2.classList.add('hidden');
+      sandboxSetUIVisible(false);
       var instr = document.getElementById('instructions'); if (instr) instr.classList.add('hidden');
       campaignMode = false; activeCampaignType = 'fighter'; victoryMode = false;
       if (!isCharBought(selectedChar)) selectedChar = 'fighter';
@@ -19068,9 +19204,32 @@
     }
     var sandboxToggleBtn = document.getElementById('sandboxToggleBtn');
     if (sandboxToggleBtn) sandboxToggleBtn.addEventListener('click', function() {
-      var p = document.getElementById('sandboxPanel');
-      var hiddenNow = p.classList.toggle('hidden');
-      sandboxToggleBtn.textContent = hiddenNow ? '🧪 SHOW UI' : '🧪 HIDE UI';
+      // Hide or show the other three corner icons and both panels; this icon stays.
+      sandboxUIHidden = !sandboxUIHidden;
+      ['sandboxEnemyBtn', 'sandboxAllyBtn', 'sandboxClearBtn'].forEach(function(id) {
+        var b = document.getElementById(id); if (b) b.classList.toggle('hidden', sandboxUIHidden);
+      });
+      if (sandboxUIHidden) {
+        var ep = document.getElementById('sandboxPanel'); if (ep) ep.classList.add('hidden');
+        var ap = document.getElementById('sandboxAllyPanel'); if (ap) ap.classList.add('hidden');
+      }
+      sandboxToggleBtn.textContent = sandboxUIHidden ? '👁' : '🙈';
+    });
+    var sbEnemyBtn = document.getElementById('sandboxEnemyBtn');
+    if (sbEnemyBtn) sbEnemyBtn.addEventListener('click', function() {
+      var ep = document.getElementById('sandboxPanel'); var ap = document.getElementById('sandboxAllyPanel');
+      if (ap) ap.classList.add('hidden');
+      if (ep) ep.classList.remove('hidden');
+    });
+    var sbAllyBtn = document.getElementById('sandboxAllyBtn');
+    if (sbAllyBtn) sbAllyBtn.addEventListener('click', function() {
+      var ep = document.getElementById('sandboxPanel'); var ap = document.getElementById('sandboxAllyPanel');
+      if (ep) ep.classList.add('hidden');
+      if (ap) ap.classList.remove('hidden');
+    });
+    var sbClearBtn = document.getElementById('sandboxClearBtn');
+    if (sbClearBtn) sbClearBtn.addEventListener('click', function() {
+      window.sandboxClearAll();
     });
 
     // ==================== SLAYER ABILITIES ====================
@@ -20983,6 +21142,31 @@
         levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent';
       }
       updateHPBar(); updateEXPBar(); updateShieldBar();
+    }
+    // Sandbox version of the lion: same fight, without the permanent max-level boost.
+    function sandboxSpawnLion() {
+      LION_HP = lionMaxHp();
+      LION_HP_2 = Math.max(1000, Math.round(LION_HP * 0.55 / 10) * 10);
+      miniBosses.push({
+        x: CW / 2, y: LION_FLOAT_Y, hp: LION_HP, maxHp: LION_HP,
+        speed: 1.5, attackCD: 45, hitFlash: 0, alive: true, facing: -1,
+        type: 'lion_dance', animTime: 0, vy: 0, state: 'hover', phase: 1,
+        cast: 0, atkCount: 0, mouth: 0, spin: 0, y0: LION_FLOAT_Y, x0: CW / 2,
+        bag: [], move: null, hitDone: false
+      });
+      lionClearHazards();
+      gracePeriod = 40;
+      lionPlatforms = [
+        { x: CW / 2 - 210, y: LION_PLATFORM_Y, w: 154, h: 14, phase: 0 },
+        { x: CW / 2 + 210, y: LION_PLATFORM_Y, w: 154, h: 14, phase: Math.PI }
+      ];
+      lionTrail = []; lionShock = []; lionFightWon = false; lionFightActive = true;
+      createTextParticle(CW / 2, 58, '🦁 LION DANCE — ' + LION_HP + ' HP', '#fde68a', 26);
+      createTextParticle(CW / 2, 90, '🥁 RIDE THE DRUMS · READ THE WIND-UP · HIT THE HEAD', '#fdba74', 12);
+      createTextParticle(CW / 2, 114, 'PHASE 2 AT 0 HP: ' + LION_HP_2 + ' HP', '#f87171', 11);
+      createExplosion(CW / 2, LION_FLOAT_Y, 120, '#f59e0b');
+      createParticles(CW / 2, LION_FLOAT_Y, 50, '#fbbf24');
+      startLionMusic();
     }
     function spawnLionDance() {
       maxOutPlayerForLion();
