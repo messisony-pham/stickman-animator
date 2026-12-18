@@ -18572,78 +18572,165 @@
         ctx.setLineDash([]);
         ctx.restore();
       }
-      // The Yeti rig: square arm blocks, square leg blocks, one long body block, one circle head.
+      // The Yeti rig (R15 style): rectangle limbs on shoulder, elbow, hip and knee joints.
+      // He looks like a yeti: shaggy ice fur, furry shoulders, long arms with claws,
+      // clawed feet, a round furry head with a brow, wide muzzle and two big fangs.
       var fy = GROUND_Y - (mb.yetiAir || 0);
       var hit = mb.hitFlash > 0;
-      var ice = hit ? '#ffffff' : '#bfdbfe';
-      var iceDark = hit ? '#f1f5f9' : '#93c5fd';
-      var iceLight = hit ? '#ffffff' : '#e0f2fe';
-      var step = Math.sin(mb.animTime * 0.11);
-      var walkBob = (mb.state === 'chase') ? Math.abs(step) * 4 : 0;
-      var by = fy - 168 - walkBob;
-      var bodyW = 66, bodyH = 100;
+      var fur = hit ? '#ffffff' : '#dbeafe';
+      var furShade = hit ? '#f1f5f9' : '#93c5fd';
+      var furDark = hit ? '#ffffff' : '#60a5fa';
+      var outline = hit ? '#ffffff' : '#e0f2fe';
+      var st = mb.state;
+      var moving = (st === 'chase');
+      var cyc = mb.animTime * 0.17;
+      var sw = Math.sin(cyc);
+      var amp = moving ? 1 : 0.22;
+      var s = sw * amp;
+      var bob = moving ? Math.abs(Math.cos(cyc)) * 5 : Math.sin(mb.animTime * 0.06) * 2;
+      // R15 run pose: left and right hips and shoulders swing in opposite pairs.
+      var hipL = -s * 0.62, hipR = s * 0.62;
+      var kneeL = Math.max(0, -s) * 0.9 + 0.14, kneeR = Math.max(0, s) * 0.9 + 0.14;
+      var shL = s * 0.55, shR = -s * 0.55;
+      var elL = -0.42 - Math.max(0, s) * 0.3, elR = -0.42 - Math.max(0, -s) * 0.3;
+      var lean = moving ? 0.1 : 0.02;
+      if (st === 'punch') {
+        var pp = mb.cast <= 24 ? Math.min(1, mb.cast / 24) : Math.max(0, 1 - (mb.cast - 24) / 14);
+        hipL = 0.3; hipR = -0.3; kneeL = 0.25; kneeR = 0.2;
+        shR = -1.5 * pp; elR = -0.05; shL = 0.7 * pp; elL = -0.6;
+        lean = 0.2 * pp;
+      } else if (st === 'stomp') {
+        var sp = mb.cast < 24 ? -1 : 1;
+        hipL = -0.18; hipR = 0.18; kneeL = 0.3; kneeR = 0.3;
+        shL = sp < 0 ? -2.5 : 0.5; shR = sp < 0 ? -2.5 : 0.5;
+        elL = sp < 0 ? -0.2 : -0.7; elR = sp < 0 ? -0.2 : -0.7;
+        lean = sp < 0 ? -0.08 : 0.16;
+      } else if (st === 'boulder') {
+        var bp = mb.cast < 26 ? Math.min(1, mb.cast / 20) : 1;
+        hipL = 0.22; hipR = -0.22; kneeL = 0.25; kneeR = 0.2;
+        shR = mb.cast < 26 ? 2.1 * bp : -1.6; elR = mb.cast < 26 ? -0.9 : -0.05;
+        shL = -0.5; elL = -0.5; lean = mb.cast < 26 ? -0.08 : 0.14;
+      } else if (st === 'breath') {
+        hipL = 0.16; hipR = -0.16; kneeL = 0.22; kneeR = 0.22;
+        shL = -1.05; shR = -1.05; elL = -0.25; elR = -0.25; lean = 0.16;
+      } else if (st === 'leap') {
+        var airUp = mb.cast < 34;
+        hipL = airUp ? -0.55 : -0.2; hipR = airUp ? 0.55 : 0.2;
+        kneeL = airUp ? 1.0 : 0.35; kneeR = airUp ? 1.0 : 0.35;
+        shL = airUp ? -2.3 : -0.6; shR = airUp ? -2.3 : -0.6;
+        elL = -0.3; elR = -0.3; lean = airUp ? 0.14 : 0.05;
+      } else if (st === 'avalanche' || st === 'spikes' || st === 'rain' || st === 'armor' || st === 'call') {
+        var wave = Math.sin(mb.animTime * 0.25);
+        hipL = -0.18; hipR = 0.18; kneeL = 0.32; kneeR = 0.32;
+        shL = -2.4 + wave * 0.12; shR = -2.4 - wave * 0.12;
+        elL = -0.35; elR = -0.35; lean = -0.06;
+      }
+      // Ground shadow
       ctx.fillStyle = 'rgba(15,23,42,0.25)';
-      ctx.beginPath(); ctx.ellipse(dx, GROUND_Y + 4, 78, 13, 0, 0, Math.PI * 2); ctx.fill();
-      var legLiftL = (mb.state === 'chase' && step > 0) ? step * 10 : 0;
-      var legLiftR = (mb.state === 'chase' && step < 0) ? -step * 10 : 0;
-      // 4 square leg blocks: left thigh, left shin, right thigh, right shin
-      ctx.fillStyle = iceDark;
-      ctx.fillRect(dx - 36, by + bodyH - 4 + legLiftL, 30, 34);
-      ctx.fillStyle = ice;
-      ctx.fillRect(dx - 38, by + bodyH + 30 + legLiftL, 34, 34);
-      ctx.fillStyle = iceDark;
-      ctx.fillRect(dx + 6, by + bodyH - 4 + legLiftR, 30, 34);
-      ctx.fillStyle = ice;
-      ctx.fillRect(dx + 4, by + bodyH + 30 + legLiftR, 34, 34);
-      // One long square body block
-      ctx.fillStyle = ice;
-      ctx.fillRect(dx - bodyW / 2, by, bodyW, bodyH);
-      ctx.strokeStyle = iceLight; ctx.lineWidth = 3;
-      ctx.strokeRect(dx - bodyW / 2, by, bodyW, bodyH);
-      // Frost fur strokes on the body
+      ctx.beginPath(); ctx.ellipse(dx, GROUND_Y + 4, 82, 14, 0, 0, Math.PI * 2); ctx.fill();
+      var hipY = fy - 112 - bob;
+      // Draw the rig in local space: +x is the way he faces, and every limb pivots at its joint.
+      ctx.save();
+      ctx.translate(dx, hipY);
+      ctx.scale(mb.facing < 0 ? -1 : 1, 1);
+      var TH = 54, SH = 52, UP = 54, FA = 56; // rectangle lengths: thigh, shin, upper arm, forearm
+      function yLimb(jx, jy, a1, a2, len1, len2, w1, w2, c1, c2, handW, handH, claw) {
+        // Upper rectangle pivots at (jx, jy); the lower one pivots at the knee or elbow.
+        ctx.save(); ctx.translate(jx, jy); ctx.rotate(a1);
+        ctx.fillStyle = c1; ctx.fillRect(-w1 / 2, 0, w1, len1);
+        ctx.strokeStyle = outline; ctx.lineWidth = 2.5; ctx.strokeRect(-w1 / 2, 0, w1, len1);
+        // Shaggy fur tufts on the outer edges
+        ctx.fillStyle = furDark;
+        ctx.beginPath(); ctx.moveTo(-w1 / 2, len1 * 0.35); ctx.lineTo(-w1 / 2 - 7, len1 * 0.45); ctx.lineTo(-w1 / 2, len1 * 0.55); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(w1 / 2, len1 * 0.6); ctx.lineTo(w1 / 2 + 7, len1 * 0.7); ctx.lineTo(w1 / 2, len1 * 0.8); ctx.closePath(); ctx.fill();
+        ctx.translate(0, len1); ctx.rotate(a2);
+        ctx.fillStyle = c2; ctx.fillRect(-w2 / 2, 0, w2, len2);
+        ctx.strokeStyle = outline; ctx.lineWidth = 2.5; ctx.strokeRect(-w2 / 2, 0, w2, len2);
+        ctx.beginPath(); ctx.moveTo(-w2 / 2, len2 * 0.4); ctx.lineTo(-w2 / 2 - 6, len2 * 0.5); ctx.lineTo(-w2 / 2, len2 * 0.6); ctx.closePath(); ctx.fill();
+        // Joint cap
+        ctx.fillStyle = furShade; ctx.beginPath(); ctx.arc(0, 0, w2 / 2 + 1, 0, Math.PI * 2); ctx.fill();
+        // Hand block or foot rectangle at the end
+        ctx.fillStyle = c2; ctx.fillRect(-handW / 2, len2 - 2, handW, handH);
+        ctx.strokeStyle = outline; ctx.lineWidth = 2.5; ctx.strokeRect(-handW / 2, len2 - 2, handW, handH);
+        ctx.fillStyle = '#f8fafc';
+        if (claw) {
+          ctx.beginPath(); ctx.moveTo(handW / 2 - 2, len2 + handH - 2); ctx.lineTo(handW / 2 + 10, len2 + handH + 6); ctx.lineTo(handW / 2 - 8, len2 + handH - 2); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(handW / 2 - 2, len2 - 2); ctx.lineTo(handW / 2 + 9, len2 - 8); ctx.lineTo(handW / 2 - 8, len2 - 2); ctx.closePath(); ctx.fill();
+        } else {
+          // Three claws on the front of the foot
+          ctx.fillRect(handW / 2 - 8, len2 + handH - 8, 6, 8);
+          ctx.fillRect(handW / 2 - 15, len2 + handH - 8, 5, 8);
+        }
+        ctx.restore();
+      }
+      // Back leg (left) and back arm (left)
+      yLimb(-17, 0, hipL, kneeL, TH, SH, 30, 26, furShade, fur, 38, 14, false);
+      yLimb(-42, -96, shL, elL, UP, FA, 28, 26, furShade, fur, 30, 26, true);
+      // Pelvis rectangle
+      ctx.fillStyle = furShade; ctx.fillRect(-34, -24, 68, 32);
+      ctx.strokeStyle = outline; ctx.lineWidth = 2.5; ctx.strokeRect(-34, -24, 68, 32);
+      // Torso long rectangle, leaning forward from the hips
+      ctx.save();
+      ctx.rotate(lean);
+      ctx.fillStyle = fur; ctx.fillRect(-38, -110, 76, 90);
+      ctx.strokeStyle = outline; ctx.lineWidth = 3; ctx.strokeRect(-38, -110, 76, 90);
+      // Shaggy chest fur along the bottom of the torso
+      ctx.fillStyle = furDark;
+      ctx.beginPath();
+      for (var fi2 = 0; fi2 < 5; fi2++) {
+        var fxx = -30 + fi2 * 14;
+        ctx.moveTo(fxx, -34); ctx.lineTo(fxx + 7, -18 - (fi2 % 2) * 6); ctx.lineTo(fxx + 14, -34); ctx.closePath();
+      }
+      ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
-      for (var fis = 0; fis < 4; fis++) {
-        ctx.beginPath();
-        ctx.moveTo(dx - 24 + (fis % 2) * 30, by + 20 + fis * 18);
-        ctx.lineTo(dx - 10 + (fis % 2) * 30, by + 28 + fis * 18);
-        ctx.stroke();
+      for (var fs2 = 0; fs2 < 3; fs2++) {
+        ctx.beginPath(); ctx.moveTo(-22, -96 + fs2 * 18); ctx.lineTo(-4, -88 + fs2 * 18); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(8, -92 + fs2 * 18); ctx.lineTo(24, -84 + fs2 * 18); ctx.stroke();
       }
-      // 4 square arm blocks: 2 left, 2 right. The front arm reaches out on a punch.
-      var reach = 0;
-      if (mb.state === 'punch') {
-        var p1 = Math.min(1, mb.cast / 24);
-        var p2 = mb.cast > 24 ? Math.max(0, 1 - (mb.cast - 24) / 14) : p1;
-        reach = p2 * 46;
-      }
-      var armY = by + 14;
-      var swing = Math.sin(mb.animTime * 0.11) * 6;
-      // Left upper arm + left forearm
-      ctx.fillStyle = iceDark; ctx.fillRect(dx - bodyW / 2 - 30, armY + swing, 30, 30);
-      ctx.fillStyle = ice; ctx.fillRect(dx - bodyW / 2 - 38 - (mb.facing < 0 ? reach : 0), armY + 32 + swing - (mb.facing < 0 ? reach * 0.4 : 0), 34, 34);
-      // Right upper arm + right forearm
-      ctx.fillStyle = iceDark; ctx.fillRect(dx + bodyW / 2, armY - swing, 30, 30);
-      ctx.fillStyle = ice; ctx.fillRect(dx + bodyW / 2 + 4 + (mb.facing > 0 ? reach : 0), armY + 32 - swing - (mb.facing > 0 ? reach * 0.4 : 0), 34, 34);
-      // One circle head
-      var headY = by - 30;
-      ctx.fillStyle = ice; ctx.beginPath(); ctx.arc(dx, headY, 30, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = iceLight; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(dx, headY, 30, 0, Math.PI * 2); ctx.stroke();
-      // Face: glowing eyes, heavy brow, fanged mouth
+      // Furry shoulder pads at the top corners
+      ctx.fillStyle = furShade;
+      ctx.beginPath(); ctx.moveTo(-38, -110); ctx.lineTo(-56, -104); ctx.lineTo(-47, -86); ctx.lineTo(-38, -92); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(38, -110); ctx.lineTo(56, -104); ctx.lineTo(47, -86); ctx.lineTo(38, -92); ctx.closePath(); ctx.fill();
+      // Circle head with a yeti face
+      var headY = -144;
+      ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(0, headY, 33, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = outline; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, headY, 33, 0, Math.PI * 2); ctx.stroke();
+      // Fur tuft on the crown
+      ctx.fillStyle = furDark;
+      ctx.beginPath(); ctx.moveTo(-11, headY - 29); ctx.lineTo(-3, headY - 45); ctx.lineTo(3, headY - 32); ctx.lineTo(12, headY - 42); ctx.lineTo(14, headY - 27); ctx.closePath(); ctx.fill();
+      // Heavy icy brow over glowing eyes
+      ctx.fillStyle = furShade;
+      ctx.beginPath(); ctx.moveTo(-25, headY - 14); ctx.lineTo(-4, headY - 8); ctx.lineTo(-4, headY - 1); ctx.lineTo(-26, headY - 6); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(25, headY - 14); ctx.lineTo(4, headY - 8); ctx.lineTo(4, headY - 1); ctx.lineTo(26, headY - 6); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(dx - 11, headY - 3, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(dx + 11, headY - 3, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-12, headY - 1, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(12, headY - 1, 5.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(dx - 11, headY - 3, 2, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(dx + 11, headY - 3, 2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(dx - 20, headY - 12); ctx.lineTo(dx - 5, headY - 7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(dx + 20, headY - 12); ctx.lineTo(dx + 5, headY - 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-12, headY - 1, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(12, headY - 1, 2.4, 0, Math.PI * 2); ctx.fill();
+      // Muzzle, wide mouth, nose and two big fangs
+      ctx.fillStyle = furShade;
+      ctx.beginPath(); ctx.ellipse(0, headY + 14, 19, 13, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#1e3a8a';
-      ctx.beginPath(); ctx.ellipse(dx, headY + 13, 15, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, headY + 15, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f8fafc';
-      ctx.beginPath(); ctx.moveTo(dx - 9, headY + 10); ctx.lineTo(dx - 5, headY + 21); ctx.lineTo(dx - 1, headY + 11); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(dx + 1, headY + 11); ctx.lineTo(dx + 5, headY + 21); ctx.lineTo(dx + 9, headY + 10); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-11, headY + 11); ctx.lineTo(-7, headY + 25); ctx.lineTo(-2, headY + 12); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(2, headY + 12); ctx.lineTo(7, headY + 25); ctx.lineTo(11, headY + 11); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(0, headY + 5, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); // end torso lean
+      // Front leg (right)
+      yLimb(17, 0, hipR, kneeR, TH, SH, 30, 26, fur, furShade, 38, 14, false);
+      // Front arm (right), swung from the shoulder inside the leaning torso frame
+      ctx.save();
+      ctx.rotate(lean);
+      yLimb(42, -96, shR, elR, UP, FA, 28, 26, fur, furShade, 30, 26, true);
+      ctx.restore();
+      ctx.restore(); // end local space
+      // Screen-space head height for the HP plate (the rig is drawn flipped when he faces left)
+      var headScreenY = hipY - 144;
       // HP plate and shield bar over the head
-      var bw = 168, bxp = dx - bw / 2, byp = headY - 62;
+      var bw = 168, bxp = dx - bw / 2, byp = headScreenY - 62;
       ctx.fillStyle = '#0f172a'; ctx.fillRect(bxp - 2, byp - 2, bw + 4, 14);
       ctx.fillStyle = mb.yetiShield > 0 ? '#38bdf8' : '#7dd3fc';
       ctx.fillRect(bxp, byp, bw * Math.max(0, mb.hp / mb.maxHp), 10);
