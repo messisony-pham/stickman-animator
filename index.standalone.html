@@ -8134,6 +8134,7 @@
       ['dark_ninja', '🥷 Dark Ninja'], ['giant', '💀 Giant'], ['colossal', '🌋 Colossal'], ['amethyst', '💠 Amethyst'],
       ['shadow_master', '🌑 Shadow Master'], ['master_mage', '✴ Master Mage'], ['time_chainer', '⏳ Time Chainer'], ['novarites', '🌠 Novarites'],
       ['santa', '🎅 Santa'], ['elf', '🎁 Elf'], ['snowman_enemy', '⛄ Snowman'], ['lion_dance', '🦁 Lion Dance'],
+      ['yeti', '🧊 Yeti Boss'],
       ['void_sovereign', '👑 Void Sovereign'],
       ['void_drift', '🌌 Void Drift'], ['void_crawler', '🌌 Void Crawler'], ['void_spitter', '🌌 Void Spitter'], ['void_lurker', '🌌 Void Lurker'], ['void_sentinel', '🌌 Void Sentinel'],
       ['void_brute', '🌌 Void Brute'], ['void_weaver', '🌌 Void Weaver'], ['void_reaver', '🌌 Void Reaver'], ['void_colossus', '🌌 Void Colossus'], ['void_monarch', '🌌 Void Monarch'],
@@ -8204,6 +8205,7 @@
         case 'elf': spawnElf(x); break;
         case 'snowman_enemy': spawnSnowmanEnemy(x); break;
         case 'lion_dance': sandboxSpawnLion(); break;
+        case 'yeti': spawnYetiBoss(); break;
         case 'void_sovereign': spawnVoidBoss(); break;
         default:
           if (type.indexOf('void_') === 0) {
@@ -8240,6 +8242,7 @@
       lionPlatforms = []; lionTrail = []; lionShock = []; lionClearHazards(); lionFightActive = false; lionFightWon = false; stopLionMusic();
       santaSpikes = []; santaGamePending = false; frozenTargets = [];
       amethystBolts = []; masterRunes = []; commander = null; commanderAirstrikes = [];
+      yetiHazards = []; yetiShockwaves = [];
       createTextParticle(CW / 2, GROUND_Y - 80, '🗑 CLEARED!', '#ef4444', 18);
     };
 
@@ -8991,6 +8994,19 @@
       if (bullets.length === 0) return;
       bullets.forEach(b => {
         if (!b.alive) return;
+        if (b.isYeti) {
+          if (b.yetiKind === 'boulder') {
+            ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x - 4, b.y - 4, 4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy || 0, b.vx || 1));
+            ctx.fillStyle = '#e0f2fe';
+            ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, 4); ctx.lineTo(-2, 0); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          return;
+        }
         if (b.kunai) {
           // The other universe throws steel, not magic: a spinning kunai with a violet wrap.
           ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy || 0, b.vx || 1));
@@ -10972,6 +10988,7 @@
       if (!mb.alive) return;
       const dx = mb.x + (mb.hitFlash > 0 ? Math.sin(time * 3.2) * 4 * Math.min(1, mb.hitFlash / 6) * (mb.x > stick.x ? 1 : -1) : 0);
       if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { drawChristmasBoss(mb, dx); return; }
+      if (mb.type === 'yeti') { drawYetiBoss(mb, dx); return; }
       // The void bestiary is one family with its own rig and HP plate.
       if (mb.type && mb.type.indexOf('void_') === 0) { drawVoidEnemy(mb, dx); return; }
       // The festival troupe, and the secret boss that leads it.
@@ -12062,6 +12079,18 @@
         createTextParticle(stick.x, stick.y - 92, '↩ DEFLECTED ' + defl, '#7dd3fc', 12);
         return;
       }
+      // The Yeti's Ice Armor soaks damage until it breaks.
+      if (mb.type === 'yeti' && mb.yetiShield > 0 && source !== 'ban') {
+        var yAbsorb = Math.min(mb.yetiShield, dmg);
+        mb.yetiShield -= yAbsorb; dmg -= yAbsorb;
+        createTextParticle(mb.x, GROUND_Y - 250, '🛡 ICE ARMOR -' + yAbsorb, '#7dd3fc', 14);
+        if (mb.yetiShield <= 0) {
+          mb.yetiShield = 0;
+          createTextParticle(mb.x, GROUND_Y - 280, '🛡 ICE ARMOR BROKEN', '#e0f2fe', 18);
+          createExplosion(mb.x, GROUND_Y - 120, 100, '#7dd3fc');
+        }
+        if (dmg <= 0) { mb.hitFlash = 4; return; }
+      }
       mb.hp -= dmg; mb.hitFlash = 6; vampireHeal(dmg);
       if (selectedSkin === 'ice_golem' && mb.hp > 0) chillTarget(mb);
       if (selectedSkin === 'krampus' && mb.hp > 0) chillTarget(mb);
@@ -12137,6 +12166,10 @@
           checkUltimateUnlock();
           return;
         }
+        if (mb.type === 'yeti') {
+          yetiHazards = []; yetiShockwaves = [];
+          bullets = bullets.filter(function (b) { return !b.isYeti; });
+        }
         mb.alive = false;
         // Breaking him for good frees anyone still chained.
         if (mb.type === 'time_chainer') { timeChainTimer = 0; }
@@ -12150,13 +12183,13 @@
           if (gameMode !== 'sandbox') { spawnZombie(mb.x, true); createTextParticle(mb.x, GROUND_Y - 100, '🧟 RISES!', '#22c55e', 14); }
           checkUltimateUnlock(); checkBossSpawn(); checkCampaignWin();
         } else {
-          const pts = mb.type === 'tank' ? 40 : mb.type === 'boss' ? 100 : mb.type === 'colossal' ? 300 : mb.type === 'giant' ? 150 : mb.type === 'time_chainer' ? 1500 : mb.type === 'novarites' ? 3000 : mb.type === 'amethyst' ? 800 : mb.type === 'titan_gunner' ? 400 : 20;
+          const pts = mb.type === 'tank' ? 40 : mb.type === 'boss' ? 100 : mb.type === 'colossal' ? 300 : mb.type === 'giant' ? 150 : mb.type === 'time_chainer' ? 1500 : mb.type === 'novarites' ? 3000 : mb.type === 'amethyst' ? 800 : mb.type === 'titan_gunner' ? 400 : mb.type === 'yeti' ? 5000 : 20;
           kills++; totalKills++; scoreEl.textContent = score; killsEl.textContent = kills;
           // A mini-boss is a boss for energy purposes: half a point.
           if (gameMode !== 'sandbox') addEnergyForBoss();
           if (gameMode !== 'sandbox') { grantPoints(Math.floor((10 + getShopUpgradeEffect('coinBoost')) * easyPointMult()), true); score += pts; }
-          var killName = mb.type === 'time_chainer' ? '⏳ TIME CHAINER BROKEN' : mb.type === 'novarites' ? '🌠 NOVARITES VANQUISHED' : mb.type === 'amethyst' ? '💠 AMETHYST SHATTERED' : mb.type === 'titan_gunner' ? '🔫 TITAN GUNNER' : mb.type === 'giant' ? '💀 GIANT' : mb.type === 'colossal' ? '🌋 COLOSSAL' : mb.type === 'tank' ? '🛡 TANK' : mb.type === 'boss' ? '💀 BOSS' : mb.type === 'titan' ? '⛏ TITAN' : mb.type === 'big_gunner' ? '🔫 BIG GUN' : mb.type === 'sniper' ? '🎯 SNIPER' : mb.type === 'medic' ? '➕ MEDIC' : mb.type === 'giant_gunner' ? '🔫 GIANT GUNNER' : mb.type === 'milkson' ? '🥛 MILKSON' : '⚡ SPEED';
-          createParticles(mb.x, GROUND_Y - 30, 25, mb.type === 'time_chainer' ? '#fbbf24' : mb.type === 'tank' ? '#c084fc' : mb.type === 'boss' ? '#a855f7' : mb.type === 'titan' ? '#b45309' : mb.type === 'big_gunner' ? '#dc2626' : mb.type === 'sniper' ? '#eab308' : mb.type === 'medic' ? '#f8fafc' : mb.type === 'giant_gunner' ? '#dc2626' : mb.type === 'milkson' ? '#ef4444' : '#fb923c');
+          var killName = mb.type === 'yeti' ? '🧊 YETI' : mb.type === 'time_chainer' ? '⏳ TIME CHAINER BROKEN' : mb.type === 'novarites' ? '🌠 NOVARITES VANQUISHED' : mb.type === 'amethyst' ? '💠 AMETHYST SHATTERED' : mb.type === 'titan_gunner' ? '🔫 TITAN GUNNER' : mb.type === 'giant' ? '💀 GIANT' : mb.type === 'colossal' ? '🌋 COLOSSAL' : mb.type === 'tank' ? '🛡 TANK' : mb.type === 'boss' ? '💀 BOSS' : mb.type === 'titan' ? '⛏ TITAN' : mb.type === 'big_gunner' ? '🔫 BIG GUN' : mb.type === 'sniper' ? '🎯 SNIPER' : mb.type === 'medic' ? '➕ MEDIC' : mb.type === 'giant_gunner' ? '🔫 GIANT GUNNER' : mb.type === 'milkson' ? '🥛 MILKSON' : '⚡ SPEED';
+          createParticles(mb.x, GROUND_Y - 30, 25, mb.type === 'yeti' ? '#bae6fd' : mb.type === 'time_chainer' ? '#fbbf24' : mb.type === 'tank' ? '#c084fc' : mb.type === 'boss' ? '#a855f7' : mb.type === 'titan' ? '#b45309' : mb.type === 'big_gunner' ? '#dc2626' : mb.type === 'sniper' ? '#eab308' : mb.type === 'medic' ? '#f8fafc' : mb.type === 'giant_gunner' ? '#dc2626' : mb.type === 'milkson' ? '#ef4444' : '#fb923c');
           createTextParticle(mb.x, GROUND_Y - 80, killName + (gameMode === 'sandbox' ? ' DOWN!' : ' DOWN! +' + pts), '#facc15', 16);
           if (gameMode !== 'sandbox' && Math.random() < 0.4) pickups.push(createPickup(mb.x, GROUND_Y));
           checkUltimateUnlock(); checkBossSpawn(); checkCampaignWin();
@@ -12599,6 +12632,8 @@
         if (mb.hitFlash > 0) mb.hitFlash--;
         // Santa, his helpers and his snowmen fight with their own moves.
         if (mb.type === 'santa' || mb.type === 'elf' || mb.type === 'snowman_enemy') { updateChristmasEnemy(mb, dist); return; }
+        // The Ice Age Yeti: a block-built giant with ten ice abilities.
+        if (mb.type === 'yeti') { updateYetiBoss(mb, dist); return; }
         // The ten void enemies share one brain with four archetypes.
         if (mb.type && mb.type.indexOf('void_') === 0) { updateVoidEnemy(mb, dist); return; }
         // The ten festival-troupe enemies share theirs too.
@@ -18257,6 +18292,7 @@
     // Surviving it is one half of Absolute's unlock.
     function finishIceAgeWin() {
       iceAgeActive = false; iceAgeWon = true;
+      yetiHazards = []; yetiShockwaves = [];
       try { localStorage.setItem('sm_iceAgeSurvived', '1'); } catch (e) {}
       bossPoints += 8; grantPoints(1500, true); addCandy(30); savePoints();
       superIceCosmo += 2; saveIceCosmo();
@@ -18296,11 +18332,332 @@
       miniBosses = []; dummies = []; bullets = []; enemyGrenades = []; pickups = []; boss = null;
       iceAgeActive = true; iceAgeWon = false; iceAgeTimer = ICE_AGE_DURATION; iceAgeSpawnTimer = 0; iceAgeColdTick = 0;
       spawnTimer = 0; kamikazeTimer = 0; grenaderTimer = 0; miniBossTimer = 0;
+      yetiHazards = []; yetiShockwaves = [];
+      spawnYetiBoss();
       createTextParticle(CW / 2, 62, '❄️ ICE AGE — SURVIVE 45s', '#bae6fd', 26);
       createTextParticle(CW / 2, 96, 'THE COLD BITES · STAY ALIVE UNTIL THE TIMER ENDS', '#7dd3fc', 12);
       resumeGameLoop();
     }
     window.startIceAgeFight = startIceAgeFight;
+
+    // ==================== THE YETI (ICE AGE BOSS) ====================
+    // A block-built giant: 4 square arm blocks (2 left, 2 right), one long square body
+    // block, 4 square leg blocks (2 left, 2 right) and one circle head. 65000 HP, and
+    // ten ice abilities that rotate one after another.
+    var YETI_HP = 65000;
+    var yetiHazards = [];      // ground spikes, icicles and avalanche rocks
+    var yetiShockwaves = [];   // frost stomp waves that run along the floor
+    var YETI_ABILITY_NAMES = ['', '🧊 GLACIER PUNCH', '🦶 FROST STOMP', '⛄ ICE BOULDER', '🌨 AVALANCHE', '💨 BLIZZARD BREATH', '❄ FROZEN SPIKES', '🦣 GLACIER LEAP', '🧊 ICICLE RAIN', '🛡 ICE ARMOR', '📣 BLIZZARD CALL'];
+    var YETI_ABILITY_STATES = ['', 'punch', 'stomp', 'boulder', 'avalanche', 'breath', 'spikes', 'leap', 'rain', 'armor', 'call'];
+    function spawnYetiBoss() {
+      yetiHazards = []; yetiShockwaves = [];
+      miniBosses.push({
+        x: CW / 2, y: GROUND_Y, hp: YETI_HP, maxHp: YETI_HP, speed: 0.9,
+        attackCD: 90, hitFlash: 0, facing: -1, alive: true, type: 'yeti',
+        animTime: 0, vy: 0, state: 'chase', cast: 0, atkCount: 0,
+        yetiShield: 0, yetiShieldMax: 1500, yetiAir: 0, leapFromX: CW / 2, leapToX: CW / 2
+      });
+      createTextParticle(CW / 2, 52, '🧊 YETI — ' + YETI_HP + ' HP', '#bae6fd', 30);
+      createTextParticle(CW / 2, 84, '10 ICE ABILITIES · BLOCK ARMS · BLOCK LEGS', '#7dd3fc', 12);
+      createParticles(CW / 2, GROUND_Y, 46, '#e0f2fe');
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 700);
+    }
+    function updateYetiHazards() {
+      for (var hi = yetiHazards.length - 1; hi >= 0; hi--) {
+        var hz = yetiHazards[hi];
+        if (hz.delay > 0) { hz.delay--; continue; }
+        if (hz.active > 0) {
+          hz.active--;
+          if (!hz.hit && Math.abs(stick.x - hz.x) < 26 && stick.y > GROUND_Y - 56) {
+            hz.hit = true;
+            damagePlayer(hz.dmg, '#bae6fd');
+            createParticles(hz.x, GROUND_Y - 20, 8, '#e0f2fe');
+          }
+        }
+        if (hz.delay <= 0 && hz.active <= 0) yetiHazards.splice(hi, 1);
+      }
+      for (var wi = yetiShockwaves.length - 1; wi >= 0; wi--) {
+        var sw = yetiShockwaves[wi];
+        sw.x += sw.dir * 7; sw.life--;
+        if (!sw.hit && Math.abs(stick.x - sw.x) < 28 && stick.y > GROUND_Y - 46) {
+          sw.hit = true;
+          damagePlayer(sw.dmg, '#bae6fd');
+          createParticles(sw.x, GROUND_Y - 10, 8, '#e0f2fe');
+        }
+        if (sw.life <= 0 || sw.x < 8 || sw.x > CW - 8) yetiShockwaves.splice(wi, 1);
+      }
+    }
+    function updateYetiBoss(mb, dist) {
+      if (mb.state === undefined) mb.state = 'chase';
+      if (mb.cast === undefined) mb.cast = 0;
+      if (mb.atkCount === undefined) mb.atkCount = 0;
+      if (mb.yetiShield === undefined) mb.yetiShield = 0;
+      if (mb.yetiShieldMax === undefined) mb.yetiShieldMax = 1500;
+      if (mb.yetiAir === undefined) mb.yetiAir = 0;
+      mb.animTime++;
+      updateYetiHazards();
+      var face = stick.x < mb.x ? -1 : 1;
+      switch (mb.state) {
+        case 'chase':
+          mb.facing = face;
+          if (dist > 250) mb.x += Math.sign(stick.x - mb.x) * mb.speed;
+          else if (dist < 140) mb.x -= Math.sign(stick.x - mb.x) * mb.speed * 0.5;
+          mb.x = Math.max(80, Math.min(CW - 80, mb.x));
+          mb.attackCD--;
+          if (mb.attackCD <= 0) {
+            mb.cast = 0;
+            mb.atkCount++;
+            var rot = ((mb.atkCount - 1) % 10) + 1;
+            mb.state = YETI_ABILITY_STATES[rot];
+            createTextParticle(CW / 2, 56, YETI_ABILITY_NAMES[rot], '#bae6fd', 20);
+            // Abilities 4, 6 and 8 place their markers when they start.
+            if (mb.state === 'avalanche') {
+              for (var ai = 0; ai < 6; ai++) yetiHazards.push({ kind: 'rock', x: 60 + Math.random() * (CW - 120), delay: 30 + ai * 14, active: 16, dmg: 20, hit: false });
+            } else if (mb.state === 'spikes') {
+              for (var si = 0; si < 4; si++) {
+                var sx = Math.max(30, Math.min(CW - 30, stick.x + (si - 1.5) * 58));
+                yetiHazards.push({ kind: 'spike', x: sx, delay: 22 + si * 7, active: 18, dmg: 16, hit: false });
+              }
+            } else if (mb.state === 'rain') {
+              for (var ri = 0; ri < 5; ri++) {
+                var rx = Math.max(30, Math.min(CW - 30, stick.x + (ri - 2) * 52 + (Math.random() - 0.5) * 20));
+                yetiHazards.push({ kind: 'icicle', x: rx, delay: 20 + ri * 6, active: 14, dmg: 14, hit: false });
+              }
+            } else if (mb.state === 'leap') {
+              mb.leapFromX = mb.x; mb.leapToX = Math.max(80, Math.min(CW - 80, stick.x));
+            }
+          }
+          break;
+        case 'punch':
+          mb.cast++;
+          if (mb.cast >= 10 && mb.cast < 24) mb.x += face * 1.6;
+          if (mb.cast === 24) {
+            createExplosion(mb.x + face * 120, GROUND_Y - 120, 110, '#bae6fd');
+            createParticles(mb.x + face * 120, GROUND_Y - 120, 20, '#e0f2fe');
+            if (Math.abs(stick.x - mb.x) < 220) damagePlayer(22, '#bae6fd');
+            canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 300);
+          }
+          if (mb.cast >= 42) { mb.state = 'chase'; mb.attackCD = 70; mb.cast = 0; }
+          break;
+        case 'stomp':
+          mb.cast++;
+          if (mb.cast === 24) {
+            createExplosion(mb.x, GROUND_Y, 120, '#bae6fd');
+            createTextParticle(mb.x, GROUND_Y - 80, '❄ FROST STOMP', '#e0f2fe', 16);
+            yetiShockwaves.push({ x: mb.x - 30, dir: -1, life: 160, dmg: 16, hit: false });
+            yetiShockwaves.push({ x: mb.x + 30, dir: 1, life: 160, dmg: 16, hit: false });
+            canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 400);
+          }
+          if (mb.cast >= 44) { mb.state = 'chase'; mb.attackCD = 85; mb.cast = 0; }
+          break;
+        case 'boulder':
+          mb.cast++;
+          if (mb.cast === 26) {
+            var ang = Math.atan2((stick.y - 35) - (GROUND_Y - 165), stick.x - mb.x);
+            bullets.push({ x: mb.x, y: GROUND_Y - 165, vx: Math.cos(ang) * 5.5, vy: Math.sin(ang) * 5.5, dmg: 18, life: 230, alive: true, isYeti: true, yetiKind: 'boulder' });
+            createParticles(mb.x, GROUND_Y - 165, 12, '#e0f2fe');
+          }
+          if (mb.cast >= 42) { mb.state = 'chase'; mb.attackCD = 75; mb.cast = 0; }
+          break;
+        case 'avalanche':
+          mb.cast++;
+          if (mb.cast >= 120) { mb.state = 'chase'; mb.attackCD = 100; mb.cast = 0; }
+          break;
+        case 'breath':
+          mb.cast++;
+          mb.facing = face;
+          if (mb.cast >= 24 && mb.cast <= 84 && mb.cast % 5 === 0) {
+            var ba = Math.atan2((stick.y - 35) - (GROUND_Y - 150), stick.x - mb.x) + (Math.random() - 0.5) * 0.34;
+            bullets.push({ x: mb.x + face * 46, y: GROUND_Y - 150, vx: Math.cos(ba) * 8.5, vy: Math.sin(ba) * 8.5, dmg: 8, life: 85, alive: true, isYeti: true, yetiKind: 'shard' });
+          }
+          if (mb.cast >= 104) { mb.state = 'chase'; mb.attackCD = 110; mb.cast = 0; }
+          break;
+        case 'spikes':
+          mb.cast++;
+          if (mb.cast >= 60) { mb.state = 'chase'; mb.attackCD = 95; mb.cast = 0; }
+          break;
+        case 'leap':
+          mb.cast++;
+          if (mb.cast < 34) {
+            var lp = mb.cast / 34;
+            mb.x = mb.leapFromX + (mb.leapToX - mb.leapFromX) * lp;
+            mb.yetiAir = Math.sin(lp * Math.PI) * 150;
+          }
+          if (mb.cast === 34) {
+            mb.yetiAir = 0;
+            createExplosion(mb.x, GROUND_Y, 150, '#7dd3fc');
+            createParticles(mb.x, GROUND_Y, 30, '#e0f2fe');
+            if (Math.abs(stick.x - mb.x) < 150) damagePlayer(24, '#bae6fd');
+            yetiShockwaves.push({ x: mb.x - 30, dir: -1, life: 130, dmg: 14, hit: false });
+            yetiShockwaves.push({ x: mb.x + 30, dir: 1, life: 130, dmg: 14, hit: false });
+            canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 450);
+          }
+          if (mb.cast >= 66) { mb.state = 'chase'; mb.attackCD = 95; mb.cast = 0; }
+          break;
+        case 'rain':
+          mb.cast++;
+          if (mb.cast >= 62) { mb.state = 'chase'; mb.attackCD = 85; mb.cast = 0; }
+          break;
+        case 'armor':
+          mb.cast++;
+          if (mb.cast === 24) {
+            mb.yetiShield = 1500; mb.yetiShieldMax = 1500;
+            createTextParticle(mb.x, GROUND_Y - 300, '🛡 ICE ARMOR 1500', '#7dd3fc', 18);
+            createExplosion(mb.x, GROUND_Y - 120, 110, '#7dd3fc');
+          }
+          if (mb.cast >= 48) { mb.state = 'chase'; mb.attackCD = 130; mb.cast = 0; }
+          break;
+        case 'call':
+          mb.cast++;
+          if (mb.cast === 26) {
+            spawnSnowmanEnemy(Math.max(50, mb.x - 120));
+            spawnSnowmanEnemy(Math.min(CW - 50, mb.x + 120));
+            spawnElf(Math.max(50, mb.x - 180));
+            createTextParticle(mb.x, GROUND_Y - 300, '📣 BLIZZARD CALL', '#e0f2fe', 18);
+          }
+          if (mb.cast >= 48) { mb.state = 'chase'; mb.attackCD = 140; mb.cast = 0; }
+          break;
+      }
+      // Ice Armor melts a little every second so it cannot last forever.
+      if (mb.yetiShield > 0 && mb.animTime % 5 === 0) mb.yetiShield = Math.max(0, mb.yetiShield - 1);
+    }
+    function drawYetiBoss(mb, dx) {
+      // Ground markers, spikes, icicles and avalanche rocks
+      for (var hi = 0; hi < yetiHazards.length; hi++) {
+        var hz = yetiHazards[hi];
+        if (hz.delay > 0) {
+          ctx.globalAlpha = 0.35 + 0.35 * Math.sin(time * 0.4);
+          ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2;
+          if (hz.kind === 'icicle') {
+            ctx.beginPath(); ctx.moveTo(hz.x, 0); ctx.lineTo(hz.x, GROUND_Y); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(hz.x, GROUND_Y, 22, 7, 0, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.ellipse(hz.x, GROUND_Y, 26, 8, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        } else if (hz.active > 0) {
+          ctx.globalAlpha = Math.max(0.25, Math.min(1, hz.active / 18));
+          if (hz.kind === 'spike') {
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath(); ctx.moveTo(hz.x, GROUND_Y - 52); ctx.lineTo(hz.x + 16, GROUND_Y); ctx.lineTo(hz.x - 16, GROUND_Y); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#f0f9ff';
+            ctx.beginPath(); ctx.moveTo(hz.x, GROUND_Y - 52); ctx.lineTo(hz.x + 5, GROUND_Y - 20); ctx.lineTo(hz.x - 3, GROUND_Y - 24); ctx.closePath(); ctx.fill();
+          } else if (hz.kind === 'rock') {
+            ctx.fillStyle = '#bae6fd'; ctx.fillRect(hz.x - 16, GROUND_Y - 62, 32, 32);
+            ctx.strokeStyle = '#f0f9ff'; ctx.lineWidth = 2; ctx.strokeRect(hz.x - 16, GROUND_Y - 62, 32, 32);
+          } else {
+            ctx.fillStyle = '#e0f2fe';
+            ctx.beginPath(); ctx.moveTo(hz.x, GROUND_Y - 64); ctx.lineTo(hz.x + 12, GROUND_Y - 34); ctx.lineTo(hz.x, GROUND_Y - 4); ctx.lineTo(hz.x - 12, GROUND_Y - 34); ctx.closePath(); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+      // Frost stomp waves running along the floor
+      for (var wi = 0; wi < yetiShockwaves.length; wi++) {
+        var sw = yetiShockwaves[wi];
+        ctx.fillStyle = 'rgba(186,230,253,0.85)';
+        ctx.beginPath(); ctx.moveTo(sw.x - 18, GROUND_Y); ctx.lineTo(sw.x, GROUND_Y - 42); ctx.lineTo(sw.x + 18, GROUND_Y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(224,242,254,0.9)';
+        ctx.beginPath(); ctx.moveTo(sw.x - 8 * sw.dir, GROUND_Y); ctx.lineTo(sw.x + 12 * sw.dir, GROUND_Y - 26); ctx.lineTo(sw.x + 20 * sw.dir, GROUND_Y); ctx.closePath(); ctx.fill();
+      }
+      // Ice Armor bubble
+      if (mb.yetiShield > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.22 + 0.08 * Math.sin(time * 0.12);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.arc(dx, GROUND_Y - 130, 138, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.8; ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath(); ctx.arc(dx, GROUND_Y - 130, 138, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      // The Yeti rig: square arm blocks, square leg blocks, one long body block, one circle head.
+      var fy = GROUND_Y - (mb.yetiAir || 0);
+      var hit = mb.hitFlash > 0;
+      var ice = hit ? '#ffffff' : '#bfdbfe';
+      var iceDark = hit ? '#f1f5f9' : '#93c5fd';
+      var iceLight = hit ? '#ffffff' : '#e0f2fe';
+      var step = Math.sin(mb.animTime * 0.11);
+      var walkBob = (mb.state === 'chase') ? Math.abs(step) * 4 : 0;
+      var by = fy - 168 - walkBob;
+      var bodyW = 66, bodyH = 100;
+      ctx.fillStyle = 'rgba(15,23,42,0.25)';
+      ctx.beginPath(); ctx.ellipse(dx, GROUND_Y + 4, 78, 13, 0, 0, Math.PI * 2); ctx.fill();
+      var legLiftL = (mb.state === 'chase' && step > 0) ? step * 10 : 0;
+      var legLiftR = (mb.state === 'chase' && step < 0) ? -step * 10 : 0;
+      // 4 square leg blocks: left thigh, left shin, right thigh, right shin
+      ctx.fillStyle = iceDark;
+      ctx.fillRect(dx - 36, by + bodyH - 4 + legLiftL, 30, 34);
+      ctx.fillStyle = ice;
+      ctx.fillRect(dx - 38, by + bodyH + 30 + legLiftL, 34, 34);
+      ctx.fillStyle = iceDark;
+      ctx.fillRect(dx + 6, by + bodyH - 4 + legLiftR, 30, 34);
+      ctx.fillStyle = ice;
+      ctx.fillRect(dx + 4, by + bodyH + 30 + legLiftR, 34, 34);
+      // One long square body block
+      ctx.fillStyle = ice;
+      ctx.fillRect(dx - bodyW / 2, by, bodyW, bodyH);
+      ctx.strokeStyle = iceLight; ctx.lineWidth = 3;
+      ctx.strokeRect(dx - bodyW / 2, by, bodyW, bodyH);
+      // Frost fur strokes on the body
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+      for (var fis = 0; fis < 4; fis++) {
+        ctx.beginPath();
+        ctx.moveTo(dx - 24 + (fis % 2) * 30, by + 20 + fis * 18);
+        ctx.lineTo(dx - 10 + (fis % 2) * 30, by + 28 + fis * 18);
+        ctx.stroke();
+      }
+      // 4 square arm blocks: 2 left, 2 right. The front arm reaches out on a punch.
+      var reach = 0;
+      if (mb.state === 'punch') {
+        var p1 = Math.min(1, mb.cast / 24);
+        var p2 = mb.cast > 24 ? Math.max(0, 1 - (mb.cast - 24) / 14) : p1;
+        reach = p2 * 46;
+      }
+      var armY = by + 14;
+      var swing = Math.sin(mb.animTime * 0.11) * 6;
+      // Left upper arm + left forearm
+      ctx.fillStyle = iceDark; ctx.fillRect(dx - bodyW / 2 - 30, armY + swing, 30, 30);
+      ctx.fillStyle = ice; ctx.fillRect(dx - bodyW / 2 - 38 - (mb.facing < 0 ? reach : 0), armY + 32 + swing - (mb.facing < 0 ? reach * 0.4 : 0), 34, 34);
+      // Right upper arm + right forearm
+      ctx.fillStyle = iceDark; ctx.fillRect(dx + bodyW / 2, armY - swing, 30, 30);
+      ctx.fillStyle = ice; ctx.fillRect(dx + bodyW / 2 + 4 + (mb.facing > 0 ? reach : 0), armY + 32 - swing - (mb.facing > 0 ? reach * 0.4 : 0), 34, 34);
+      // One circle head
+      var headY = by - 30;
+      ctx.fillStyle = ice; ctx.beginPath(); ctx.arc(dx, headY, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = iceLight; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(dx, headY, 30, 0, Math.PI * 2); ctx.stroke();
+      // Face: glowing eyes, heavy brow, fanged mouth
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(dx - 11, headY - 3, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(dx + 11, headY - 3, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(dx - 11, headY - 3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(dx + 11, headY - 3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(dx - 20, headY - 12); ctx.lineTo(dx - 5, headY - 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dx + 20, headY - 12); ctx.lineTo(dx + 5, headY - 7); ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.ellipse(dx, headY + 13, 15, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(dx - 9, headY + 10); ctx.lineTo(dx - 5, headY + 21); ctx.lineTo(dx - 1, headY + 11); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(dx + 1, headY + 11); ctx.lineTo(dx + 5, headY + 21); ctx.lineTo(dx + 9, headY + 10); ctx.closePath(); ctx.fill();
+      // HP plate and shield bar over the head
+      var bw = 168, bxp = dx - bw / 2, byp = headY - 62;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(bxp - 2, byp - 2, bw + 4, 14);
+      ctx.fillStyle = mb.yetiShield > 0 ? '#38bdf8' : '#7dd3fc';
+      ctx.fillRect(bxp, byp, bw * Math.max(0, mb.hp / mb.maxHp), 10);
+      ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('🧊 YETI ' + Math.ceil(Math.max(0, mb.hp)) + ' / ' + mb.maxHp, dx, byp - 8);
+      if (mb.yetiShield > 0) {
+        var sp = Math.max(0, mb.yetiShield / mb.yetiShieldMax);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(bxp, byp + 16, bw, 6);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(bxp, byp + 17, bw * sp, 4);
+        ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 9px monospace';
+        ctx.fillText('🛡 ICE ARMOR ' + Math.ceil(mb.yetiShield), dx, byp + 34);
+      }
+      ctx.textAlign = 'start';
+    }
 
     // ==================== PHANTOM SECRET MISSION ====================
     // The menu-corner star: a clean one-on-one duel against the secret boss.
@@ -19977,6 +20334,7 @@
       victoryMode = false; phantomMissionActive = false; darkUniverseTeleportCd = 0; darkOrbs = []; darkOrbCD = 0;
       camX = 0;
       iceAgeActive = false; iceAgeTimer = 0; iceAgeSpawnTimer = 0; iceAgeColdTick = 0; iceAgeWon = false;
+      yetiHazards = []; yetiShockwaves = [];
       var ghReset = document.querySelector('#gameoverScreen h2'); if (ghReset) ghReset.textContent = '💀 GAME OVER';
       document.getElementById('cutsceneUI').style.display = '';
       stick.x = 150; stick.y = GROUND_Y; stick.vx = 0; stick.vy = 0;
