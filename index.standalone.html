@@ -1009,7 +1009,7 @@
           <div class="flex items-center gap-3">
             <div class="text-3xl">📖</div>
             <div class="flex-1">
-              <div class="font-bold text-amber-200">Chapter 2 · Universe 1</div>
+              <div class="font-bold text-amber-200">Chapter 2 · Universe 3</div>
               <div class="text-[10px] text-slate-400">Luce and the Colossus</div>
             </div>
           </div>
@@ -6798,7 +6798,7 @@
       if (view === 'reader') {
         var ch = chapter || 1;
         var title = document.getElementById('loreReaderTitle');
-        if (title) title.textContent = 'Chapter ' + ch + ' · Universe 1';
+        if (title) title.textContent = 'Chapter ' + ch + ' · ' + (ch === 2 ? 'Universe 3' : 'Universe 1');
         var b1 = document.getElementById('loreReaderBody');
         var b2 = document.getElementById('loreReaderBody2');
         if (b1) b1.classList.toggle('hidden', ch !== 1);
