@@ -1758,8 +1758,8 @@ function check(name, cond, extra) {
       /selectedSkin === 'pharaoh' \? 1\.3 : 1/.test(html));
 
     check(file + ': both skins draw a costume on any character',
-      /else if \(selectedSkin === 'storm_warden'\) \{\n        \/\/ ---- Storm Warden/.test(html) &&
-      /else if \(selectedSkin === 'pharaoh'\) \{\n        \/\/ ---- Pharaoh/.test(html) &&
+      /else if \(__skin === 'storm_warden'\) \{\n        \/\/ ---- Storm Warden/.test(html) &&
+      /else if \(__skin === 'pharaoh'\) \{\n        \/\/ ---- Pharaoh/.test(html) &&
       /Nemes headdress/.test(html) && /Crawling arcs/.test(html));
 
     check(file + ': the shop sells two new permanent upgrades',
@@ -1907,8 +1907,8 @@ function check(name, cond, extra) {
       /selectedSkin === 'pharaoh' \? 1\.3 : 1/.test(html));
 
     check(file + ': both new skins have their own costume art',
-      /selectedSkin === 'storm_warden'\) \{[\s\S]{0,160}Storm Warden/.test(html) &&
-      /selectedSkin === 'pharaoh'\) \{[\s\S]{0,160}Pharaoh/.test(html) &&
+      /__skin === 'storm_warden'\) \{[\s\S]{0,160}Storm Warden/.test(html) &&
+      /__skin === 'pharaoh'\) \{[\s\S]{0,160}Pharaoh/.test(html) &&
       /const SKIN_COST_MULT = 2;/.test(html));
 
     // ---- shop ----
@@ -2075,14 +2075,14 @@ function check(name, cond, extra) {
       return lines >= 16 && bad === 0;
     })());
 
-    check(file + ': the vocal playtest is sung by a recorded voice',
+    check(file + ': Last Dance is sung by a recorded voice in the boss fight and the playtest',
       // A real voice is baked into an audio file by scripts/make_last_dance_vocal.cjs.
-      // It belongs to the playtest only: the boss fight keeps its synth voice.
+      // Both the boss theme (novarites) and the playtest (novarites_lyric) start it.
       fs.existsSync(path.join(ROOT, 'public', 'last-dance-vocal.mp3')) &&
       fs.statSync(path.join(ROOT, 'public', 'last-dance-vocal.mp3')).size > 200 * 1024 &&
       /function startNovaVocal\(ac, dest, when, theme\)/.test(html) &&
-      /if \(theme === 'novarites_lyric'\) \{[\s\S]{0,140}startNovaVocal\(ac, master,/.test(html) &&
-      !/theme === 'novarites' \|\| theme === 'novarites_lyric'/.test(html) &&
+      /if \(theme === 'novarites' \|\| theme === 'novarites_lyric'\) \{[\s\S]{0,160}startNovaVocal\(ac, master,/.test(html) &&
+      /novaSings = theme === 'novarites' \|\| theme === 'novarites_lyric';/.test(html) &&
       /src\.buffer = buf; src\.connect\(g\); g\.connect\(dest\);/.test(html) &&
       // The synth drops to a quiet double under the words so the held notes still sing.
       /var backing = novaVocalOn && bar >= 4;/.test(html) &&
@@ -2283,6 +2283,30 @@ function check(name, cond, extra) {
       /10 new allies', 'Colossal, Mage, Ninja, Knight/.test(html) &&
       /5 buff cards', 'Might, Guard, Fury, Titan and Cosmic/.test(html) &&
       /sm_updateSeen/.test(html));
+
+    check(file + ': the Hide Skin button hides the look and keeps the bonus',
+      /id="hideSkinBtn"/.test(html) &&
+      /let hideSkin = localStorage\.getItem\('sm_hideSkin'\) === 'true';/.test(html) &&
+      /var __skin = hideSkin \? '' : selectedSkin;/.test(html) &&
+      /if \(__skin === 'fighter_ghost'\) \{/.test(html) &&
+      /hideSkinBtnEl\.addEventListener\('click', function \(\) \{/.test(html) &&
+      /hideSkin = !hideSkin;/.test(html) &&
+      /function skinDmgMult\(\) \{/.test(html) &&
+      /if \(selectedSkin === 'krampus'\) return 1\.4;/.test(html));
+
+    check(file + ': Legacy mode has only Mage and the Ancient Colossal',
+      /<button id="modeLegacy"[^>]*>🕰️ LEGACY<\/button>/.test(html) &&
+      /document\.getElementById\('modeLegacy'\)\.addEventListener\('click', \(\) => selectMode\('legacy'\)\)/.test(html) &&
+      /if \(c === 'mage'\) return boughtMage \|\| gameMode === 'legacy';/.test(html) &&
+      /if \(legacy\) \{ if \(id !== 'charMage'\) el\.classList\.add\('hidden'\); \}/.test(html) &&
+      /function spawnLegacyColossal\(\) \{\n      var lx = CW \/ 2 \+ 220;/.test(html) &&
+      /miniBosses\.push\(\{ x: lx, y: GROUND_Y, hp: COLOSSAL_HP, maxHp: COLOSSAL_HP, speed: 1, attackCD: 60, hitFlash: 0, alive: true, facing: stick\.x < lx \? -1 : 1, type: 'colossal', animTime: 0, vy: 0, dmgReduction: COLOSSAL_RESIST \}\)/.test(html) &&
+      /if \(gameMode === 'legacy' && !campaignMode && !phantomMissionActive\) \{/.test(html) &&
+      /\} else if \(!campaignMode && !phantomMissionActive && !lionFightActive && gameMode !== 'legacy'\) \{/.test(html) &&
+      /legacyRespawnTimer = 0; if \(gameMode === 'legacy'\) spawnLegacyColossal\(\);/.test(html) &&
+      /if \(gameMode === 'legacy'\) return; \/\/ legacy mode fields only the Colossal/.test(html) &&
+      /if \(gameMode === 'legacy'\) return;\n      var spawnedList = \[\];/.test(html) &&
+      /if \(gameMode === 'legacy'\) return;\n      if \(typeof allies === 'undefined'\) return;/.test(html));
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

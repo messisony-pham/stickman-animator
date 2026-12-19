@@ -740,6 +740,7 @@
         <button id="modeDeath" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-800 border-2 border-slate-600 text-rose-400 font-bold text-sm transition-all">☠️ DEATH</button>
         <button id="modeSandbox" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-fuchsia-400 font-bold text-sm transition-all">🧪 SANDBOX</button>
         <button id="modeChristmas" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-sky-300 font-bold text-sm transition-all">🎄 CHRISTMAS</button>
+        <button id="modeLegacy" class="mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-stone-300 font-bold text-sm transition-all">🕰️ LEGACY</button>
       </div>
       <div id="deathBestLine" class="text-[10px] text-rose-400/80 mb-3">☠️ DEATH — 100 waves · best wave 0</div>
       <!-- PLAY sits directly under the mode row: the primary action should never need a
@@ -1064,6 +1065,8 @@
       <h2 class="text-white font-bold text-lg mb-1 text-center">👕 Skins</h2>
       <p class="text-[10px] text-slate-400 text-center mb-3">⚡ <span id="skinEnergy" class="text-sky-400 font-bold">0</span> energy — click to buy / equip. Every skin works on every character. Earn energy by fighting: <b class="text-sky-300">0.25</b> per enemy, <b class="text-sky-300">0.5</b> per boss.</p>
       <div id="skinGrid" class="grid grid-cols-2 gap-2"></div>
+      <button id="hideSkinBtn" class="w-full mt-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm transition-colors">🙈 Hide Skin: OFF</button>
+      <p class="text-[9px] text-slate-500 text-center mt-1">Hides only the skin look. The skin bonus still works.</p>
       <button id="skinClose" class="w-full mt-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-colors">✅ Done</button>
     </div>
   </div>
@@ -1668,7 +1671,7 @@
       if (c === 'fighter') return true;
       if (c === 'soldier') return boughtSoldier;
       if (c === 'super') return boughtSuper;
-      if (c === 'mage') return boughtMage;
+      if (c === 'mage') return boughtMage || gameMode === 'legacy';
       if (c === 'ninja') return boughtNinja;
       if (c === 'bots') return boughtBots;
       if (c === 'knight') return boughtKnight;
@@ -1913,6 +1916,8 @@
       sup.style.opacity = isCharBought('super') ? '1' : '1';
       mg.style.opacity = isCharBought('mage') ? '1' : '1';
       if (nj) nj.style.opacity = isCharBought('ninja') ? '1' : '1';
+      // Legacy mode keeps every card except Mage hidden, even after a lock refresh.
+      if (gameMode === 'legacy') updateLegacyRosterUI();
     }
     window.selectChar = function(c) {
       if (!isCharBought(c)) return;
@@ -2385,6 +2390,9 @@
     let ownedSkins = {};
     try { ownedSkins = JSON.parse(localStorage.getItem('sm_ownedSkins') || '{}'); } catch (e) { ownedSkins = {}; }
     let selectedSkin = localStorage.getItem('sm_selectedSkin') || '';
+    // Hide Skin: draws the plain character instead of the skin costume. Stats, perks and
+    // skin abilities keep working; only the look and the saved toggle change.
+    let hideSkin = localStorage.getItem('sm_hideSkin') === 'true';
     function saveSkins() { localStorage.setItem('sm_ownedSkins', JSON.stringify(ownedSkins)); localStorage.setItem('sm_selectedSkin', selectedSkin); }
     function skinDmgMult() {
       // Werewolf: the claws come out when the fight turns bad.
@@ -3641,8 +3649,7 @@
       if (section === 'outro' && local >= 6) {
         _mNote(ac, dest, local === 7 ? 110.00 : 220.00, 'triangle', 0.08, t0, step * 12);
       }
-      // Only the lyric version of the track sings. The boss theme itself is instrumental,
-      // so Novarites fights to the ballroom band alone.
+      // Both the boss theme and the lyric version sing the written vocal with words.
       if (novaSings) novaSing(ac, dest, t0, bar, step);
     }
     // ---- "Last Dance" — the sung vocal ------------------------------------------------
@@ -4222,7 +4229,7 @@
         var ac = new (window.AudioContext || window.webkitAudioContext)();
         if (ac.state === 'suspended') ac.resume();
         themeCtx = ac; themePlaying = true; themeCurrent = theme;
-        novaSings = theme === 'novarites_lyric';
+        novaSings = theme === 'novarites' || theme === 'novarites_lyric';
         var master = ac.createGain(); master.gain.value = T.vol * effMusicVol(); themeMaster = master; themeBaseVol = T.vol;
         if (T.hall) {
           // The ballroom's air: a short delay loop fed back through a high-pass. The voice
@@ -4263,9 +4270,9 @@
           themeTimers.push(tm);
         })(ac.currentTime + 0.1, 0);
         // If a recorded singer is bundled with the game, she takes over the words.
-        // The recorded singer is for the vocal playtest only; the boss fight keeps its
-        // own synth voice.
-        if (theme === 'novarites_lyric') {
+        // Both the boss theme and the vocal playtest now carry the recorded singer, so
+        // Last Dance of the Sleepwalker sings with words wherever it plays.
+        if (theme === 'novarites' || theme === 'novarites_lyric') {
           startNovaVocal(ac, master, ac.currentTime + 0.1 + step * 16 * 4, theme);
         }
       } catch(e) { console.log('Theme music failed:', e); }
@@ -4275,8 +4282,8 @@
     // voice singing every syllable on its written note (scripts/make_last_dance_vocal.cjs).
     // If the file cannot be fetched (an offline copy), the synth voice keeps singing.
     var novaVocalBuffer = null, novaVocalLoading = false, novaVocalOn = false, novaDuck = 1;
-    // Whether the synth singer is part of the current arrangement: true for the lyric
-    // playtest only, false for the boss theme, which is instrumental.
+    // Whether the synth singer is part of the current arrangement: true for both the
+    // boss theme and the vocal playtest.
     var novaSings = false;
     function applyDuck() { if (themeMaster) themeMaster.gain.value = themeBaseVol * effMusicVol() * (novaDuck || 1); }
     function startNovaVocal(ac, dest, when, theme) {
@@ -4711,6 +4718,26 @@
         try { console.error('[' + where + '] frame error #' + n + ':', err); } catch (e) {}
       }
     }
+    // Legacy mode: the very old game — only the Mage can be picked, and the only enemy
+    // is the Ancient Colossal. Every other character card is hidden while it is selected.
+    function updateLegacyRosterUI() {
+      var legacy = gameMode === 'legacy';
+      var ids = ['charFighter', 'charSoldier', 'charSuper', 'charMage', 'charNinja', 'charBots', 'charKnight', 'charHyper', 'charUltra', 'charCheeser', 'charPhantom', 'charSlayer', 'charTaoist', 'charAntidot', 'charSirCosmic', 'charAbsolute', 'charWanderer'];
+      ids.forEach(function (id) {
+        var el = document.getElementById(id); if (!el) return;
+        if (legacy) { if (id !== 'charMage') el.classList.add('hidden'); }
+        else if (id !== 'charCheeser' && id !== 'charAbsolute') el.classList.remove('hidden');
+      });
+      if (legacy) {
+        selectedChar = 'mage';
+        if (typeof window.selectChar === 'function') window.selectChar('mage');
+      } else {
+        if (selectedChar === 'mage' && !boughtMage) { selectedChar = 'fighter'; if (typeof window.selectChar === 'function') window.selectChar('fighter'); }
+        if (typeof updateCharLockUI === 'function') updateCharLockUI();
+      }
+      var strip = document.getElementById('charGrid'); if (strip) strip.scrollLeft = 0;
+      var fill = document.getElementById('charTrackFill'); if (fill) fill.style.width = '100%';
+    }
     // Game mode selection
     function selectMode(m) {
       gameMode = m;
@@ -4723,6 +4750,9 @@
       document.getElementById('modeSandbox').className = m === 'sandbox' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-fuchsia-500 text-fuchsia-400 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-fuchsia-400 font-bold text-sm transition-all';
       var xmasBtn = document.getElementById('modeChristmas');
       if (xmasBtn) xmasBtn.className = m === 'christmas' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-sky-400 text-sky-300 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-sky-300 font-bold text-sm transition-all';
+      var legacyBtn = document.getElementById('modeLegacy');
+      if (legacyBtn) legacyBtn.className = m === 'legacy' ? 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-stone-300 text-stone-200 font-bold text-sm transition-all' : 'mode-btn px-5 py-1.5 rounded-lg bg-slate-700 border-2 border-slate-600 text-stone-300 font-bold text-sm transition-all';
+      updateLegacyRosterUI();
     }
     document.getElementById('modeEasy').addEventListener('click', () => selectMode('easy'));
     document.getElementById('modeNormal').addEventListener('click', () => selectMode('normal'));
@@ -4732,6 +4762,7 @@
     document.getElementById('modeDeath').addEventListener('click', () => selectMode('death'));
     document.getElementById('modeSandbox').addEventListener('click', () => selectMode('sandbox'));
     document.getElementById('modeChristmas').addEventListener('click', () => selectMode('christmas'));
+    document.getElementById('modeLegacy').addEventListener('click', () => selectMode('legacy'));
     // Background mode (persisted)
     var bgMode = localStorage.getItem('sm_bgMode') || 'plain';
     function selectBg(b) {
@@ -7887,7 +7918,7 @@
       var instrPanel = document.getElementById('instructions');
       if (gameMode === 'sandbox') { instrPanel.classList.add('hidden'); sandboxSetUIVisible(true); } else { instrPanel.classList.remove('hidden'); sandboxSetUIVisible(false); }
       // Apply character-specific stats
-      var modeLabel = gameMode === 'hard' ? ' 🔴H' : gameMode === 'insane' ? ' 🟣INS' : gameMode === 'bossrush' ? ' 🔥BR' : gameMode === 'easy' ? ' 🟢E' : gameMode === 'death' ? ' ☠️D' : gameMode === 'sandbox' ? ' 🧪SB' : '';
+      var modeLabel = gameMode === 'hard' ? ' 🔴H' : gameMode === 'insane' ? ' 🟣INS' : gameMode === 'bossrush' ? ' 🔥BR' : gameMode === 'easy' ? ' 🟢E' : gameMode === 'death' ? ' ☠️D' : gameMode === 'sandbox' ? ' 🧪SB' : gameMode === 'legacy' ? ' 🕰️LEGACY' : '';
       if (selectedChar === 'soldier') {
         PLAYER_MAX_HP_CURRENT = 110;
         document.getElementById('charIcon').textContent = '🎖';
@@ -8667,6 +8698,7 @@
 
     // ==================== ALLIES (Healer + Attacker) ====================
     function spawnShopAllies() {
+      if (gameMode === 'legacy') return;
       var spawnedList = [];
       // Healers
       var healersAlive = allies.filter(function(a) { return a.alive && a.type === 'healer'; }).length;
@@ -10111,9 +10143,12 @@
 
     // Skin costumes — actually worn on the character when equipped
     function drawSkinCostume(x, y, facing, headY, btY, bbY) {
-      if (!selectedSkin && selectedChar !== 'absolute') return;
+      // Hide Skin: use an empty skin for the costume branches, so the plain character is
+      // drawn while every skin bonus still comes from the real selectedSkin.
+      var __skin = hideSkin ? '' : selectedSkin;
+      if (!__skin && selectedChar !== 'absolute') return;
       var t = time;
-      if (selectedSkin === 'fighter_ghost') {
+      if (__skin === 'fighter_ghost') {
         var wave = Math.sin(t * 0.12) * 4;
         ctx.save();
         ctx.globalAlpha = 0.8; ctx.fillStyle = '#e2e8f0';
@@ -10130,7 +10165,7 @@
         ctx.beginPath(); ctx.arc(x - 5, headY - 1, 2.6, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(x + 5, headY - 1, 2.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else if (selectedSkin === 'soldier_skeleton') {
+      } else if (__skin === 'soldier_skeleton') {
         ctx.save(); ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.moveTo(x, btY + 6); ctx.lineTo(x, bbY); ctx.stroke();
         for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - 11, btY + 9 + i * 8); ctx.lineTo(x + 11, btY + 9 + i * 8); ctx.stroke(); }
@@ -10142,7 +10177,7 @@
         ctx.beginPath(); ctx.arc(x + 5, headY - 2, 3, 0, Math.PI * 2); ctx.fill();
         ctx.fillRect(x - 3, headY + 5, 6, 4);
         ctx.restore();
-      } else if (selectedSkin === 'mage_witch') {
+      } else if (__skin === 'mage_witch') {
         ctx.save();
         ctx.globalAlpha = 0.9; ctx.fillStyle = '#5b21b6';
         ctx.beginPath();
@@ -10156,7 +10191,7 @@
         ctx.fillStyle = '#6d28d9'; ctx.fillRect(x - 22, headY - 6, 44, 6);
         ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(x, headY - 26, 3.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else if (selectedSkin === 'ninja_vampire') {
+      } else if (__skin === 'ninja_vampire') {
         ctx.save();
         var cw = Math.sin(t * 0.1) * 6;
         ctx.globalAlpha = 0.92; ctx.fillStyle = '#7f1d1d';
@@ -10172,14 +10207,14 @@
         ctx.beginPath(); ctx.moveTo(x - 4 * facing, headY + 8); ctx.lineTo(x - 3 * facing, headY + 14); ctx.lineTo(x - 2 * facing, headY + 8); ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.moveTo(x + 2 * facing, headY + 8); ctx.lineTo(x + 3 * facing, headY + 14); ctx.lineTo(x + 4 * facing, headY + 8); ctx.closePath(); ctx.fill();
         ctx.restore();
-      } else if (selectedSkin === 'hyper_spirit') {
+      } else if (__skin === 'hyper_spirit') {
         ctx.save();
         ctx.globalAlpha = 0.35 + Math.sin(t * 0.12) * 0.12; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(x, headY - 20, 22, 7, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 0.16; ctx.fillStyle = '#67e8f9';
         ctx.beginPath(); ctx.arc(x, (headY + bbY) / 2, 34, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else if (selectedSkin === 'phantom_reaper') {
+      } else if (__skin === 'phantom_reaper') {
         ctx.save();
         ctx.globalAlpha = 0.95; ctx.fillStyle = '#0f172a';
         ctx.beginPath();
@@ -10197,7 +10232,7 @@
         ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(x + 26 * facing, headY - 26, 9, facing > 0 ? Math.PI * 0.6 : 0, facing > 0 ? Math.PI * 1.5 : Math.PI * 0.9); ctx.stroke();
         ctx.restore();
-      } else if (selectedSkin === 'fighter_werewolf') {
+      } else if (__skin === 'fighter_werewolf') {
         // ---- Werewolf -------------------------------------------------
         // Fur ruff, pointed ears, a snout that snaps open on attacks, amber eyes that
         // flare in the dark, claws on both hands and a tail that follows the stride.
@@ -10284,7 +10319,7 @@
           ctx.globalAlpha = 1;
         }
         ctx.restore();
-      } else if (selectedSkin === 'fighter_zombie') {
+      } else if (__skin === 'fighter_zombie') {
         // ---- Zombie skin: rotting green skin, hollow eye sockets, stitches, one
         //      arm dragging and a torn shirt. Same silhouette, clearly undead.
         ctx.save();
@@ -10329,7 +10364,7 @@
         ctx.fillStyle = '#111827';
         ctx.beginPath(); ctx.arc(x + Math.cos(flyA) * 20, headY - 12 + Math.sin(flyA * 2) * 6, 1.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else if (selectedSkin === 'storm_warden') {
+      } else if (__skin === 'storm_warden') {
         // ---- Storm Warden: a teal storm cloak, arcs crawling over the body, and a hood
         //      with two lit eyes. The arcs are time-driven so the skin always moves.
         ctx.save();
@@ -10366,7 +10401,7 @@
         ctx.globalAlpha = 0.18 + 0.05 * Math.sin(t * 0.2); ctx.fillStyle = '#22d3ee';
         ctx.beginPath(); ctx.arc(x, headY + 14, 24, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else if (selectedSkin === 'pharaoh') {
+      } else if (__skin === 'pharaoh') {
         // ---- Pharaoh: gold usekh collar, blue nemes headdress with gold bands,
         //      kohl-lined eyes and gold bracers.
         ctx.save();
@@ -10405,7 +10440,7 @@
         ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, headY - 14); ctx.quadraticCurveTo(x + 7, headY - 20, x + 2, headY - 27); ctx.stroke();
         ctx.restore();
-      } else if (selectedSkin === 'krampus') {
+      } else if (__skin === 'krampus') {
         // ---- Krampus: a charred fur cloak, curling ram horns, burning red eyes and a
         //      lolling tongue, with a sack of toys and a jingle bell at the collar.
         ctx.save();
@@ -12666,7 +12701,16 @@
       if (boss.attackCD > 0) boss.attackCD--;
     }
 
+    // Legacy mode's only enemy: the Ancient Colossal, one at a time.
+    let legacyRespawnTimer = 0;
+    function spawnLegacyColossal() {
+      var lx = CW / 2 + 220;
+      miniBosses.push({ x: lx, y: GROUND_Y, hp: COLOSSAL_HP, maxHp: COLOSSAL_HP, speed: 1, attackCD: 60, hitFlash: 0, alive: true, facing: stick.x < lx ? -1 : 1, type: 'colossal', animTime: 0, vy: 0, dmgReduction: COLOSSAL_RESIST });
+      createParticles(lx, GROUND_Y, 18, '#22d3ee');
+      createTextParticle(lx, GROUND_Y - 70, '🌋 Colossal!', '#22d3ee', 14);
+    }
     function checkBossSpawn() {
+      if (gameMode === 'legacy') return; // legacy mode fields only the Colossal
       if (campaignMode || phantomMissionActive || iceAgeActive) return; // campaign/mission handles its own spawns
       if (deathOn()) return; // death mode fields its own bosses every 10th wave
       if (boss && boss.alive) return;
@@ -15507,7 +15551,7 @@
         hpText.textContent = Math.max(0, Math.round(playerHP));
       } else if (iceAgeActive) {
         updateIceAge();
-      } else if (!campaignMode && !phantomMissionActive && !lionFightActive) {
+      } else if (!campaignMode && !phantomMissionActive && !lionFightActive && gameMode !== 'legacy') {
         // Death mode tightens the spawn clock as the waves climb: 15s down to 3s.
         var spawnGap = deathOn() ? Math.max(180, Math.round(SPAWN_INTERVAL / (1 + 0.04 * wave))) : SPAWN_INTERVAL;
         if (spawnTimer >= spawnGap) { spawnTimer = 0; spawnWave(); }
@@ -15517,7 +15561,13 @@
         if (miniBossTimer >= miniGap) { miniBossTimer = 0; spawnMiniBosses(); }
         if (gameMode === 'hard') { necroTimer++; if (necroTimer >= NECRO_SPAWN_INTERVAL) { necroTimer = 0; spawnNecromancer(); } }
       }
-      if (allySpawnTimer >= ALLY_SPAWN_INTERVAL) { allySpawnTimer = 0; spawnShopAllies(); }
+      // Legacy mode: one Ancient Colossal at a time, and nothing else on the field.
+      if (gameMode === 'legacy' && !campaignMode && !phantomMissionActive) {
+        var legacyColAlive = miniBosses.some(function (m) { return m.alive && m.type === 'colossal'; });
+        if (legacyColAlive) legacyRespawnTimer = 0;
+        else { legacyRespawnTimer++; if (legacyRespawnTimer >= 180) { legacyRespawnTimer = 0; spawnLegacyColossal(); } }
+      }
+      if (allySpawnTimer >= ALLY_SPAWN_INTERVAL && gameMode !== 'legacy') { allySpawnTimer = 0; spawnShopAllies(); }
       // Sandbox: instant cooldowns + full heal every frame
       if (gameMode === 'sandbox') { ultDashCD = 0; ultGrenadeCD = 0; ultAllyCD = 0; ultSlamCD = 0; parryCD = 0; superBlastCD = 0; mageLightningCD = 0; mageFrostCD = 0; mageTeleportCD = 0; mageMeteorCD = 0; ninjaSlashCD = 0; ninjaKunaiCD = 0; ninjaDashCD = 0; ninjaInvisCD = 0; ninjaCloneCD = 0; ninjaSharinCD = 0; ninjaUltCD = 0; shieldCD = 0; knightSlashCD = 0; knightLungeCD = 0; knightSpinCD = 0; knightChargeCD = 0; knightParryCD = 0; knightJusticeCD = 0; knightJSlamCD = 0; if (playerHP < PLAYER_MAX_HP_CURRENT) { playerHP = PLAYER_MAX_HP_CURRENT; updateHPBar(); } if (selectedChar === 'knight' && knightShieldHP < knightShieldMax) { knightShieldHP = knightShieldMax; updateShieldBar(); } if (selectedChar === 'wanderer' && wandererShieldHP < wandererShieldMax) { wandererShieldHP = wandererShieldMax; updateShieldBar(); } }
       if (ultDashCD > 0) ultDashCD--; if (ultGrenadeCD > 0) ultGrenadeCD--; if (ultAllyCD > 0) ultAllyCD--; if (ultSlamCD > 0) ultSlamCD--; if (parryCD > 0) parryCD--; if (superBlastCD > 0) superBlastCD--;
@@ -20998,6 +21048,7 @@
       stick.facing = 1; stick.state = 'idle'; stick.animTime = 0; stick.hitFlash = 0;
       particles = []; pickups = []; dummies = []; boss = null; miniBosses = []; allyGunners = []; allies = []; bullets = []; playerBullets = []; grenades = []; spikes = []; superBlastOrbs = []; titanTimer = 0; bossTimer = 0; bossSpawnedOnce = false; sentinel = null; sentinelTimer = 0; commander = null; commanderAirstrikes = [];
       score = 0; kills = 0; totalKills = 0; allySpawnTimer = 0;
+      legacyRespawnTimer = 0; if (gameMode === 'legacy') spawnLegacyColossal();
       wave = 1; waveTimer = 0; updateWaveUI();
       // A death-mode run starts its own ladder: the clearance trophy is permanent, the
       // "this run is won" flag is not.
@@ -21099,9 +21150,9 @@
       // Spawn initial shop allies
       var hasSummonAlly = false;
       for (var k in shopUpgrades) { if (k.indexOf('summon') === 0 && shopUpgrades[k] > 0) { hasSummonAlly = true; break; } }
-      if (hasSummonAlly) { allySpawnTimer = ALLY_SPAWN_INTERVAL; }
+      if (hasSummonAlly && gameMode !== 'legacy') { allySpawnTimer = ALLY_SPAWN_INTERVAL; }
       novaAllyStars = []; novaAllyBeam = null; novaAllyNightmare = null;
-      syncAllyCardFighters(); // the two ally-card slots send their fighters out with you
+      if (gameMode !== 'legacy') syncAllyCardFighters(); // the two ally-card slots send their fighters out with you
       PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * allyHpMult() * skinHpMult());
       PLAYER_MAX_HP_CURRENT += getShopUpgradeEffect('maxHp');
       // Knight shield init
@@ -23058,8 +23109,19 @@
         });
         grid.appendChild(btn);
       });
+      var hb = document.getElementById('hideSkinBtn');
+      if (hb) {
+        hb.textContent = hideSkin ? '👁️ Skin: HIDDEN — click to show' : '🙈 Hide Skin: OFF';
+        hb.className = 'w-full mt-3 py-2 rounded-lg font-bold text-sm transition-colors ' + (hideSkin ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200');
+      }
       var sc = document.getElementById('skinEnergy'); if (sc) sc.textContent = energyText(candy);
     }
+    var hideSkinBtnEl = document.getElementById('hideSkinBtn');
+    if (hideSkinBtnEl) hideSkinBtnEl.addEventListener('click', function () {
+      hideSkin = !hideSkin;
+      try { localStorage.setItem('sm_hideSkin', hideSkin ? 'true' : 'false'); } catch (e) {}
+      renderSkins();
+    });
     document.getElementById('skinClose').addEventListener('click', function() { backToCustomize(); });
     // ==================== MUSIC PLAYER (hear every song) ====================
     var SONGS = [
@@ -24319,6 +24381,9 @@
       { id: 'buff_cosmic', kind: 'buff', name: 'Cosmic Buff',    emoji: '\uD83C\uDF0C', color: '#a78bfa', weight: 12, dmg: 0.03, hp: 0.03, text: '+3% DMG · +3% HP' }
     ];
     var ALLY_UPDATES = [
+      ['🕰️ Legacy mode', 'A new game mode from the very old days: only Mage can be picked, and the only enemy is the Ancient Colossal.'],
+      ['🙈 Hide Skin', 'New button in the skins screen. It hides the skin look, but the skin bonus still works.'],
+      ['🎤 Last Dance sings', 'Last Dance of the Sleepwalker now has the recorded vocal in the Novarites boss fight too.'],
       ['👑 ABSOLUTE', 'New secret character. Defeat Dark Universe and survive the new Ice Age fight to unlock him. 300 HP, half damage taken, and five abilities (1, 2, 3, F, E).'],
       ['❄️ Ice Age', 'A new survival fight: press the dim snowflake in the menu corner and stay alive for 45 seconds of snowmen, elves and cold. It pays 1500 points, 8 boss points and 2 super ice cosmo.'],
       ['🗺️ Wider map', 'The arena is wider than the screen now. The view slides with your fighter and stops at the walls on both sides.'],
@@ -24403,6 +24468,7 @@
       return a;
     }
     function syncAllyCardFighters() {
+      if (gameMode === 'legacy') return;
       if (typeof allies === 'undefined') return;
       var want = allyEquippedCards(), keep = {};
       want.forEach(function (c) { keep[c.id] = true; });
