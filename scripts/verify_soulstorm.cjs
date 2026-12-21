@@ -2414,6 +2414,12 @@ function check(name, cond, extra) {
       /bindCampInfo\('campInfoFighterBtn', 'campInfoFighter'\)/.test(html) &&
       /bindCampInfo\('campInfoSoldierBtn', 'campInfoSoldier'\)/.test(html) &&
       /bindCampInfo\('campInfoSuperBtn', 'campInfoSuper'\)/.test(html) &&
+      /id="campInfoMageBtn"/.test(html) && /id="campInfoMage"/.test(html) &&
+      /id="campInfoNinjaBtn"/.test(html) && /id="campInfoNinja"/.test(html) &&
+      /bindCampInfo\('campInfoMageBtn', 'campInfoMage'\)/.test(html) &&
+      /bindCampInfo\('campInfoNinjaBtn', 'campInfoNinja'\)/.test(html) &&
+      /He was seen as a failure\. But he did not stay one\./.test(html) &&
+      /unlimited cheese\? Well, that is his favorite\./.test(html) &&
       /He was born with a curse or a blessing/.test(html) &&
       /Wishing to be a hero, he joined the army/.test(html) &&
       /his adaption made him into a super stickman/.test(html));

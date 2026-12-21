@@ -1039,6 +1039,14 @@
             <button id="campInfoSuperBtn" type="button" class="w-full text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-600 text-pink-400 text-xs font-bold transition-all">⚡ Super</button>
             <div id="campInfoSuper" class="hidden mt-1 px-3 py-2 rounded-lg bg-slate-900/70 text-[11px] text-slate-200 leading-relaxed">After acid fell over him, his adaption made him into a super stickman. He has a power so strong, yet he stays calm and nonchalant. He fought another powerful being and still won — only to learn that his power caused a friend's death.</div>
           </div>
+          <div>
+            <button id="campInfoMageBtn" type="button" class="w-full text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-600 text-violet-300 text-xs font-bold transition-all">🪄 Mage (Shadow Magic)</button>
+            <div id="campInfoMage" class="hidden mt-1 px-3 py-2 rounded-lg bg-slate-900/70 text-[11px] text-slate-200 leading-relaxed">He was seen as a failure. But he did not stay one. He defeated his parent. He defeated the haters. He crossed over to another universe. There he saw a person with the same fate... and he will help him along the way.</div>
+          </div>
+          <div>
+            <button id="campInfoNinjaBtn" type="button" class="w-full text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-600 text-purple-300 text-xs font-bold transition-all">🥷 Ninja (Shadow Magic)</button>
+            <div id="campInfoNinja" class="hidden mt-1 px-3 py-2 rounded-lg bg-slate-900/70 text-[11px] text-slate-200 leading-relaxed">His whole life, everyone thought he was a monster. He had enough. He killed them. He killed what he had left. Then a wizard came into his life. He gave him advice. He gave him joy. And... unlimited cheese? Well, that is his favorite.</div>
+          </div>
         </div>
       </div>
       <div id="loreBookBtn" class="bg-slate-700 border border-amber-500/70 rounded-xl p-3 mb-3 cursor-pointer hover:border-amber-300 transition-all flex items-center gap-3">
@@ -7392,6 +7400,8 @@
     bindCampInfo('campInfoFighterBtn', 'campInfoFighter');
     bindCampInfo('campInfoSoldierBtn', 'campInfoSoldier');
     bindCampInfo('campInfoSuperBtn', 'campInfoSuper');
+    bindCampInfo('campInfoMageBtn', 'campInfoMage');
+    bindCampInfo('campInfoNinjaBtn', 'campInfoNinja');
     document.getElementById('loreBookBtn').addEventListener('click', function() {
       document.getElementById('campaignScreen').classList.add('hidden');
       document.getElementById('loreScreen').classList.remove('hidden');
