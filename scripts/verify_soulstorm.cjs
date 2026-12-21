@@ -1330,7 +1330,7 @@ function check(name, cond, extra) {
       /Every hater in town gathers in one place/.test(html) &&
       /One potion\. One door\. Another universe\./.test(html) &&
       /The townfolk are shouting at him — they think he is a monster/.test(html) &&
-      /they call the ninja a monster again and again/.test(html) &&
+      /They call the ninja a monster again and again/.test(html) &&
       /You fight well, ninja\. Join me\./.test(html) &&
       /No\. I work alone\./.test(html) &&
       /The ninja takes the cheese and nods\./.test(html) &&
