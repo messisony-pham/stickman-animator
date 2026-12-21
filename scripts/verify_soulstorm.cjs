@@ -1323,6 +1323,19 @@ function check(name, cond, extra) {
       /cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE/.test(html) &&
       /cutsceneData = SHADOW_NINJA_JOIN_CUTSCENE;/.test(html));
 
+    check(file + ': Shadow story cutscenes match the mage haters and ninja haters story',
+      /crowd of haters is waiting for him/.test(html) &&
+      /The haters come back — more of them this time/.test(html) &&
+      /The whole town hates the mage now/.test(html) &&
+      /Every hater in town gathers in one place/.test(html) &&
+      /One potion\. One door\. Another universe\./.test(html) &&
+      /The townfolk are shouting at him — they think he is a monster/.test(html) &&
+      /they call the ninja a monster again and again/.test(html) &&
+      /You fight well, ninja\. Join me\./.test(html) &&
+      /No\. I work alone\./.test(html) &&
+      /The ninja takes the cheese and nods\./.test(html) &&
+      /if \(campaignLevel === 5\) \{[\s\S]{0,500}?cutsceneData = SHADOW_WIN_CUTSCENE;/.test(html));
+
     // Played as the mage, with the rite's own HP pool — held for the whole run
     // because charBaseHp() is what every round start and level-up reads.
     check(file + ': every Shadow level is played as the mage',

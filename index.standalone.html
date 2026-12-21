@@ -5734,39 +5734,38 @@
     // ===== SHADOW MAGIC CAMPAIGN =====
     // "Become a mage": the apprentice's own story, five levels, ending on the teacher he
     // was never supposed to surpass. He plays as the Mage the whole way through.
+    // Lv 5 ending: the haters are finally silent, so the mage makes a potion that opens a door
+    // to another universe.
     var SHADOW_WIN_CUTSCENE = [
-      { speaker: 'Narrator', color: '#94a3b8', text: 'The Master Mage folds into his own shadow and is gone.', portrait: 'narrator' },
-      { speaker: 'Apprentice', color: '#a855f7', text: 'You said I would never hold a spell of my own...', portrait: 'apprentice' },
-      { speaker: 'Apprentice', color: '#a855f7', text: '...and then you threw every shadow in this tower at me.', portrait: 'apprentice' },
-      { speaker: 'Narrator', color: '#94a3b8', text: 'The black pages burn down to ash in his hands. The magic does not.', portrait: 'narrator' },
-      { speaker: 'Apprentice', color: '#c084fc', text: 'I am not an apprentice anymore.', portrait: 'apprentice' },
-      { speaker: 'Narrator', color: '#facc15', text: 'SHADOW MAGIC — COMPLETE.', portrait: 'trophy' },
+      { speaker: 'Narrator', color: '#94a3b8', text: 'The Master Mage falls. The haters are finally silent.', portrait: 'narrator' },
+      { speaker: 'Mage', color: '#c084fc', text: 'This world has nothing more for me. But there are other worlds.', portrait: 'apprentice' },
+      { speaker: 'Narrator', color: '#94a3b8', text: 'He gathers five shards and drops them into a black vial.', portrait: 'narrator' },
+      { speaker: 'Mage', color: '#c084fc', text: 'One potion. One door. Another universe.', portrait: 'apprentice' },
+      { speaker: 'Narrator', color: '#a855f7', text: 'He drinks the potion, and the tower folds away behind him.', portrait: 'narrator' },
+      { speaker: 'Narrator', color: '#facc15', text: 'THE WORLD BEYOND OPENS.', portrait: 'trophy' },
     ];
 
-    // Beating the Shadow Master is not the end: the mage picks him up, offers the cure,
-    // and buys his loyalty with the one thing nobody in that universe has — cheese.
+    // Lv 10 ending: the mage asks the ninja to join. The ninja says no — until he sees the cheese.
     var SHADOW_NINJA_JOIN_CUTSCENE = [
-      { speaker: 'Narrator', color: '#94a3b8', text: 'The Shadow Master drops his katana. The shadow leaks out of him like smoke.', portrait: 'narrator' },
-      { speaker: 'Shadow Master', color: '#a855f7', text: 'Finish it. A ninja with no shadow has nothing left.', portrait: 'mastermage' },
-      { speaker: 'Apprentice', color: '#c084fc', text: 'I did not come here to finish anyone.', portrait: 'apprentice' },
-      { speaker: 'Narrator', color: '#94a3b8', text: 'He pulls a small vial out of his coat and rolls it across the roof.', portrait: 'narrator' },
-      { speaker: 'Apprentice', color: '#c084fc', text: 'Drink. It is the same potion that brought me here — it will hold your shadow in.', portrait: 'apprentice' },
-      { speaker: 'Shadow Master', color: '#a855f7', text: 'I do not take charity from a mage.', portrait: 'mastermage' },
-      { speaker: 'Narrator', color: '#facc15', text: 'The mage sighs, reaches into his sleeve, and holds out a block of cheese.', portrait: 'narrator' },
+      { speaker: 'Narrator', color: '#94a3b8', text: 'The Shadow Master drops his katana. The fight is over.', portrait: 'narrator' },
+      { speaker: 'Mage', color: '#c084fc', text: 'You fight well, ninja. Join me.', portrait: 'apprentice' },
+      { speaker: 'Shadow Master', color: '#a855f7', text: 'No. I work alone.', portrait: 'mastermage' },
+      { speaker: 'Narrator', color: '#facc15', text: 'The mage reaches into his sleeve and holds out a block of cheese.', portrait: 'narrator' },
+      { speaker: 'Mage', color: '#c084fc', text: 'Join me, and there is more where this came from.', portrait: 'apprentice' },
       { speaker: 'Shadow Master', color: '#fbbf24', text: '...is that cheese?', portrait: 'mastermage' },
-      { speaker: 'Apprentice', color: '#c084fc', text: 'It is. Join me and there is more where that came from.', portrait: 'apprentice' },
-      { speaker: 'Shadow Master', color: '#fbbf24', text: 'Then I am yours, mage. But I keep the katana.', portrait: 'mastermage' },
-      { speaker: 'Narrator', color: '#a855f7', text: '🥷 THE SHADOW MASTER JOINS YOU — and the rift hands you a shard.', portrait: 'trophy' },
+      { speaker: 'Narrator', color: '#facc15', text: 'The ninja takes the cheese and nods.', portrait: 'narrator' },
+      { speaker: 'Shadow Master', color: '#fbbf24', text: 'Fine. I am in. But I keep the katana.', portrait: 'mastermage' },
+      { speaker: 'Narrator', color: '#a855f7', text: '🥷 THE NINJA JOINS YOU — and the rift hands you a shard.', portrait: 'trophy' },
     ];
 
     var SHADOW_CAMPAIGN_LEVELS = [
       {
         name: 'Level 1: The First Rite',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'A tower with no windows. A book with no title.', portrait: 'narrator' },
-          { speaker: 'Master Mage', color: '#a855f7', text: 'You want to become a mage? Then summon something that obeys you.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Thirty seconds. One summoner every five seconds.', portrait: 'apprentice' },
-          { speaker: 'Master Mage', color: '#a855f7', text: 'And if one of them bites you, do not come crying to me.', portrait: 'mastermage' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The mage walks into the town square. A crowd of haters is waiting for him.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'We do not want a mage in this town! Get out!', portrait: 'narrator' },
+          { speaker: 'Mage', color: '#c084fc', text: 'You hate me because you fear me. That is fine.', portrait: 'apprentice' },
+          { speaker: 'Mage', color: '#c084fc', text: 'I am not going anywhere. Come and make me.', portrait: 'apprentice' },
         ],
         duration: 1800, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'summoner', interval: 300 }]
@@ -5774,10 +5773,10 @@
       {
         name: 'Level 2: Stolen Pages',
         cutscene: [
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Summoners are easy. They only call things smaller than themselves.', portrait: 'apprentice' },
-          { speaker: 'Narrator', color: '#94a3b8', text: 'A page falls out of the black book — someone has been adding to it.', portrait: 'narrator' },
-          { speaker: 'Master Mage', color: '#a855f7', text: 'So. You found the MAGICER page. Let us see you read it under fire.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'A magicer? It throws real spells. Good.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The haters come back — more of them this time.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'You are still here? We told you to leave!', portrait: 'narrator' },
+          { speaker: 'Mage', color: '#c084fc', text: 'Still angry? Good. I have more spells left.', portrait: 'apprentice' },
+          { speaker: 'Mage', color: '#c084fc', text: 'A magicer? It throws real spells. Now this is a fight.', portrait: 'apprentice' },
         ],
         duration: 1800, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'summoner', interval: 300 }, { type: 'magicer', interval: 360 }]
@@ -5785,10 +5784,10 @@
       {
         name: 'Level 3: The Big Monster',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'The tower shakes. Something huge is climbing the outside wall.', portrait: 'narrator' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'What is THAT?!', portrait: 'apprentice' },
-          { speaker: 'Master Mage', color: '#a855f7', text: 'A BIG MONSTER. The shadows make them, not me. Kill it before it eats the tower.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Thirty-four seconds. Magicers AND that thing. Fine.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The whole town hates the mage now. They bring something big.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'Kill the mage! Kill the mage!', portrait: 'narrator' },
+          { speaker: 'Mage', color: '#c084fc', text: 'A big monster? The haters really want me gone.', portrait: 'apprentice' },
+          { speaker: 'Mage', color: '#c084fc', text: 'Thirty-four seconds. Magicers AND that thing. Fine.', portrait: 'apprentice' },
         ],
         duration: 2040, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'magicer', interval: 360 }, { type: 'big_monster', interval: 600 }]
@@ -5796,10 +5795,10 @@
       {
         name: 'Level 4: The Grand Summoner',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'The candles go out one by one. Every shadow in the room turns to face him.', portrait: 'narrator' },
-          { speaker: 'Master Mage', color: '#a855f7', text: 'You have read enough. Now face what the book keeps for itself.', portrait: 'mastermage' },
-          { speaker: 'Narrator', color: '#8b5cf6', text: 'A BIG SUMMONER rises every ten seconds.', portrait: 'narrator' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Then I will unsummon every one of them.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'Every hater in town gathers in one place.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'You will not leave this town alive, mage!', portrait: 'narrator' },
+          { speaker: 'Mage', color: '#c084fc', text: 'I have heard that before.', portrait: 'apprentice' },
+          { speaker: 'Mage', color: '#c084fc', text: 'A BIG SUMMONER? Then I will unsummon every one of them.', portrait: 'apprentice' },
         ],
         duration: 2400, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'summoner', interval: 300 }, { type: 'magicer', interval: 360 }, { type: 'big_summoner', interval: 600 }]
@@ -5818,13 +5817,11 @@
       {
         name: 'Level 6: The Other Universe',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'The tower has no more pages to teach him. So he writes one of his own.', portrait: 'narrator' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Five shards, one vial, one door. That is all a universe is, really.', portrait: 'apprentice' },
-          { speaker: 'Narrator', color: '#a855f7', text: 'He grinds the shards, drinks the potion, and the tower folds away behind him.', portrait: 'narrator' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'It tastes like a door. A very purple door.', portrait: 'apprentice' },
-          { speaker: 'Narrator', color: '#f87171', text: 'Red moon. Red roofs. A hundred shadows that are not his.', portrait: 'narrator' },
-          { speaker: 'Dark Ninja', color: '#a855f7', text: 'You are not from this world, mage. Here we move in the dark.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Then teach me the dark — I have forty-five seconds.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'Red moon. Red roofs. The mage lands in a dark town.', portrait: 'narrator' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'A ninja stands in the street. The townfolk are shouting at him — they think he is a monster.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'Monster! Get out of our town!', portrait: 'narrator' },
+          { speaker: 'Ninja', color: '#a855f7', text: 'I am not a monster. But I will fight back.', portrait: 'mastermage' },
+          { speaker: 'Mage', color: '#c084fc', text: 'A ninja who fights alone. Now that is interesting.', portrait: 'apprentice' },
         ],
         duration: 2700, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'dark_ninja', interval: 480 }],
@@ -5833,10 +5830,10 @@
       {
         name: 'Level 7: The Red Rooftops',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'The potion is still working through him. His steps are already silent.', portrait: 'narrator' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'One every eight seconds. That was a warm-up, was it not?', portrait: 'apprentice' },
-          { speaker: 'Dark Ninja', color: '#a855f7', text: 'Now it is every five.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Good. Keep them coming.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The haters do not stop. They call more people to chase the ninja.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'He is a monster! Do not let him leave!', portrait: 'narrator' },
+          { speaker: 'Ninja', color: '#a855f7', text: 'Every time I win, more of them come. So I will not stop either.', portrait: 'mastermage' },
+          { speaker: 'Mage', color: '#c084fc', text: 'Good. Keep fighting.', portrait: 'apprentice' },
         ],
         duration: 2700, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'dark_ninja', interval: 300 }],
@@ -5845,9 +5842,10 @@
       {
         name: 'Level 8: Two Shadows',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'They stop coming alone.', portrait: 'narrator' },
-          { speaker: 'Dark Ninja', color: '#a855f7', text: 'A pair every five seconds. One of you is going to fall.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Then I had better not be the one.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The haters bring a bigger crowd. They will not let the ninja rest.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'Monster! Monster!', portrait: 'narrator' },
+          { speaker: 'Ninja', color: '#a855f7', text: 'They never stop. So I will not stop either.', portrait: 'mastermage' },
+          { speaker: 'Mage', color: '#c084fc', text: 'Show them what a monster can really do.', portrait: 'apprentice' },
         ],
         duration: 3000, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'dark_ninja_pair', interval: 300 }],
@@ -5856,9 +5854,10 @@
       {
         name: 'Level 9: Three Shadows',
         cutscene: [
-          { speaker: 'Narrator', color: '#94a3b8', text: 'The roofs go quiet. Then three sets of footsteps land at once.', portrait: 'narrator' },
-          { speaker: 'Dark Ninja', color: '#a855f7', text: 'Three every five seconds. The Master is watching now.', portrait: 'mastermage' },
-          { speaker: 'Apprentice', color: '#c084fc', text: 'Let him watch. He is next.', portrait: 'apprentice' },
+          { speaker: 'Narrator', color: '#94a3b8', text: 'The whole town is shouting now. They call the ninja a monster again and again.', portrait: 'narrator' },
+          { speaker: 'Hater', color: '#f87171', text: 'Monster! Monster!', portrait: 'narrator' },
+          { speaker: 'Ninja', color: '#a855f7', text: 'Say it as much as you want. I am still standing.', portrait: 'mastermage' },
+          { speaker: 'Mage', color: '#c084fc', text: 'One more roof and this is over.', portrait: 'apprentice' },
         ],
         duration: 3000, spawnInterval: 0, spawnCount: 0,
         specialSpawns: [{ type: 'dark_ninja_trio', interval: 300 }],
@@ -6907,15 +6906,8 @@
           updateMenuPoints(); updateCharLockUI();
           return;
         }
-        if (cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE) {
-          // The join scene rolls straight into the campaign's ending, on the same screen.
-          cutsceneData = SHADOW_WIN_CUTSCENE;
-          cutsceneIndex = 0; cutsceneTyping = false; cutsceneCharIdx = 0; cutsceneTimer = 0;
-          showCutsceneLine(0);
-          return;
-        }
-        // After soldier ending cutscene: go back to menu
-        if (cutsceneData === SOLDIER_WIN_CUTSCENE || cutsceneData === TIME_CHAINER_WIN_CUTSCENE || cutsceneData === SHADOW_WIN_CUTSCENE) {
+        // After an ending cutscene (soldier, Time Chainer, Shadow Lv5 potion, Shadow Lv10 ninja join): go back to menu
+        if (cutsceneData === SOLDIER_WIN_CUTSCENE || cutsceneData === TIME_CHAINER_WIN_CUTSCENE || cutsceneData === SHADOW_WIN_CUTSCENE || cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE) {
           gameState = 'menu'; animFrameId = null;
           gameUI.classList.add('hidden'); gameUI.classList.remove('flex');
           menuScreen.classList.remove('hidden');
@@ -7393,6 +7385,20 @@
         grantPoints(sreward);
         // Clearing a Shadow level, and the rift itself, hands over shards for the potion lab.
         grantShards(campaignLevel >= shadowMaxLevels ? 3 : 1);
+        if (campaignLevel === 5) {
+          // Lv 5 ending: the mage makes the potion and leaves for another universe.
+          gameState = 'cutscene'; campaignMode = false;
+          scoreEl.textContent = '\u2705 SHADOW LEVEL COMPLETE!'; killsEl.textContent = '';
+          setTimeout(function() {
+            cutsceneData = SHADOW_WIN_CUTSCENE;
+            cutsceneIndex = 0; cutsceneTyping = false; cutsceneCharIdx = 0; cutsceneTimer = 0;
+            cutsceneCanvas = document.getElementById('cutsceneCanvas');
+            cutsceneCtx = cutsceneCanvas.getContext('2d');
+            document.getElementById('cutsceneScreen').classList.remove('hidden');
+            showCutsceneLine(0);
+          }, 1000);
+          return;
+        }
         if (shadowFinal) {
           gameState = 'cutscene'; campaignMode = false;
           scoreEl.textContent = '\uD83C\uDFC6 SHADOW MAGIC COMPLETE!'; killsEl.textContent = '';
