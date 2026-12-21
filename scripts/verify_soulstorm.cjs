@@ -2373,7 +2373,7 @@ function check(name, cond, extra) {
       /TRUE_SPEAR_CD = 360, TRUE_SPEAR_DMG = 30, TRUE_SPEAR_RADIUS = 120/.test(html) &&
       /trueNeedLevel\(12, 'V · SPIRIT SPEAR'\)/.test(html) &&
       /function performTrueValker\(\)/.test(html) &&
-      /TRUE_VALKER_CD = 600, TRUE_VALKER_DUR = 300, TRUE_VALKER_DMG = 3, TRUE_VALKER_TICK = 60/.test(html) &&
+      /TRUE_VALKER_CD = 600, TRUE_VALKER_DUR = 300, TRUE_VALKER_DMG = 3, TRUE_VALKER_TICK = 6/.test(html) &&
       /trueNeedLevel\(13, '4 · VALker'\)/.test(html) &&
       /if \(e\.key\.toLowerCase\(\) === 'g'\) performTruePulse\(\);/.test(html) &&
       /if \(e\.key\.toLowerCase\(\) === 'v'\) performTrueSpiritSpear\(\);/.test(html) &&
@@ -2381,6 +2381,18 @@ function check(name, cond, extra) {
       /trueHitAll\(stick\.x, TRUE_PULSE_RADIUS, TRUE_PULSE_DMG, 'kick'\)/.test(html) &&
       /trueHitAll\(spx, TRUE_SPEAR_RADIUS, TRUE_SPEAR_DMG, 'kick'\)/.test(html) &&
       /trueHitAll\(stick\.x, CW \* 2, TRUE_VALKER_DMG, 'adapt'\)/.test(html));
+
+    check(file + ': Campaign has Character Info for Fighter, Soldier and Super',
+      /id="campInfoSection"/.test(html) &&
+      /id="campInfoFighterBtn"/.test(html) && /id="campInfoFighter"/.test(html) &&
+      /id="campInfoSoldierBtn"/.test(html) && /id="campInfoSoldier"/.test(html) &&
+      /id="campInfoSuperBtn"/.test(html) && /id="campInfoSuper"/.test(html) &&
+      /bindCampInfo\('campInfoFighterBtn', 'campInfoFighter'\)/.test(html) &&
+      /bindCampInfo\('campInfoSoldierBtn', 'campInfoSoldier'\)/.test(html) &&
+      /bindCampInfo\('campInfoSuperBtn', 'campInfoSuper'\)/.test(html) &&
+      /He was born with a curse or a blessing/.test(html) &&
+      /Wishing to be a hero, he joined the army/.test(html) &&
+      /his adaption made him into a super stickman/.test(html));
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
