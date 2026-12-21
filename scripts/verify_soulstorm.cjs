@@ -2325,7 +2325,9 @@ function check(name, cond, extra) {
       /if \(gameMode === 'legacy' && legacySecret\.key && !legacySecret\.bossBeaten\) \{/.test(html) &&
       /type: 'secret_colossal', animTime: 0, vy: 0 \}\);/.test(html) &&
       /hp: 5000, maxHp: 5000/.test(html) &&
-      /damagePlayer\(70, '#0891b2', false, true\);/.test(html) &&
+      /damagePlayer\(18, '#0891b2', false, true\);/.test(html) &&
+      /id="menuLegacyQuestBtn"/.test(html) &&
+      /id="menuLegacyQuestBtn"[^>]*>🗝<\/button>/.test(html) &&
       /if \(mb\.type === 'secret_colossal'\) \{ legacySecretWin\(mb\); return; \}/.test(html) &&
       /if \(legacySecret\.key \|\| legacySecret\.bossBeaten\) return;/.test(html) &&
       /id="legacyKeyBox"/.test(html) &&
