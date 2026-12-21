@@ -824,7 +824,7 @@
         <button data-quest="shard" class="questBtn col-span-2 py-2 rounded-xl bg-slate-700 border-2 border-cyan-400 text-cyan-200 font-bold text-sm transition-all hover:border-cyan-300">💠 Shard Quest · Potion Lab</button>
       </div>
       <div id="legacyKeyBox" class="mb-3 rounded-xl border border-sky-500/60 bg-slate-900/70 p-3 text-left">
-        <div class="font-bold text-sky-300 text-sm mb-1">🗝 Secret Quest — The Legacy</div>
+        <div class="font-bold text-sky-300 text-sm mb-1">🗝 Secret Quest — The Legacy (Legacy mode)</div>
         <div id="legacyKeyStatus" class="text-[10px] text-slate-300 leading-relaxed"></div>
         <div id="legacyKeySteps" class="text-[10px] mt-1 text-sky-200 leading-relaxed"></div>
         <button id="legacyKeyBtn" class="mt-2 w-full py-2 rounded-lg bg-slate-700 text-slate-500 cursor-not-allowed font-bold text-xs transition-all">🗝 TAKE THE KEY</button>
@@ -1526,6 +1526,10 @@
           <div class="font-bold text-sky-300 text-[10px] mb-0.5">🗝 SECRET QUEST · THE LEGACY</div>
           <div id="legacySecretQuestBody" class="text-slate-300"></div>
         </div>
+        <div id="trueAdaptHud" class="absolute top-[96px] left-3 z-20 hidden rounded-lg bg-slate-900/85 border border-sky-500/60 px-2 py-1.5 text-left text-[9px] leading-tight pointer-events-none" style="max-width:200px;">
+          <div class="font-bold text-sky-300 text-[10px] mb-0.5">🧬 ADAPTION</div>
+          <div id="trueAdaptHudBody" class="text-slate-300"></div>
+        </div>
         <div id="voiceBanner" class="absolute left-1/2 -translate-x-1/2 top-4 z-30 hidden pointer-events-none">
           <div id="voiceBannerBox" class="voice-banner px-5 py-2.5 rounded-2xl bg-slate-950/90 border-2 border-yellow-400 backdrop-blur" style="box-shadow:0 0 25px rgba(250,204,21,0.45);">
             <div id="voiceBannerName" class="text-[9px] tracking-[0.25em] text-yellow-400/70 font-bold text-center mb-0.5">SLAYER</div>
@@ -1632,16 +1636,17 @@
     // Wanderer: a secret Taoist character. Own the Taoist, defeat the 4 secret bosses and
     // take one key from each (50% drop chance per boss), then finish the Secret Taoist Quest.
     let boughtWanderer = localStorage.getItem('sm_boughtWanderer') === 'true';
-    // Legacy secret quest (The Legacy): beat the Colossal as Fighter, then beat every
-    // enemy as Mage, both in the latest version. Take the key in Quests, then press
+    // Legacy secret quest (The Legacy): all steps are done in LEGACY mode. Beat the Titan
+    // as Fighter, then beat every Legacy enemy as Mage. Take the key in Quests, then press
     // PLAY in Legacy to face the gigantic Colossal (5000 HP) as Fighter.
     var LEGACY_MAGE_ENEMIES = ['dummy', 'gunner', 'summoner', 'crossbow', 'tank', 'speed', 'kamikaze', 'necro', 'boss', 'titan'];
+    var LEGACY_QUEST_MAGE = ['dummy', 'tank', 'speed', 'boss', 'titan'];
     var LEGACY_MAGE_LABEL = { dummy: 'Dummy', gunner: 'Gunner', summoner: 'Summoner', crossbow: 'Crossbow', tank: 'Tank', speed: 'Speed', kamikaze: 'Kamikaze', necro: 'Necromancer', boss: 'Boss', titan: 'Titan' };
-    var legacySecret = { colossalFighter: false, mageKills: {}, key: false, bossBeaten: false };
+    var legacySecret = { titanFighter: false, mageKills: {}, key: false, bossBeaten: false };
     try {
       var _ls = JSON.parse(localStorage.getItem('sm_legacySecret') || 'null');
       if (_ls && typeof _ls === 'object') {
-        legacySecret.colossalFighter = !!_ls.colossalFighter;
+        legacySecret.titanFighter = !!_ls.titanFighter;
         legacySecret.mageKills = (_ls.mageKills && typeof _ls.mageKills === 'object') ? _ls.mageKills : {};
         legacySecret.key = !!_ls.key;
         legacySecret.bossBeaten = !!_ls.bossBeaten;
@@ -1650,19 +1655,19 @@
     let boughtTrueFighter = localStorage.getItem('sm_boughtTrueFighter') === 'true';
     var legacyBossFight = false, legacyBossFightPrevChar = null;
     function saveLegacySecret() { try { localStorage.setItem('sm_legacySecret', JSON.stringify(legacySecret)); } catch (e) {} }
-    function legacyMageDoneCount() { var n = 0; LEGACY_MAGE_ENEMIES.forEach(function (k) { if (legacySecret.mageKills[k]) n++; }); return n; }
-    function legacyMageAllDone() { return legacyMageDoneCount() >= LEGACY_MAGE_ENEMIES.length; }
-    function legacySecretStepsDone() { return legacySecret.colossalFighter && legacyMageAllDone(); }
+    function legacyMageDoneCount() { var n = 0; LEGACY_QUEST_MAGE.forEach(function (k) { if (legacySecret.mageKills[k]) n++; }); return n; }
+    function legacyMageAllDone() { return legacyMageDoneCount() >= LEGACY_QUEST_MAGE.length; }
+    function legacySecretStepsDone() { return legacySecret.titanFighter && legacyMageAllDone(); }
     function legacySecretTrack(kind) {
-      if (gameMode === 'legacy' || gameMode === 'sandbox' || campaignMode || phantomMissionActive) return;
+      if (gameMode !== 'legacy' || campaignMode || phantomMissionActive) return;
       var changed = false;
-      if (kind === 'colossal' && selectedChar === 'fighter' && !legacySecret.colossalFighter) { legacySecret.colossalFighter = true; changed = true; }
-      if (selectedChar === 'mage' && LEGACY_MAGE_ENEMIES.indexOf(kind) !== -1 && !legacySecret.mageKills[kind]) { legacySecret.mageKills[kind] = true; changed = true; }
+      if (kind === 'titan' && selectedChar === 'fighter' && !legacySecret.titanFighter) { legacySecret.titanFighter = true; changed = true; }
+      if (selectedChar === 'mage' && LEGACY_QUEST_MAGE.indexOf(kind) !== -1 && !legacySecret.mageKills[kind]) { legacySecret.mageKills[kind] = true; changed = true; }
       if (!changed) return;
       saveLegacySecret();
       if (typeof createTextParticle === 'function' && gameState === 'playing') {
-        if (kind === 'colossal' && selectedChar === 'fighter') createTextParticle(CW / 2, 150, '🗝 SECRET QUEST: COLOSSAL BEATEN AS FIGHTER', '#7dd3fc', 18);
-        else createTextParticle(CW / 2, 150, '🗝 SECRET QUEST: ' + String(LEGACY_MAGE_LABEL[kind] || kind).toUpperCase() + ' BEATEN AS MAGE (' + legacyMageDoneCount() + '/' + LEGACY_MAGE_ENEMIES.length + ')', '#7dd3fc', 16);
+        if (kind === 'titan' && selectedChar === 'fighter') createTextParticle(CW / 2, 150, '🗝 SECRET QUEST: TITAN BEATEN AS FIGHTER', '#7dd3fc', 18);
+        else createTextParticle(CW / 2, 150, '🗝 SECRET QUEST: ' + String(LEGACY_MAGE_LABEL[kind] || kind).toUpperCase() + ' BEATEN AS MAGE (' + legacyMageDoneCount() + '/' + LEGACY_QUEST_MAGE.length + ')', '#7dd3fc', 16);
       }
       if (typeof updateLegacySecretUI === 'function') updateLegacySecretUI();
     }
@@ -2879,6 +2884,63 @@
     var trueMultiCD = 0, trueSlamKickCD = 0, trueLaserCD = 0, trueRageCD = 0, trueHealCD = 0, trueAdaptCD = 0;
     var trueRageTimer = 0, trueMultiHitsLeft = 0, trueMultiTick = 0;
     var trueSlamKick = null, trueLaser = null, trueAdapt = null;
+    // Adaption level: True Fighter starts at level 0. Kills raise his adaption XP.
+    // Lv1 R (slam kick), Lv2 F (multi punch), Lv3 C (laser eye), Lv4 X (heal), Lv5 Z (rage),
+    // Lv6-9 each give +10% DMG, +6% SPD and +12% HP, Lv10 gives 3 (Adaptionest).
+    const TRUE_ADAPT_XP_PER_LV = 3, TRUE_ADAPT_MAX_LV = 10;
+    var trueAdaptXp = loadNum('sm_trueAdaptXp', 0);
+    var _trueAdaptHudLast = '';
+    function trueAdaptLevel() { return Math.min(TRUE_ADAPT_MAX_LV, Math.floor(trueAdaptXp / TRUE_ADAPT_XP_PER_LV)); }
+    function trueAdaptBuffs() { return Math.max(0, Math.min(4, trueAdaptLevel() - 5)); }
+    function trueAdaptDmgMult() { return 1 + trueAdaptBuffs() * 0.10; }
+    function trueAdaptSpeedMult() { return 1 + trueAdaptBuffs() * 0.06; }
+    function trueAdaptHpMult() { return 1 + trueAdaptBuffs() * 0.12; }
+    function trueAdaptHpMultFor(lv) { return 1 + Math.max(0, Math.min(4, lv - 5)) * 0.12; }
+    function trueAdaptLevelName(lv) { return lv === 1 ? 'R · SLAM KICK' : lv === 2 ? 'F · MULTI PUNCH' : lv === 3 ? 'C · LASER EYE' : lv === 4 ? 'X · HEAL' : lv === 5 ? 'Z · RAGE' : lv === 10 ? '3 · ADAPTIONEST' : '+10% DMG · +6% SPD · +12% HP'; }
+    function trueAdaptOnLevel(lv) {
+      if (selectedChar !== 'true_fighter') return;
+      var before = trueAdaptHpMultFor(lv - 1), after = trueAdaptHpMultFor(lv);
+      if (after > before && PLAYER_MAX_HP_CURRENT > 0) {
+        var oldMax = PLAYER_MAX_HP_CURRENT;
+        PLAYER_MAX_HP_CURRENT = Math.round(oldMax * after / before);
+        playerHP = Math.min(PLAYER_MAX_HP_CURRENT, playerHP + (PLAYER_MAX_HP_CURRENT - oldMax));
+        updateHPBar();
+      }
+      createTextParticle(stick.x, stick.y - 100, '🧬 ADAPTION LV ' + lv + ' — ' + trueAdaptLevelName(lv), '#38bdf8', 20);
+      createParticles(stick.x, stick.y - 40, 24, '#38bdf8');
+      if (typeof updateControlsList === 'function') updateControlsList();
+    }
+    function trueAdaptGain(n) {
+      if (selectedChar !== 'true_fighter' || gameMode === 'sandbox' || campaignMode || phantomMissionActive) return;
+      var before = trueAdaptLevel();
+      if (before >= TRUE_ADAPT_MAX_LV) return;
+      trueAdaptXp += n;
+      try { localStorage.setItem('sm_trueAdaptXp', String(trueAdaptXp)); } catch (e) {}
+      var after = trueAdaptLevel();
+      for (var lv = before + 1; lv <= after; lv++) trueAdaptOnLevel(lv);
+    }
+    function trueNeedLevel(req, name) {
+      if (trueAdaptLevel() >= req) return false;
+      if (gameState === 'playing') createTextParticle(stick.x, stick.y - 90, '🔒 ' + name + ' — ADAPTION LV ' + req, '#94a3b8', 14);
+      return true;
+    }
+    function updateTrueAdaptHud() {
+      var box = document.getElementById('trueAdaptHud');
+      var body = document.getElementById('trueAdaptHudBody');
+      if (!box || !body) return;
+      var show = selectedChar === 'true_fighter' && gameState === 'playing' && gameMode !== 'sandbox';
+      box.classList.toggle('hidden', !show);
+      if (!show) return;
+      var lv = trueAdaptLevel();
+      var key = lv + ':' + trueAdaptXp;
+      if (key === _trueAdaptHudLast) return;
+      _trueAdaptHudLast = key;
+      var xp = lv >= TRUE_ADAPT_MAX_LV ? 'MAX' : ('XP ' + (trueAdaptXp % TRUE_ADAPT_XP_PER_LV) + '/' + TRUE_ADAPT_XP_PER_LV);
+      var u1 = lv >= 1 ? '✅' : '🔒', u2 = lv >= 2 ? '✅' : '🔒', u3 = lv >= 3 ? '✅' : '🔒', u4 = lv >= 4 ? '✅' : '🔒', u5 = lv >= 5 ? '✅' : '🔒', u10 = lv >= 10 ? '✅' : '🔒';
+      body.innerHTML = '<div class="font-bold text-sky-300">LV ' + lv + '/' + TRUE_ADAPT_MAX_LV + ' · ' + xp + '</div>' +
+        '<div>' + u1 + ' R&nbsp; ' + u2 + ' F&nbsp; ' + u3 + ' C&nbsp; ' + u4 + ' X&nbsp; ' + u5 + ' Z&nbsp; ' + u10 + ' 3</div>' +
+        '<div class="text-emerald-300">Lv6-9: +' + Math.round(trueAdaptBuffs() * 10) + '% DMG · +' + Math.round(trueAdaptBuffs() * 6) + '% SPD · +' + Math.round(trueAdaptBuffs() * 12) + '% HP</div>';
+    }
     let superBlastCD = 0, isRaging = false, rageTimer = 0, rageDmgMult = 1, superBlastOrbs = [];
     let isShielded = false, shieldTimer = 0, shieldCD = 0, shieldUnlocked = false, auraDmgTimer = 0;
     // Shop "Auto Shield" upgrade: brief total immunity on a 10s cycle.
@@ -4811,7 +4873,6 @@
         var el = document.getElementById(id); if (el) el.classList.toggle('hidden', on);
       });
       var mbs = document.getElementById('mobBtnShop'); if (mbs) mbs.classList.toggle('hidden', on);
-      var lsq = document.getElementById('legacySecretQuest'); if (lsq) lsq.classList.toggle('hidden', on);
       if (typeof updateLegacySecretUI === 'function') updateLegacySecretUI();
       ['modeEasy', 'modeNormal', 'modeHard', 'modeInsane', 'modeBossRush', 'modeDeath', 'modeSandbox', 'modeChristmas'].forEach(function (id) {
         var el = document.getElementById(id); if (el) el.classList.toggle('hidden', on);
@@ -8107,7 +8168,7 @@
         document.getElementById('charIcon').textContent = '👑';
         document.getElementById('charName').textContent = 'Absolute' + modeLabel;
       } else if (selectedChar === 'true_fighter') {
-        PLAYER_MAX_HP_CURRENT = 100;
+        PLAYER_MAX_HP_CURRENT = Math.round(100 * trueAdaptHpMult());
         document.getElementById('charIcon').textContent = '👊';
         document.getElementById('charName').textContent = 'True Fighter' + modeLabel;
       } else {
@@ -8117,7 +8178,7 @@
       }
       ultBarWrap.classList.remove('hidden');
       trackCharUse(selectedChar);
-      updateControlsList();
+      updateControlsList(); updateTrueAdaptHud();
       incrementMatch();
       gameState = 'playing';
       campaignTimer = 0; campaignSpawnTimer = 0; campaignSpecialTimers = {}; amethystBolts = []; masterRunes = [];
@@ -12407,7 +12468,7 @@
     function dealDamageToDummy(d, dmg, source) {
       if (source === 'adapt') dmg = Math.round(dmg);
       else {
-        if (selectedChar === 'true_fighter' && trueRageTimer > 0) dmg = Math.round(dmg * TRUE_RAGE_MULT);
+        if (selectedChar === 'true_fighter') dmg = Math.round(dmg * (trueRageTimer > 0 ? TRUE_RAGE_MULT : 1) * trueAdaptDmgMult());
         dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult() * (selectedChar === 'cheeser' && bgMode === 'cheese' ? 2 : 1));
       }
       d.hp -= dmg; d.hitFlash = 6; vampireHeal(dmg);
@@ -12418,6 +12479,7 @@
       createParticles(d.x, GROUND_Y - 30, 6, c);
       if (d.hp <= 0) {
         d.alive = false; kills++; totalKills++; scoreEl.textContent = score; killsEl.textContent = kills;
+        if (selectedChar === 'true_fighter') trueAdaptGain(1);
         legacySecretTrack(d.isCrossbow ? 'crossbow' : d.isGunner ? 'gunner' : d.isSummoner ? 'summoner' : d.isKamikaze ? 'kamikaze' : d.isGrenader ? 'grenader' : 'dummy');
         createParticles(d.x, GROUND_Y - 30, 20, d.isZombie ? '#22c55e' : '#4ade80');
         if (gameMode !== 'sandbox') {
@@ -12436,7 +12498,7 @@
     function dealDamageToBoss(dmg, source, srcX) {
       if (source === 'adapt') dmg = Math.round(dmg);
       else {
-        if (selectedChar === 'true_fighter' && trueRageTimer > 0) dmg = Math.round(dmg * TRUE_RAGE_MULT);
+        if (selectedChar === 'true_fighter') dmg = Math.round(dmg * (trueRageTimer > 0 ? TRUE_RAGE_MULT : 1) * trueAdaptDmgMult());
         dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult());
       }
       vampireHeal(dmg);
@@ -12471,6 +12533,7 @@
       var bossFloor = boss.type === 'darkuniverse' ? (boss.minHp || -500) : 0;
       if (boss.hp <= bossFloor) {
         boss.alive = false; kills++; totalKills++; lifeBump('bosses');
+        if (selectedChar === 'true_fighter') trueAdaptGain(3);
         legacySecretTrack(boss.type === 'titan' ? 'titan' : 'boss');
         if (gameMode !== 'sandbox') addEnergyForBoss();
         if (boss.type === 'darkuniverse') {
@@ -12512,7 +12575,7 @@
     function dealDamageToMiniBoss(mb, dmg, source) {
       if (source === 'adapt') dmg = Math.round(dmg);
       else {
-        if (selectedChar === 'true_fighter' && trueRageTimer > 0) dmg = Math.round(dmg * TRUE_RAGE_MULT);
+        if (selectedChar === 'true_fighter') dmg = Math.round(dmg * (trueRageTimer > 0 ? TRUE_RAGE_MULT : 1) * trueAdaptDmgMult());
         dmg = source === 'zenith' ? Math.max(1, Math.round(dmg)) : Math.floor(dmg * getShopUpgradeEffect('damage') * getTraitMult() * pickupDmgMult() * lvDmgMult() * potionDmgMult() * allyDmgMult() * spellRageDmgMult());
       }
       // The admin Ban Hammer is absolute: no upgrades, no resistances, no phase saves.
@@ -12578,6 +12641,7 @@
       createParticles(mb.x, GROUND_Y - 30, 6, c);
       if (mb.hp <= 0) {
         if (mb.type === 'secret_colossal') { legacySecretWin(mb); return; }
+        if (selectedChar === 'true_fighter') trueAdaptGain(2);
         if (mb.type === 'time_chainer' && mb.phase === 1 && source !== 'ban') {
           // PHASE TWO: he does not die, he rewinds. 550 HP, faster, crueller.
           mb.phase = 2; mb.hp = TC_PHASE2_HP; mb.maxHp = TC_PHASE2_HP;
@@ -14147,7 +14211,7 @@
       if (pickupDmgTimer > 0) pickupDmgTimer--;
       if (pickupJumpTimer > 0) pickupJumpTimer--;
       let targetVx = 0;
-      var spdMult = (getShopUpgradeEffect('speed') + MOVE_SPEED_BONUS / MOVE_SPEED) * skinSpeedMult(); if (pickupSpeedTimer > 0) spdMult *= PICKUP_SPEED_MULT; if (selectedChar === 'ultra') spdMult *= ULTRA_SPEED_MULT; if (selectedChar === 'antidot') spdMult *= ANTIDOT_SPEED_MULT; spdMult *= lvSpeedMult();
+      var spdMult = (getShopUpgradeEffect('speed') + MOVE_SPEED_BONUS / MOVE_SPEED) * skinSpeedMult(); if (pickupSpeedTimer > 0) spdMult *= PICKUP_SPEED_MULT; if (selectedChar === 'ultra') spdMult *= ULTRA_SPEED_MULT; if (selectedChar === 'antidot') spdMult *= ANTIDOT_SPEED_MULT; spdMult *= lvSpeedMult(); if (selectedChar === 'true_fighter') spdMult *= trueAdaptSpeedMult();
       // Sacred Cheese: the godly roll moves half again as fast.
       if (equippedTrait === 'sacred_cheese') spdMult *= 1.5;
       // ---- Sprint ------------------------------------------------------------
@@ -14343,6 +14407,7 @@
     }
     function performTrueMultiPunch() {
       if (selectedChar !== 'true_fighter' || trueMultiCD > 0 || gameState !== 'playing' || isDashing) return;
+      if (trueNeedLevel(2, 'F · MULTI PUNCH')) return;
       trueMultiCD = TRUE_MULTI_CD; trueMultiHitsLeft = TRUE_MULTI_HITS; trueMultiTick = 0;
       stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 36;
       charFlare('#38bdf8');
@@ -14350,6 +14415,7 @@
     }
     function performTrueSlamKick() {
       if (selectedChar !== 'true_fighter' || trueSlamKickCD > 0 || gameState !== 'playing' || stick.y < GROUND_Y - 1) return;
+      if (trueNeedLevel(1, 'R · SLAM KICK')) return;
       trueSlamKickCD = TRUE_SLAMKICK_CD;
       trueSlamKick = { active: true };
       stick.vy = -15; stick.state = 'jump'; stick.animTime = 0;
@@ -14358,6 +14424,7 @@
     }
     function performTrueLaserEye() {
       if (selectedChar !== 'true_fighter' || trueLaserCD > 0 || gameState !== 'playing' || isDashing) return;
+      if (trueNeedLevel(3, 'C · LASER EYE')) return;
       trueLaserCD = TRUE_LASER_CD;
       trueLaser = { dir: stick.facing, timer: TRUE_LASER_TICKS * 6, tick: 0, left: TRUE_LASER_TICKS };
       stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 20;
@@ -14365,12 +14432,14 @@
     }
     function performTrueRage() {
       if (selectedChar !== 'true_fighter' || trueRageCD > 0 || gameState !== 'playing') return;
+      if (trueNeedLevel(5, 'Z · RAGE')) return;
       trueRageCD = TRUE_RAGE_CD; trueRageTimer = TRUE_RAGE_DUR;
       createTextParticle(stick.x, stick.y - 90, '😡 RAGE! ×' + TRUE_RAGE_MULT + ' DMG', '#f87171', 20);
       createParticles(stick.x, stick.y - 40, 24, '#ef4444');
     }
     function performTrueHeal() {
       if (selectedChar !== 'true_fighter' || trueHealCD > 0 || gameState !== 'playing') return;
+      if (trueNeedLevel(4, 'X · HEAL')) return;
       trueHealCD = TRUE_HEAL_CD;
       playerHP = Math.min(PLAYER_MAX_HP_CURRENT, playerHP + TRUE_HEAL_AMOUNT);
       updateHPBar();
@@ -14379,6 +14448,7 @@
     }
     function performTrueAdaption() {
       if (selectedChar !== 'true_fighter' || trueAdaptCD > 0 || trueAdapt || gameState !== 'playing') return;
+      if (trueNeedLevel(10, '3 · ADAPTIONEST')) return;
       trueAdaptCD = TRUE_ADAPT_CD;
       trueAdapt = { timer: TRUE_ADAPT_DELAY };
       stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 30;
@@ -14435,6 +14505,7 @@
         trueAdapt.timer--;
         if (trueAdapt.timer <= 0) trueAdaptExplode();
       }
+      if (time % 15 === 0) updateTrueAdaptHud();
     }
     function drawTrueFighterFx() {
       var x = stick.x, y = stick.y;
@@ -15105,7 +15176,7 @@
       addUltCharge(10);
       updateEXPBar();
       const tl = Math.min(Math.floor(totalKills / LEVEL_UP_KILLS) + 1, MAX_LEVEL);
-      if (tl > playerLevel) { playerLevel = tl; if (selectedChar === 'bots') { playerHP = BOT_HP; } else if (selectedChar === 'knight') { var baseHp = KNIGHT_HP; PLAYER_MAX_HP_CURRENT = Math.floor(baseHp * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else if (selectedChar === 'cheeser') { PLAYER_MAX_HP_CURRENT = Math.floor(CHEESER_HP + (playerLevel - 1) * (CHEESER_HP_LV10 - CHEESER_HP) / 9); playerHP = PLAYER_MAX_HP_CURRENT; } else { PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; } PLAYER_MAX_HP_CURRENT = Math.floor(PLAYER_MAX_HP_CURRENT * potionHpMult() * allyHpMult() * skinHpMult()); playerHP = PLAYER_MAX_HP_CURRENT; if (selectedChar === 'knight') knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); updateHPBar(); updateEXPBar(); updateShieldBar(); createTextParticle(stick.x, stick.y - 100, '⬆ LV' + playerLevel + ' · +12% HP · +' + Math.round((lvDmgMult() - 1) * 100) + '% DMG · FULL HEAL!', '#a78bfa', 18); createParticles(stick.x, stick.y - 40, 25, '#a78bfa'); levelTextEl.textContent = 'LV ' + playerLevel; if (playerLevel >= MAX_LEVEL) { levelTextEl.textContent = 'LV ★'; levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent'; } }
+      if (tl > playerLevel) { playerLevel = tl; if (selectedChar === 'bots') { playerHP = BOT_HP; } else if (selectedChar === 'knight') { var baseHp = KNIGHT_HP; PLAYER_MAX_HP_CURRENT = Math.floor(baseHp * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else if (selectedChar === 'cheeser') { PLAYER_MAX_HP_CURRENT = Math.floor(CHEESER_HP + (playerLevel - 1) * (CHEESER_HP_LV10 - CHEESER_HP) / 9); playerHP = PLAYER_MAX_HP_CURRENT; } else { PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * (1 + (playerLevel - 1) * 0.12)); playerHP = PLAYER_MAX_HP_CURRENT; } PLAYER_MAX_HP_CURRENT = Math.floor(PLAYER_MAX_HP_CURRENT * potionHpMult() * allyHpMult() * skinHpMult()); if (selectedChar === 'true_fighter') PLAYER_MAX_HP_CURRENT = Math.round(PLAYER_MAX_HP_CURRENT * trueAdaptHpMult()); playerHP = PLAYER_MAX_HP_CURRENT; if (selectedChar === 'knight') knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); updateHPBar(); updateEXPBar(); updateShieldBar(); createTextParticle(stick.x, stick.y - 100, '⬆ LV' + playerLevel + ' · +12% HP · +' + Math.round((lvDmgMult() - 1) * 100) + '% DMG · FULL HEAL!', '#a78bfa', 18); createParticles(stick.x, stick.y - 40, 25, '#a78bfa'); levelTextEl.textContent = 'LV ' + playerLevel; if (playerLevel >= MAX_LEVEL) { levelTextEl.textContent = 'LV ★'; levelTextEl.className = 'font-bold text-xs bg-gradient-to-r from-violet-400 to-amber-400 bg-clip-text text-transparent'; } }
     }
 
     // ==================== SPAWNING ====================
@@ -21486,6 +21557,7 @@
       if (gameMode !== 'legacy') syncAllyCardFighters(); // the two ally-card slots send their fighters out with you
       PLAYER_MAX_HP_CURRENT = Math.floor(charBaseHp(selectedChar, playerLevel) * potionHpMult() * allyHpMult() * skinHpMult());
       PLAYER_MAX_HP_CURRENT += getShopUpgradeEffect('maxHp');
+      if (selectedChar === 'true_fighter') PLAYER_MAX_HP_CURRENT = Math.round(PLAYER_MAX_HP_CURRENT * trueAdaptHpMult());
       // Knight shield init
       if (selectedChar === 'knight') { knightShieldMax = Math.floor(PLAYER_MAX_HP_CURRENT * KNIGHT_SHIELD_PCT); knightShieldHP = knightShieldMax; } else { knightShieldHP = 0; knightShieldMax = 0; }
       // Wanderer shield init
@@ -21544,17 +21616,19 @@
         rows.push(['F', 'PARRY', 'text-cyan-400']);
         rows.push(['3', 'ULT', 'text-violet-400']);
       } else if (selectedChar === 'true_fighter') {
+        var tfLv = trueAdaptLevel();
         rows.push(['L-CLICK', 'PUNCH 8', 'text-emerald-400']);
         rows.push(['R-CLICK', 'KICK 18', 'text-rose-400']);
         rows.push(['1', 'DASH', 'text-cyan-400']);
         rows.push(['2', 'SLAM 40', 'text-cyan-400']);
         rows.push(['E', 'SKY LASER', 'text-cyan-400']);
-        rows.push(['F', 'MULTI PUNCH 5×8', 'text-sky-400']);
-        rows.push(['R', 'SLAM KICK 20', 'text-sky-400']);
-        rows.push(['C', 'LASER EYE 5×12', 'text-sky-400']);
-        rows.push(['Z', 'RAGE ×1.6', 'text-red-400']);
-        rows.push(['X', 'HEAL 30', 'text-green-400']);
-        rows.push(['3', 'ADAPTIONEST 80% / 65% / 35%', 'text-white']);
+        rows.push(['F', tfLv >= 2 ? 'MULTI PUNCH 5×8' : '🔒 ADAPTION LV 2', tfLv >= 2 ? 'text-sky-400' : 'text-slate-500']);
+        rows.push(['R', tfLv >= 1 ? 'SLAM KICK 20' : '🔒 ADAPTION LV 1', tfLv >= 1 ? 'text-sky-400' : 'text-slate-500']);
+        rows.push(['C', tfLv >= 3 ? 'LASER EYE 5×12' : '🔒 ADAPTION LV 3', tfLv >= 3 ? 'text-sky-400' : 'text-slate-500']);
+        rows.push(['Z', tfLv >= 5 ? 'RAGE ×1.6' : '🔒 ADAPTION LV 5', tfLv >= 5 ? 'text-red-400' : 'text-slate-500']);
+        rows.push(['X', tfLv >= 4 ? 'HEAL 30' : '🔒 ADAPTION LV 4', tfLv >= 4 ? 'text-green-400' : 'text-slate-500']);
+        rows.push(['3', tfLv >= 10 ? 'ADAPTIONEST 80% / 65% / 35%' : '🔒 ADAPTION LV 10', tfLv >= 10 ? 'text-white' : 'text-slate-500']);
+        rows.push(['🧬', 'ADAPTION LV ' + tfLv + '/10 — KILLS RAISE IT', 'text-amber-300']);
       } else if (selectedChar === 'soldier') {
         rows.push(['L-CLICK', 'SHOOT 7', 'text-emerald-400']);
         rows.push(['R-CLICK', 'SHOTGUN', 'text-rose-400']);
@@ -23922,23 +23996,25 @@
       createTextParticle(CW / 2, 180, '👊 TRUE FIGHTER UNLOCKED!', '#38bdf8', 20);
       canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 800);
       updateCharLockUI(); updateLegacySecretUI(); updateLegacyRosterUI();
+      updateTrueAdaptHud();
     }
     function updateLegacySecretUI() {
       var stEl = document.getElementById('legacyKeyStatus');
       var stepsEl = document.getElementById('legacyKeySteps');
       var btn = document.getElementById('legacyKeyBtn');
-      var done1 = legacySecret.colossalFighter, done2 = legacyMageAllDone();
+      var done1 = legacySecret.titanFighter, done2 = legacyMageAllDone();
+      var mageTotal = LEGACY_QUEST_MAGE.length;
       if (stepsEl) {
         stepsEl.innerHTML =
-          '<div>' + (done1 ? '✅' : '⬜') + ' Beat the Colossal as Fighter (latest version)</div>' +
-          '<div>' + (done2 ? '✅' : '⬜') + ' Beat every enemy as Mage (' + legacyMageDoneCount() + '/' + LEGACY_MAGE_ENEMIES.length + ')</div>' +
-          '<div class="text-slate-400">' + LEGACY_MAGE_ENEMIES.map(function (k) { return (legacySecret.mageKills[k] ? '✅' : '⬜') + ' ' + LEGACY_MAGE_LABEL[k]; }).join(' · ') + '</div>';
+          '<div>' + (done1 ? '✅' : '⬜') + ' Beat the Titan as Fighter (LEGACY mode)</div>' +
+          '<div>' + (done2 ? '✅' : '⬜') + ' Beat every Legacy enemy as Mage (' + legacyMageDoneCount() + '/' + mageTotal + ')</div>' +
+          '<div class="text-slate-400">' + LEGACY_QUEST_MAGE.map(function (k) { return (legacySecret.mageKills[k] ? '✅' : '⬜') + ' ' + LEGACY_MAGE_LABEL[k]; }).join(' · ') + '</div>';
       }
       if (stEl) {
         if (legacySecret.bossBeaten) stEl.innerHTML = '<span class="text-sky-300 font-bold">THE LEGACY IS DEFEATED.</span> True Fighter is unlocked. Pick him in CHARACTERS.';
         else if (legacySecret.key) stEl.innerHTML = '<span class="text-sky-300 font-bold">KEY TAKEN.</span> Go to LEGACY mode and press ▶ PLAY. The Legacy appears. You fight as Fighter.';
         else if (done1 && done2) stEl.innerHTML = '<span class="text-sky-300 font-bold">Both steps are done!</span> Press the button to take the secret key.';
-        else stEl.innerHTML = 'A secret hides behind the oldest game. Beat the Colossal as Fighter, then beat every enemy as Mage. Both in the latest version.';
+        else stEl.innerHTML = 'A secret hides in LEGACY mode. Beat the Titan as Fighter, then beat every Legacy enemy as Mage. Both in LEGACY mode. Take the key, then press ▶ PLAY in LEGACY.';
       }
       if (btn) {
         var can = done1 && done2 && !legacySecret.key && !legacySecret.bossBeaten;
@@ -23946,17 +24022,18 @@
         btn.textContent = legacySecret.bossBeaten ? '🕰️ THE LEGACY — DONE' : legacySecret.key ? '🗝 KEY TAKEN' : '🗝 TAKE THE KEY';
         btn.className = 'mt-2 w-full py-2 rounded-lg font-bold text-xs transition-all ' + (can ? 'bg-sky-600 hover:bg-sky-500 text-white' : 'bg-slate-700 text-slate-500 cursor-not-allowed');
       }
-      // Left-corner tracker in the latest version only.
+      // Left-corner tracker while playing (Legacy is where the quest is done).
       var q = document.getElementById('legacySecretQuest');
       var qb = document.getElementById('legacySecretQuestBody');
       if (q) {
-        var showQ = gameMode !== 'legacy' && gameState === 'playing';
+        var showQ = gameState === 'playing' && gameMode !== 'sandbox';
         q.classList.toggle('hidden', !showQ);
         if (showQ && qb) {
           if (legacySecret.bossBeaten) qb.innerHTML = '<span class="text-sky-300 font-bold">✅ DONE — TRUE FIGHTER UNLOCKED</span>';
-          else if (legacySecret.key) qb.innerHTML = '<span class="text-sky-300">✅ Key taken</span> — go to Legacy and press PLAY';
+          else if (legacySecret.key) qb.innerHTML = '<span class="text-sky-300">✅ Key taken</span> — play LEGACY and press ▶ PLAY';
           else if (done1 && done2) qb.innerHTML = '<span class="text-sky-300">✅ Steps done</span> — take the 🗝 key in Quests';
-          else qb.innerHTML = (done1 ? '✅' : '⬜') + ' Beat Colossal as Fighter<br>' + (done2 ? '✅' : '⬜') + ' Beat all enemies as Mage (' + legacyMageDoneCount() + '/' + LEGACY_MAGE_ENEMIES.length + ')';
+          else qb.innerHTML = (done1 ? '✅' : '⬜') + ' Beat Titan as Fighter (Legacy)<br>' + (done2 ? '✅' : '⬜') + ' Beat all Legacy enemies as Mage (' + legacyMageDoneCount() + '/' + mageTotal + ')' +
+            '<div class="text-slate-400 mt-0.5">' + LEGACY_QUEST_MAGE.map(function (k) { return (legacySecret.mageKills[k] ? '✅' : '⬜') + ' ' + LEGACY_MAGE_LABEL[k]; }).join(' ') + '</div>';
         }
       }
     }
