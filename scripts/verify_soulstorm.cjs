@@ -2363,6 +2363,24 @@ function check(name, cond, extra) {
       /if \(e\.key === '3'\) performTrueAdaption\(\);/.test(html) &&
       /if \(e\.key === '1'\) performDash\(\);\n        if \(e\.key === '2'\) performSlam\(\);\n        if \(e\.key === '3'\) performTrueAdaption\(\);/.test(html) &&
       /if \(e\.key\.toLowerCase\(\) === 'e'\) toggleHollowLaser\(\);/.test(html));
+
+    check(file + ': True Fighter unlocks pulse, spirit spear and valker at higher adaption levels',
+      /TRUE_ADAPT_MAX_LV = 13/.test(html) &&
+      /function performTruePulse\(\)/.test(html) &&
+      /TRUE_PULSE_CD = 300, TRUE_PULSE_DMG = 20, TRUE_PULSE_RADIUS = 190/.test(html) &&
+      /trueNeedLevel\(11, 'G · PULSE'\)/.test(html) &&
+      /function performTrueSpiritSpear\(\)/.test(html) &&
+      /TRUE_SPEAR_CD = 360, TRUE_SPEAR_DMG = 30, TRUE_SPEAR_RADIUS = 120/.test(html) &&
+      /trueNeedLevel\(12, 'V · SPIRIT SPEAR'\)/.test(html) &&
+      /function performTrueValker\(\)/.test(html) &&
+      /TRUE_VALKER_CD = 600, TRUE_VALKER_DUR = 300, TRUE_VALKER_DMG = 3, TRUE_VALKER_TICK = 60/.test(html) &&
+      /trueNeedLevel\(13, '4 · VALker'\)/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'g'\) performTruePulse\(\);/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'v'\) performTrueSpiritSpear\(\);/.test(html) &&
+      /if \(e\.key === '4'\) performTrueValker\(\);/.test(html) &&
+      /trueHitAll\(stick\.x, TRUE_PULSE_RADIUS, TRUE_PULSE_DMG, 'kick'\)/.test(html) &&
+      /trueHitAll\(spx, TRUE_SPEAR_RADIUS, TRUE_SPEAR_DMG, 'kick'\)/.test(html) &&
+      /trueHitAll\(stick\.x, CW \* 2, TRUE_VALKER_DMG, 'adapt'\)/.test(html));
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

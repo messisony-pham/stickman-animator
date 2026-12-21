@@ -2901,20 +2901,27 @@
     let ultDashUnlocked = false, ultGrenadeUnlocked = false, ultAllyUnlocked = false;
     let ultSlamUnlocked = false, ultParryUnlocked = false;
     let ultDashCD = 0, ultGrenadeCD = 0, ultAllyCD = 0, ultSlamCD = 0;
-    // True Fighter state (f multi punch, r slam kick, c laser eye, z rage, x heal, 3 adaptionest).
+    // True Fighter state (f multi punch, r slam kick, c laser eye, z rage, x heal, 3 adaptionest,
+    // g pulse, v spirit spear, 4 valker).
     const TRUE_MULTI_CD = 300, TRUE_MULTI_HITS = 5, TRUE_MULTI_DMG = 8;
     const TRUE_SLAMKICK_CD = 240, TRUE_SLAMKICK_DMG = 20, TRUE_SLAMKICK_RADIUS = 130;
     const TRUE_LASER_CD = 360, TRUE_LASER_TICK_DMG = 12, TRUE_LASER_TICKS = 5, TRUE_LASER_RANGE = 430;
     const TRUE_RAGE_CD = 720, TRUE_RAGE_DUR = 360, TRUE_RAGE_MULT = 1.6;
     const TRUE_HEAL_CD = 600, TRUE_HEAL_AMOUNT = 30;
     const TRUE_ADAPT_CD = 900, TRUE_ADAPT_DELAY = 60;
+    const TRUE_PULSE_CD = 300, TRUE_PULSE_DMG = 20, TRUE_PULSE_RADIUS = 190;
+    const TRUE_SPEAR_CD = 360, TRUE_SPEAR_DMG = 30, TRUE_SPEAR_RADIUS = 120;
+    const TRUE_VALKER_CD = 600, TRUE_VALKER_DUR = 300, TRUE_VALKER_DMG = 3, TRUE_VALKER_TICK = 60;
     var trueMultiCD = 0, trueSlamKickCD = 0, trueLaserCD = 0, trueRageCD = 0, trueHealCD = 0, trueAdaptCD = 0;
+    var truePulseCD = 0, trueSpearCD = 0, trueValkerCD = 0;
     var trueRageTimer = 0, trueMultiHitsLeft = 0, trueMultiTick = 0;
     var trueSlamKick = null, trueLaser = null, trueAdapt = null;
+    var truePulseFx = null, trueSpear = null, trueValker = null;
     // Adaption level: True Fighter starts at level 0. Kills raise his adaption XP.
     // Lv1 R (slam kick), Lv2 F (multi punch), Lv3 C (laser eye), Lv4 X (heal), Lv5 Z (rage),
-    // Lv6-9 each give +10% DMG, +6% SPD and +12% HP, Lv10 gives 3 (Adaptionest).
-    const TRUE_ADAPT_XP_PER_LV = 3, TRUE_ADAPT_MAX_LV = 10;
+    // Lv6-9 each give +10% DMG, +6% SPD and +12% HP, Lv10 gives 3 (Adaptionest),
+    // Lv11 G (pulse), Lv12 V (spirit spear), Lv13 4 (valker).
+    const TRUE_ADAPT_XP_PER_LV = 3, TRUE_ADAPT_MAX_LV = 13;
     var trueAdaptXp = loadNum('sm_trueAdaptXp', 0);
     var _trueAdaptHudLast = '';
     function trueAdaptLevel() { return Math.min(TRUE_ADAPT_MAX_LV, Math.floor(trueAdaptXp / TRUE_ADAPT_XP_PER_LV)); }
@@ -2923,7 +2930,7 @@
     function trueAdaptSpeedMult() { return 1 + trueAdaptBuffs() * 0.06; }
     function trueAdaptHpMult() { return 1 + trueAdaptBuffs() * 0.12; }
     function trueAdaptHpMultFor(lv) { return 1 + Math.max(0, Math.min(4, lv - 5)) * 0.12; }
-    function trueAdaptLevelName(lv) { return lv === 1 ? 'R · SLAM KICK' : lv === 2 ? 'F · MULTI PUNCH' : lv === 3 ? 'C · LASER EYE' : lv === 4 ? 'X · HEAL' : lv === 5 ? 'Z · RAGE' : lv === 10 ? '3 · ADAPTIONEST' : '+10% DMG · +6% SPD · +12% HP'; }
+    function trueAdaptLevelName(lv) { return lv === 1 ? 'R · SLAM KICK' : lv === 2 ? 'F · MULTI PUNCH' : lv === 3 ? 'C · LASER EYE' : lv === 4 ? 'X · HEAL' : lv === 5 ? 'Z · RAGE' : lv === 10 ? '3 · ADAPTIONEST' : lv === 11 ? 'G · PULSE' : lv === 12 ? 'V · SPIRIT SPEAR' : lv === 13 ? '4 · VALker' : '+10% DMG · +6% SPD · +12% HP'; }
     function trueAdaptOnLevel(lv) {
       if (selectedChar !== 'true_fighter') return;
       var before = trueAdaptHpMultFor(lv - 1), after = trueAdaptHpMultFor(lv);
@@ -2964,8 +2971,10 @@
       _trueAdaptHudLast = key;
       var xp = lv >= TRUE_ADAPT_MAX_LV ? 'MAX' : ('XP ' + (trueAdaptXp % TRUE_ADAPT_XP_PER_LV) + '/' + TRUE_ADAPT_XP_PER_LV);
       var u1 = lv >= 1 ? '✅' : '🔒', u2 = lv >= 2 ? '✅' : '🔒', u3 = lv >= 3 ? '✅' : '🔒', u4 = lv >= 4 ? '✅' : '🔒', u5 = lv >= 5 ? '✅' : '🔒', u10 = lv >= 10 ? '✅' : '🔒';
+      var u11 = lv >= 11 ? '✅' : '🔒', u12 = lv >= 12 ? '✅' : '🔒', u13 = lv >= 13 ? '✅' : '🔒';
       body.innerHTML = '<div class="font-bold text-sky-300">LV ' + lv + '/' + TRUE_ADAPT_MAX_LV + ' · ' + xp + '</div>' +
         '<div>' + u1 + ' R&nbsp; ' + u2 + ' F&nbsp; ' + u3 + ' C&nbsp; ' + u4 + ' X&nbsp; ' + u5 + ' Z&nbsp; ' + u10 + ' 3</div>' +
+        '<div>' + u11 + ' G&nbsp; ' + u12 + ' V&nbsp; ' + u13 + ' 4</div>' +
         '<div class="text-emerald-300">Lv6-9: +' + Math.round(trueAdaptBuffs() * 10) + '% DMG · +' + Math.round(trueAdaptBuffs() * 6) + '% SPD · +' + Math.round(trueAdaptBuffs() * 12) + '% HP</div>';
     }
     let superBlastCD = 0, isRaging = false, rageTimer = 0, rageDmgMult = 1, superBlastOrbs = [];
@@ -14499,6 +14508,35 @@
       createTextParticle(cx, GROUND_Y - 180, '⬛ ADAPTIONEST! 80% · BOSS 65% · SECRET 35%', '#e2e8f0', 20);
       canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 700);
     }
+    function performTruePulse() {
+      if (selectedChar !== 'true_fighter' || truePulseCD > 0 || gameState !== 'playing' || isDashing) return;
+      if (trueNeedLevel(11, 'G · PULSE')) return;
+      truePulseCD = TRUE_PULSE_CD;
+      truePulseFx = { timer: 24, x: stick.x, y: stick.y - 34 };
+      trueHitAll(stick.x, TRUE_PULSE_RADIUS, TRUE_PULSE_DMG, 'kick');
+      stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 16;
+      createTextParticle(stick.x, stick.y - 96, '💫 PULSE! 20 DMG', '#38bdf8', 18);
+      createParticles(stick.x, stick.y - 34, 22, '#38bdf8');
+      canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 180);
+    }
+    function performTrueSpiritSpear() {
+      if (selectedChar !== 'true_fighter' || trueSpearCD > 0 || gameState !== 'playing' || isDashing || trueSpear) return;
+      if (trueNeedLevel(12, 'V · SPIRIT SPEAR')) return;
+      trueSpearCD = TRUE_SPEAR_CD;
+      var tx = Math.max(40, Math.min(CW - 40, stick.x + stick.facing * 130));
+      trueSpear = { x: tx, y: -40, vy: 4 };
+      stick.state = 'shoot'; stick.animTime = 0; attackCooldown = 24;
+      createTextParticle(stick.x, stick.y - 96, '🔱 SPIRIT SPEAR!', '#a5f3fc', 18);
+      createParticles(tx, 20, 10, '#a5f3fc');
+    }
+    function performTrueValker() {
+      if (selectedChar !== 'true_fighter' || trueValkerCD > 0 || gameState !== 'playing' || trueValker) return;
+      if (trueNeedLevel(13, '4 · VALker')) return;
+      trueValkerCD = TRUE_VALKER_CD;
+      trueValker = { timer: TRUE_VALKER_DUR, tick: 1 };
+      createTextParticle(stick.x, stick.y - 96, '⛓ VALker! ALL ENEMIES -3 HP/S', '#a855f7', 18);
+      createParticles(stick.x, stick.y - 40, 26, '#4c1d95');
+    }
     function updateTrueFighter() {
       if (trueMultiCD > 0) trueMultiCD--;
       if (trueSlamKickCD > 0) trueSlamKickCD--;
@@ -14506,6 +14544,9 @@
       if (trueRageCD > 0) trueRageCD--;
       if (trueHealCD > 0) trueHealCD--;
       if (trueAdaptCD > 0) trueAdaptCD--;
+      if (truePulseCD > 0) truePulseCD--;
+      if (trueSpearCD > 0) trueSpearCD--;
+      if (trueValkerCD > 0) trueValkerCD--;
       if (trueRageTimer > 0) trueRageTimer--;
       if (trueMultiHitsLeft > 0 && gameState === 'playing') {
         trueMultiTick--;
@@ -14533,6 +14574,28 @@
       if (trueAdapt && gameState === 'playing') {
         trueAdapt.timer--;
         if (trueAdapt.timer <= 0) trueAdaptExplode();
+      }
+      if (truePulseFx) { truePulseFx.timer--; if (truePulseFx.timer <= 0) truePulseFx = null; }
+      if (trueSpear && gameState === 'playing') {
+        trueSpear.vy += 1.2; trueSpear.y += trueSpear.vy;
+        if (trueSpear.y >= GROUND_Y) {
+          var spx = trueSpear.x;
+          trueHitAll(spx, TRUE_SPEAR_RADIUS, TRUE_SPEAR_DMG, 'kick');
+          createExplosion(spx, GROUND_Y - 40, 100, '#a5f3fc');
+          createParticles(spx, GROUND_Y - 30, 30, '#a5f3fc');
+          createTextParticle(spx, GROUND_Y - 130, '🔱 SPIRIT SPEAR! 30 DMG', '#a5f3fc', 20);
+          canvasWrap.classList.add('shake'); setTimeout(function () { canvasWrap.classList.remove('shake'); }, 250);
+          trueSpear = null;
+        }
+      }
+      if (trueValker && gameState === 'playing') {
+        trueValker.timer--; trueValker.tick--;
+        if (trueValker.tick <= 0) {
+          trueValker.tick = TRUE_VALKER_TICK;
+          trueHitAll(stick.x, CW * 2, TRUE_VALKER_DMG, 'adapt');
+          createTextParticle(stick.x, stick.y - 100, '⛓ VALker · 3 DMG', '#a855f7', 14);
+        }
+        if (trueValker.timer <= 0) trueValker = null;
       }
       if (time % 15 === 0) updateTrueAdaptHud();
     }
@@ -14572,6 +14635,53 @@
         ctx.fillStyle = t > 0.6 ? '#000000' : 'rgba(17,24,39,0.9)';
         ctx.beginPath(); ctx.arc(cx, cy, br, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      if (truePulseFx) {
+        var pt = 1 - truePulseFx.timer / 24;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - pt);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(truePulseFx.x, truePulseFx.y, 30 + pt * TRUE_PULSE_RADIUS, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(truePulseFx.x, truePulseFx.y, 18 + pt * TRUE_PULSE_RADIUS * 0.8, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (trueSpear) {
+        var spx2 = trueSpear.x, spy = trueSpear.y;
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.35; ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 12;
+        ctx.beginPath(); ctx.moveTo(spx2, spy - 150); ctx.lineTo(spx2, spy - 80); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(spx2, spy - 80); ctx.lineTo(spx2, spy); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.moveTo(spx2 - 14, spy - 8); ctx.lineTo(spx2, spy + 24); ctx.lineTo(spx2 + 14, spy - 8); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      if (trueValker) {
+        ctx.save();
+        ctx.globalAlpha = 0.28 + Math.sin(time * 0.2) * 0.06;
+        ctx.fillStyle = '#2e1065'; ctx.beginPath(); ctx.arc(x, y - 40, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.85;
+        var chainXs = [];
+        dummies.forEach(function (d) { if (d.alive) chainXs.push(d.x); });
+        miniBosses.forEach(function (mb) { if (mb.alive) chainXs.push(mb.x); });
+        if (boss && boss.alive) chainXs.push(boss.x);
+        chainXs.forEach(function (cx2, ci) {
+          var topY = GROUND_Y - 120, botY = GROUND_Y + 10, links = 5;
+          ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx2, topY);
+          for (var li = 1; li <= links; li++) {
+            var ly = topY + (botY - topY) * (li / links);
+            var lx = cx2 + ((li % 2) ? 9 : -9) + Math.sin(time * 0.15 + ci) * 2;
+            ctx.lineTo(lx, ly);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.5;
+          for (var lj = 0; lj < links; lj++) {
+            var ly2 = topY + (botY - topY) * ((lj + 0.5) / links);
+            ctx.beginPath(); ctx.arc(cx2 + ((lj % 2) ? 5 : -5), ly2, 4, 0, Math.PI * 2); ctx.stroke();
+          }
+        });
+        ctx.restore();
       }
     }
     // --- SUPER abilities ---
@@ -21386,6 +21496,9 @@
         if (e.key.toLowerCase() === 'c') performTrueLaserEye();
         if (e.key.toLowerCase() === 'z') performTrueRage();
         if (e.key.toLowerCase() === 'x') performTrueHeal();
+        if (e.key.toLowerCase() === 'g') performTruePulse();
+        if (e.key.toLowerCase() === 'v') performTrueSpiritSpear();
+        if (e.key === '4') performTrueValker();
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -21490,6 +21603,7 @@
       landSquash = 0; sprintHold = 0;
       trueMultiCD = 0; trueSlamKickCD = 0; trueLaserCD = 0; trueRageCD = 0; trueHealCD = 0; trueAdaptCD = 0;
       trueRageTimer = 0; trueMultiHitsLeft = 0; trueMultiTick = 0; trueSlamKick = null; trueLaser = null; trueAdapt = null;
+      truePulseCD = 0; trueSpearCD = 0; trueValkerCD = 0; truePulseFx = null; trueSpear = null; trueValker = null;
       spawnTimer = 0; kamikazeTimer = 0; miniBossTimer = 0; necroTimer = 0; grenaderTimer = 0; enemyGrenades = [];
       bossRushWave = 0; bossRushTimer = 0; bossRushSpawnTimer = 0; bossRushActive = false; bossRushPhase = 'wave1'; bossRushDeath = null; bossRushBoneHands = []; bossRushGrabbed = false; bossRushDeathAtkCd = 0; bossRushDeathBoneCd = 0; bossRushDeathZombieCd = 0; bossRushDeathSwing = 0; bossRushUltra = null; bossRushUltraDashing = false; bossRushUltraSlamming = false; bossRushUltraAtkCd = 0; bossRushUltraDashCd = 0; bossRushUltraSlamCd = 0; bossRushUltraLightningCd = 0; bossRushUltraSpawnBossCd = 0; bossRushSentinel1 = null; bossRushSentinel2 = null; bossRushColossal = null; bossRushColossalPhase = 0; bossRushColossalAtkCd = 0; bossRushColossalDiveBombCd = 0; bossRushColossalDiveBombState = 'idle'; bossRushColossalDiveBombTimer = 0; bossRushColossalDiveBombVy = 0; bossRushColossalDiveBombVx = 0; bossRushColossalSpikeCd = 0; bossRushColossalLightningCd = 0; bossRushColossalBlastCd = 0; bossRushColossalDashCd = 0; bossRushColossalDashing = false; bossRushColossalDashDist = 0;
       ultDashUnlocked = false; ultGrenadeUnlocked = false; ultAllyUnlocked = false;
@@ -21659,7 +21773,10 @@
         rows.push(['Z', tfLv >= 5 ? 'RAGE ×1.6' : '🔒 ADAPTION LV 5', tfLv >= 5 ? 'text-red-400' : 'text-slate-500']);
         rows.push(['X', tfLv >= 4 ? 'HEAL 30' : '🔒 ADAPTION LV 4', tfLv >= 4 ? 'text-green-400' : 'text-slate-500']);
         rows.push(['3', tfLv >= 10 ? 'ADAPTIONEST 80% / 65% / 35%' : '🔒 ADAPTION LV 10', tfLv >= 10 ? 'text-white' : 'text-slate-500']);
-        rows.push(['🧬', 'ADAPTION LV ' + tfLv + '/10 — KILLS RAISE IT', 'text-amber-300']);
+        rows.push(['G', tfLv >= 11 ? 'PULSE 20' : '🔒 ADAPTION LV 11', tfLv >= 11 ? 'text-sky-400' : 'text-slate-500']);
+        rows.push(['V', tfLv >= 12 ? 'SPIRIT SPEAR 30' : '🔒 ADAPTION LV 12', tfLv >= 12 ? 'text-cyan-300' : 'text-slate-500']);
+        rows.push(['4', tfLv >= 13 ? 'VALker 3/S · ALL' : '🔒 ADAPTION LV 13', tfLv >= 13 ? 'text-fuchsia-400' : 'text-slate-500']);
+        rows.push(['🧬', 'ADAPTION LV ' + tfLv + '/13 — KILLS RAISE IT', 'text-amber-300']);
       } else if (selectedChar === 'soldier') {
         rows.push(['L-CLICK', 'SHOOT 7', 'text-emerald-400']);
         rows.push(['R-CLICK', 'SHOTGUN', 'text-rose-400']);
