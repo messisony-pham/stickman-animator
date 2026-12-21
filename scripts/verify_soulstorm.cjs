@@ -2294,17 +2294,21 @@ function check(name, cond, extra) {
       /function skinDmgMult\(\) \{/.test(html) &&
       /if \(selectedSkin === 'krampus'\) return 1\.4;/.test(html));
 
-    check(file + ': Legacy mode has only Mage and the Ancient Colossal',
+    check(file + ': Legacy mode is the oldest game (4 characters, 5 enemy kinds, plain map, minimal menu)',
       /<button id="modeLegacy"[^>]*>🕰️ LEGACY<\/button>/.test(html) &&
-      /document\.getElementById\('modeLegacy'\)\.addEventListener\('click', \(\) => selectMode\('legacy'\)\)/.test(html) &&
+      /document\.getElementById\('modeLegacy'\)\.addEventListener\('click', \(\) => selectMode\(gameMode === 'legacy' \? 'normal' : 'legacy'\)\)/.test(html) &&
       /if \(c === 'mage'\) return boughtMage \|\| gameMode === 'legacy';/.test(html) &&
-      /if \(legacy\) \{ if \(id !== 'charMage'\) el\.classList\.add\('hidden'\); \}/.test(html) &&
-      /function spawnLegacyColossal\(\) \{\n      var lx = CW \/ 2 \+ 220;/.test(html) &&
-      /miniBosses\.push\(\{ x: lx, y: GROUND_Y, hp: COLOSSAL_HP, maxHp: COLOSSAL_HP, speed: 1, attackCD: 60, hitFlash: 0, alive: true, facing: stick\.x < lx \? -1 : 1, type: 'colossal', animTime: 0, vy: 0, dmgReduction: COLOSSAL_RESIST \}\)/.test(html) &&
-      /if \(gameMode === 'legacy' && !campaignMode && !phantomMissionActive\) \{/.test(html) &&
-      /\} else if \(!campaignMode && !phantomMissionActive && !lionFightActive && gameMode !== 'legacy'\) \{/.test(html) &&
-      /legacyRespawnTimer = 0; if \(gameMode === 'legacy'\) spawnLegacyColossal\(\);/.test(html) &&
-      /if \(gameMode === 'legacy'\) return; \/\/ legacy mode fields only the Colossal/.test(html) &&
+      /var legacyChars = \['fighter', 'soldier', 'super', 'mage'\];/.test(html) &&
+      /if \(m === 'legacy'\) bgMode = 'plain';/.test(html) &&
+      /legacyBtn\.textContent = on \? '⬅️ BACK TO LATEST' : '🕰️ LEGACY';/.test(html) &&
+      /\['menuRecord', 'menuCandyWrap', 'menuRankWrap', 'menuIceChip', 'menuSuperChip', 'deathBestLine', 'buildStamp', 'wheelBtn', 'spellShopBtn', 'allyCardBtn', 'updateBtn', 'menuGuide', 'menuHub', 'menuHubLabel', 'charPrev', 'charNext'\]/.test(html) &&
+      /\['modeEasy', 'modeNormal', 'modeHard', 'modeInsane', 'modeBossRush', 'modeDeath', 'modeSandbox', 'modeChristmas'\]/.test(html) &&
+      /if \(gameMode === 'legacy'\) \{\n          \/\/ Legacy mode: basic dummies only\. Tank, speed, boss and titan arrive on their own clocks\./.test(html) &&
+      /if \(kamikazeTimer >= KAMIKAZE_INTERVAL && gameMode !== 'legacy'\)/.test(html) &&
+      /if \(grenaderTimer >= GRENADER_INTERVAL && gameMode !== 'easy' && gameMode !== 'legacy'\)/.test(html) &&
+      /if \(gameMode === 'sandbox' \|\| gameMode === 'legacy' \|\| campaignMode \|\| phantomMissionActive\) return;/.test(html) &&
+      /if \(gameMode === 'sandbox' \|\| gameMode === 'legacy' \|\| campaignMode \|\| phantomMissionActive \|\| lionFightActive\) return;/.test(html) &&
+      /function checkBossSpawn\(\) \{\n      if \(campaignMode/.test(html) &&
       /if \(gameMode === 'legacy'\) return;\n      var spawnedList = \[\];/.test(html) &&
       /if \(gameMode === 'legacy'\) return;\n      if \(typeof allies === 'undefined'\) return;/.test(html));
   });
