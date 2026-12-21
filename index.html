@@ -4873,6 +4873,12 @@
         var el = document.getElementById(id); if (el) el.classList.toggle('hidden', on);
       });
       var mbs = document.getElementById('mobBtnShop'); if (mbs) mbs.classList.toggle('hidden', on);
+      // Legacy hides the hub, but the secret quest's key lives in Quests: keep that one tile.
+      var lhub = document.getElementById('menuHub');
+      if (lhub) {
+        lhub.classList.toggle('hidden', false);
+        Array.prototype.forEach.call(lhub.children, function (el) { el.classList.toggle('hidden', on && el.id !== 'questsBtn'); });
+      }
       if (typeof updateLegacySecretUI === 'function') updateLegacySecretUI();
       ['modeEasy', 'modeNormal', 'modeHard', 'modeInsane', 'modeBossRush', 'modeDeath', 'modeSandbox', 'modeChristmas'].forEach(function (id) {
         var el = document.getElementById(id); if (el) el.classList.toggle('hidden', on);
