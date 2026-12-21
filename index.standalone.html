@@ -6770,56 +6770,269 @@
         var sIdx = cutsceneIndex;
         var sLv = campaignLevel;
         var sgY = ch - 100;
+        var sIsPotion = cutsceneData === SHADOW_WIN_CUTSCENE;
+        var sIsJoin = cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE;
+        var sIsHaters = !sIsPotion && !sIsJoin && sLv <= 4;
+        var sIsNinjaTown = !sIsPotion && !sIsJoin && sLv >= 6;
         cctx.save();
-        // Moon
-        cctx.globalAlpha = 0.5; cctx.fillStyle = '#4c1d95';
-        cctx.beginPath(); cctx.arc(cw - 150, 96, 46, 0, Math.PI * 2); cctx.fill();
-        cctx.globalAlpha = 0.85; cctx.fillStyle = '#c4b5fd';
-        cctx.beginPath(); cctx.arc(cw - 150, 96, 34, 0, Math.PI * 2); cctx.fill();
-        cctx.globalAlpha = 1;
-        // Ritual circle
-        cctx.strokeStyle = 'rgba(168,85,247,0.55)'; cctx.lineWidth = 2;
-        for (var scR = 0; scR < 2; scR++) {
+        cctx.lineCap = 'round'; cctx.lineJoin = 'round';
+        var sStick = function (sx, hy, col, armUp) {
+          cctx.strokeStyle = col; cctx.lineWidth = 4; cctx.lineCap = 'round';
+          cctx.beginPath(); cctx.arc(sx, hy, 10, 0, Math.PI * 2); cctx.stroke();
+          cctx.beginPath(); cctx.moveTo(sx, hy + 10); cctx.lineTo(sx, hy + 42); cctx.stroke();
+          cctx.beginPath(); cctx.moveTo(sx, hy + 42); cctx.lineTo(sx - 12, sgY); cctx.stroke();
+          cctx.beginPath(); cctx.moveTo(sx, hy + 42); cctx.lineTo(sx + 12, sgY); cctx.stroke();
+          if (armUp) {
+            cctx.beginPath(); cctx.moveTo(sx, hy + 18); cctx.lineTo(sx - 18, hy - 4); cctx.stroke();
+            cctx.beginPath(); cctx.moveTo(sx, hy + 18); cctx.lineTo(sx + 18, hy - 4); cctx.stroke();
+          } else {
+            cctx.beginPath(); cctx.moveTo(sx, hy + 18); cctx.lineTo(sx - 16, hy + 40); cctx.stroke();
+            cctx.beginPath(); cctx.moveTo(sx, hy + 18); cctx.lineTo(sx + 16, hy + 40); cctx.stroke();
+          }
+        };
+        var sMage = function (sx, by, glow, bob) {
+          cctx.fillStyle = '#4c1d95';
           cctx.beginPath();
-          cctx.ellipse(cw / 2, sgY + 12, 150 - scR * 34, 34 - scR * 8, 0, 0, Math.PI * 2);
-          cctx.stroke();
-        }
-        // Runes drifting round the circle
-        for (var scI = 0; scI < 10; scI++) {
-          var scA = t * 0.0006 + scI * (Math.PI * 2 / 10);
-          cctx.globalAlpha = 0.35 + Math.sin(t * 0.002 + scI) * 0.25;
-          cctx.fillStyle = '#c084fc';
-          cctx.fillRect(cw / 2 + Math.cos(scA) * 156 - 2, sgY + 12 + Math.sin(scA) * 36, 4, 4);
-        }
-        cctx.globalAlpha = 1;
-        // Candles along the back wall
-        for (var scC = 0; scC < 6; scC++) {
-          var scX = 110 + scC * 136;
-          cctx.fillStyle = '#3f2d1a'; cctx.fillRect(scX - 3, sgY - 10, 6, 24);
-          var scFlame = 4 + Math.sin(t * 0.008 + scC) * 2;
-          cctx.fillStyle = '#c084fc';
-          cctx.beginPath(); cctx.ellipse(scX, sgY - 16, 3, scFlame, 0, 0, Math.PI * 2); cctx.fill();
-        }
-        // Apprentice (left)
-        var apX = 250, apBob = Math.sin(t * 0.004) * 2;
-        cctx.fillStyle = '#4c1d95';
-        cctx.beginPath();
-        cctx.moveTo(apX - 20, sgY + 16); cctx.lineTo(apX - 10, sgY - 52 + apBob);
-        cctx.lineTo(apX + 10, sgY - 52 + apBob); cctx.lineTo(apX + 20, sgY + 16);
-        cctx.closePath(); cctx.fill();
-        cctx.strokeStyle = '#c4b5fd'; cctx.lineWidth = 3; cctx.lineCap = 'round';
-        cctx.beginPath(); cctx.arc(apX, sgY - 66 + apBob, 12, 0, Math.PI * 2); cctx.stroke();
-        cctx.fillStyle = '#6d28d9';
-        cctx.beginPath(); cctx.moveTo(apX - 14, sgY - 72 + apBob); cctx.lineTo(apX + 2, sgY - 104 + apBob); cctx.lineTo(apX + 14, sgY - 72 + apBob); cctx.closePath(); cctx.fill();
-        cctx.strokeStyle = '#78350f'; cctx.lineWidth = 3;
-        cctx.beginPath(); cctx.moveTo(apX + 26, sgY - 92 + apBob); cctx.lineTo(apX + 26, sgY + 14); cctx.stroke();
-        var apGlow = 6 + Math.sin(t * 0.01) * 2;
-        cctx.fillStyle = 'rgba(192,132,252,0.35)';
-        cctx.beginPath(); cctx.arc(apX + 26, sgY - 96 + apBob, apGlow + 8, 0, Math.PI * 2); cctx.fill();
-        cctx.fillStyle = '#f5f3ff';
-        cctx.beginPath(); cctx.arc(apX + 26, sgY - 96 + apBob, 4, 0, Math.PI * 2); cctx.fill();
-        // The Master (right), present from level 2 or once he speaks
-        if (sLv >= 2 || sIdx >= 2) {
+          cctx.moveTo(sx - 22, by); cctx.lineTo(sx - 11, by - 68 + bob);
+          cctx.lineTo(sx + 11, by - 68 + bob); cctx.lineTo(sx + 22, by);
+          cctx.closePath(); cctx.fill();
+          cctx.strokeStyle = '#c4b5fd'; cctx.lineWidth = 3; cctx.lineCap = 'round';
+          cctx.beginPath(); cctx.arc(sx, by - 82 + bob, 12, 0, Math.PI * 2); cctx.stroke();
+          cctx.fillStyle = '#6d28d9';
+          cctx.beginPath(); cctx.moveTo(sx - 14, by - 88 + bob); cctx.lineTo(sx + 2, by - 120 + bob); cctx.lineTo(sx + 14, by - 88 + bob); cctx.closePath(); cctx.fill();
+          cctx.strokeStyle = '#78350f'; cctx.lineWidth = 3;
+          cctx.beginPath(); cctx.moveTo(sx + 28, by - 108 + bob); cctx.lineTo(sx + 28, by); cctx.stroke();
+          if (glow !== false) {
+            var g = (glow || 6) + Math.sin(t * 0.01) * 2;
+            cctx.fillStyle = 'rgba(192,132,252,0.35)';
+            cctx.beginPath(); cctx.arc(sx + 28, by - 112 + bob, g + 10, 0, Math.PI * 2); cctx.fill();
+            cctx.fillStyle = '#f5f3ff';
+            cctx.beginPath(); cctx.arc(sx + 28, by - 112 + bob, 4, 0, Math.PI * 2); cctx.fill();
+          }
+        };
+        var sNinja = function (sx, by, bob, slash) {
+          cctx.fillStyle = '#111827'; cctx.beginPath(); cctx.arc(sx, by - 74 + bob, 12, 0, Math.PI * 2); cctx.fill();
+          cctx.fillStyle = '#a855f7'; cctx.fillRect(sx - 10, by - 78 + bob, 20, 4);
+          cctx.fillStyle = '#7c3aed'; cctx.fillRect(sx - 9, by - 62 + bob, 18, 6);
+          cctx.strokeStyle = '#111827'; cctx.lineWidth = 5;
+          cctx.beginPath(); cctx.moveTo(sx, by - 56 + bob); cctx.lineTo(sx, by - 24 + bob); cctx.stroke();
+          cctx.beginPath(); cctx.moveTo(sx, by - 24 + bob); cctx.lineTo(sx - 16, by); cctx.stroke();
+          cctx.beginPath(); cctx.moveTo(sx, by - 24 + bob); cctx.lineTo(sx + 16, by); cctx.stroke();
+          var ang = slash ? -0.9 + Math.sin(t * 0.02) * 0.9 : 0.5;
+          cctx.strokeStyle = '#e2e8f0'; cctx.lineWidth = 3;
+          cctx.beginPath(); cctx.moveTo(sx + 8, by - 46 + bob); cctx.lineTo(sx + 26 + Math.cos(ang) * 34, by - 46 + bob + Math.sin(ang) * 34); cctx.stroke();
+          if (slash) {
+            cctx.strokeStyle = 'rgba(168,85,247,0.85)'; cctx.lineWidth = 3;
+            cctx.beginPath(); cctx.arc(sx + 26, by - 46 + bob, 40, ang - 0.5, ang + 0.5); cctx.stroke();
+          }
+        };
+        var sCheese = function (cx2, cy2, sc) {
+          cctx.save(); cctx.translate(cx2, cy2); cctx.scale(sc, sc);
+          cctx.fillStyle = '#fbbf24';
+          cctx.beginPath(); cctx.moveTo(-16, 8); cctx.lineTo(18, 8); cctx.lineTo(16, -14); cctx.lineTo(-2, -8); cctx.closePath(); cctx.fill();
+          cctx.fillStyle = '#b45309';
+          cctx.beginPath(); cctx.arc(-6, 1, 3, 0, Math.PI * 2); cctx.fill();
+          cctx.beginPath(); cctx.arc(7, 3, 2.5, 0, Math.PI * 2); cctx.fill();
+          cctx.beginPath(); cctx.arc(6, -7, 2, 0, Math.PI * 2); cctx.fill();
+          cctx.restore();
+        };
+        if (sIsHaters) {
+          // Lv 1-4: town square, a crowd of haters shouting at the mage.
+          var hg = cctx.createLinearGradient(0, 0, 0, sgY);
+          hg.addColorStop(0, '#0f172a'); hg.addColorStop(1, '#3b0764');
+          cctx.fillStyle = hg; cctx.fillRect(0, 0, cw, sgY);
+          for (var hb = 0; hb < 6; hb++) {
+            var hx = 40 + hb * 150, hh = 90 + (hb % 3) * 40;
+            cctx.fillStyle = hb % 2 ? '#1e293b' : '#312e81';
+            cctx.fillRect(hx, sgY - hh, 110, hh);
+            cctx.fillStyle = '#0f172a';
+            cctx.beginPath(); cctx.moveTo(hx - 8, sgY - hh); cctx.lineTo(hx + 55, sgY - hh - 46); cctx.lineTo(hx + 118, sgY - hh); cctx.closePath(); cctx.fill();
+            cctx.fillStyle = 'rgba(253,224,71,0.55)';
+            cctx.fillRect(hx + 22, sgY - hh + 24, 16, 20);
+            cctx.fillRect(hx + 66, sgY - hh + 24, 16, 20);
+          }
+          cctx.fillStyle = '#1e1b4b'; cctx.fillRect(0, sgY, cw, ch - sgY);
+          for (var hc = 0; hc < 7; hc++) {
+            var hxx = 480 + hc * 56, hbob = Math.abs(Math.sin(t * 0.006 + hc * 0.9)) * 8;
+            var hcol = ['#f87171', '#fb923c', '#facc15', '#f472b6'][hc % 4];
+            sStick(hxx, sgY - 86 - hbob, hcol, Math.sin(t * 0.01 + hc) > 0);
+          }
+          for (var th = 0; th < 4; th++) {
+            var tf = ((t * 0.0007 + th * 0.25) % 1);
+            var tx0 = 500 + th * 80, px0 = tx0 + (240 - tx0) * tf, py0 = sgY - 110 - Math.sin(tf * Math.PI) * 60;
+            cctx.fillStyle = '#ef4444'; cctx.beginPath(); cctx.arc(px0, py0, 6, 0, Math.PI * 2); cctx.fill();
+          }
+          cctx.font = 'bold 24px monospace';
+          cctx.fillStyle = '#fca5a5';
+          cctx.fillText('BOO!', 650, sgY - 190 - Math.abs(Math.sin(t * 0.008)) * 14);
+          cctx.fillText('GET OUT!', 520, sgY - 230 - Math.abs(Math.cos(t * 0.007)) * 12);
+          cctx.fillStyle = 'rgba(168,85,247,0.25)';
+          cctx.beginPath(); cctx.arc(250, sgY - 70, 52 + Math.sin(t * 0.01) * 8, 0, Math.PI * 2); cctx.fill();
+          sMage(220, sgY, 8, Math.sin(t * 0.004) * 3);
+          for (var mb = 0; mb < 3; mb++) {
+            var bf = ((t * 0.0009 + mb * 0.33) % 1);
+            cctx.globalAlpha = 1 - bf * 0.6;
+            cctx.fillStyle = '#c084fc';
+            cctx.beginPath(); cctx.arc(300 + bf * 420, sgY - 80 - Math.sin(bf * Math.PI) * 50, 10, 0, Math.PI * 2); cctx.fill();
+            cctx.globalAlpha = 1;
+          }
+        } else if (sIsNinjaTown) {
+          // Lv 6-9: red moon town, haters call the ninja a monster, the ninja fights back.
+          var ng = cctx.createLinearGradient(0, 0, 0, sgY);
+          ng.addColorStop(0, '#1c0a0a'); ng.addColorStop(1, '#7f1d1d');
+          cctx.fillStyle = ng; cctx.fillRect(0, 0, cw, sgY);
+          cctx.globalAlpha = 0.9; cctx.fillStyle = '#ef4444';
+          cctx.beginPath(); cctx.arc(740, 96, 44, 0, Math.PI * 2); cctx.fill();
+          cctx.globalAlpha = 1;
+          for (var rb = 0; rb < 5; rb++) {
+            var rx = 20 + rb * 190, rh = 80 + (rb % 2) * 40;
+            cctx.fillStyle = '#3f1d1d'; cctx.fillRect(rx, sgY - rh, 150, rh);
+            cctx.fillStyle = '#1f0f0f';
+            cctx.beginPath(); cctx.moveTo(rx - 10, sgY - rh); cctx.lineTo(rx + 75, sgY - rh - 42); cctx.lineTo(rx + 160, sgY - rh); cctx.closePath(); cctx.fill();
+            cctx.fillStyle = 'rgba(253,224,71,0.5)';
+            cctx.fillRect(rx + 30, sgY - rh + 24, 16, 20);
+          }
+          cctx.fillStyle = '#111827'; cctx.fillRect(0, sgY, cw, ch - sgY);
+          // Haters on the left pointing and shouting
+          for (var hc2 = 0; hc2 < 6; hc2++) {
+            var hxx2 = 110 + hc2 * 52, hbob2 = Math.abs(Math.sin(t * 0.007 + hc2)) * 7;
+            sStick(hxx2, sgY - 86 - hbob2, ['#f87171', '#fb923c', '#facc15'][hc2 % 3], Math.sin(t * 0.011 + hc2) > 0);
+          }
+          // Thrown stones fly from the haters to the ninja
+          for (var stn = 0; stn < 4; stn++) {
+            var sf = ((t * 0.0008 + stn * 0.25) % 1);
+            var sx0 = 150 + stn * 60, qx = sx0 + (640 - sx0) * sf, qy = sgY - 120 - Math.sin(sf * Math.PI) * 70;
+            cctx.fillStyle = '#fdba74'; cctx.beginPath(); cctx.arc(qx, qy, 5, 0, Math.PI * 2); cctx.fill();
+          }
+          cctx.font = 'bold 24px monospace';
+          cctx.fillStyle = '#fca5a5';
+          cctx.fillText('MONSTER!', 130, sgY - 200 - Math.abs(Math.sin(t * 0.008)) * 12);
+          cctx.fillText('GET OUT!', 280, sgY - 236 - Math.abs(Math.cos(t * 0.007)) * 10);
+          // Ninja slashing back on the right
+          cctx.fillStyle = 'rgba(168,85,247,0.22)';
+          cctx.beginPath(); cctx.arc(660, sgY - 70, 56 + Math.sin(t * 0.01) * 8, 0, Math.PI * 2); cctx.fill();
+          sNinja(640, sgY, Math.sin(t * 0.01) * 4, true);
+          // Purple kunai flying at the haters
+          for (var kn = 0; kn < 3; kn++) {
+            var kf = ((t * 0.0011 + kn * 0.33) % 1);
+            cctx.globalAlpha = 1 - kf * 0.5;
+            cctx.fillStyle = '#c084fc';
+            cctx.beginPath(); cctx.moveTo(600 - kf * 440, sgY - 110); cctx.lineTo(614 - kf * 440, sgY - 104); cctx.lineTo(600 - kf * 440, sgY - 98); cctx.closePath(); cctx.fill();
+            cctx.globalAlpha = 1;
+          }
+        } else if (sIsPotion) {
+          // Lv 5 ending: the mage makes the potion, a portal to another universe opens.
+          cctx.fillStyle = '#160d2b'; cctx.fillRect(0, 0, cw, ch);
+          cctx.fillStyle = '#1e1b4b'; cctx.fillRect(0, sgY, cw, ch - sgY);
+          // Shelves with vials
+          for (var sh2 = 0; sh2 < 2; sh2++) {
+            cctx.fillStyle = '#3f2d1a'; cctx.fillRect(60, 110 + sh2 * 90, 220, 8);
+            for (var vi = 0; vi < 5; vi++) {
+              cctx.fillStyle = ['#a855f7', '#22d3ee', '#f472b6', '#facc15'][vi % 4];
+              cctx.fillRect(78 + vi * 40, 82 + sh2 * 90, 14, 26);
+            }
+          }
+          // Table + cauldron
+          cctx.fillStyle = '#3f2d1a'; cctx.fillRect(320, sgY - 62, 220, 14);
+          cctx.fillRect(340, sgY - 48, 12, 48); cctx.fillRect(508, sgY - 48, 12, 48);
+          cctx.fillStyle = '#111827';
+          cctx.beginPath(); cctx.ellipse(430, sgY - 74, 62, 34, 0, 0, Math.PI * 2); cctx.fill();
+          cctx.fillStyle = sIdx >= 2 ? '#a855f7' : '#6d28d9';
+          cctx.beginPath(); cctx.ellipse(430, sgY - 96, 50, 13, 0, 0, Math.PI * 2); cctx.fill();
+          // Bubbles
+          for (var bb = 0; bb < 5; bb++) {
+            var bt = ((t * 0.001 + bb * 0.2) % 1);
+            cctx.fillStyle = 'rgba(216,180,254,0.8)';
+            cctx.beginPath(); cctx.arc(400 + bb * 15, sgY - 100 - bt * 80, 3 + bt * 4, 0, Math.PI * 2); cctx.fill();
+          }
+          // Five shards circling, then dropping into the vial
+          for (var shr = 0; shr < 5; shr++) {
+            var sa = t * 0.0015 + shr * (Math.PI * 2 / 5);
+            var drop = sIdx >= 2 ? Math.min(1, Math.max(0, (sIdx - 2) * 0.6 + ((t % 2000) / 2000) * 0.4)) : 0;
+            var shx2 = 430 + Math.cos(sa) * 84 * (1 - drop), shy2 = (sgY - 190 + Math.sin(sa) * 22) + (sgY - 108 - (sgY - 190)) * drop;
+            cctx.fillStyle = '#e9d5ff';
+            cctx.beginPath(); cctx.moveTo(shx2, shy2 - 10); cctx.lineTo(shx2 + 7, shy2); cctx.lineTo(shx2, shy2 + 10); cctx.lineTo(shx2 - 7, shy2); cctx.closePath(); cctx.fill();
+          }
+          // Mage stirring on the left
+          sMage(250, sgY, 8, Math.sin(t * 0.004) * 2);
+          // Portal opens on the right once the potion is ready
+          if (sIdx >= 3) {
+            var popen = Math.min(1, (Date.now() % 4000) / 1400);
+            var pR = 40 + 70 * popen;
+            cctx.fillStyle = 'rgba(168,85,247,0.25)';
+            cctx.beginPath(); cctx.ellipse(720, sgY - 110, pR + 26, pR + 46, 0, 0, Math.PI * 2); cctx.fill();
+            cctx.fillStyle = '#2e1065';
+            cctx.beginPath(); cctx.ellipse(720, sgY - 110, pR, pR + 22, 0, 0, Math.PI * 2); cctx.fill();
+            cctx.strokeStyle = '#c084fc'; cctx.lineWidth = 4;
+            cctx.beginPath(); cctx.ellipse(720, sgY - 110, pR, pR + 22, 0, 0, Math.PI * 2); cctx.stroke();
+            for (var ps = 0; ps < 6; ps++) {
+              var pa = t * 0.003 + ps * 1.05;
+              cctx.fillStyle = '#e9d5ff';
+              cctx.beginPath(); cctx.arc(720 + Math.cos(pa) * pR * 0.8, sgY - 110 + Math.sin(pa) * (pR + 22) * 0.7, 3, 0, Math.PI * 2); cctx.fill();
+            }
+          }
+        } else if (sIsJoin) {
+          // Lv 10 ending: rooftop, the mage offers cheese, the ninja agrees to join.
+          var jg = cctx.createLinearGradient(0, 0, 0, sgY);
+          jg.addColorStop(0, '#0b1026'); jg.addColorStop(1, '#4c1d95');
+          cctx.fillStyle = jg; cctx.fillRect(0, 0, cw, sgY);
+          cctx.fillStyle = '#ef4444';
+          cctx.beginPath(); cctx.arc(450, 100, 52, 0, Math.PI * 2); cctx.fill();
+          for (var rj = 0; rj < 4; rj++) {
+            var rjx = 20 + rj * 240;
+            cctx.fillStyle = '#2e1065'; cctx.fillRect(rjx, sgY - 60, 220, 60);
+            cctx.fillStyle = '#1e1b4b';
+            cctx.beginPath(); cctx.moveTo(rjx - 8, sgY - 60); cctx.lineTo(rjx + 110, sgY - 100); cctx.lineTo(rjx + 228, sgY - 60); cctx.closePath(); cctx.fill();
+          }
+          cctx.fillStyle = '#1e1b4b'; cctx.fillRect(0, sgY, cw, ch - sgY);
+          // Mage on the left holding cheese out
+          sMage(300, sgY, 8, Math.sin(t * 0.004) * 2);
+          if (sIdx >= 3) {
+            var cheeseX = sIdx >= 7 ? 520 : 460, cheeseY = sgY - 78 - Math.abs(Math.sin(t * 0.006)) * 4;
+            cctx.fillStyle = 'rgba(251,191,36,0.28)';
+            cctx.beginPath(); cctx.arc(cheeseX, cheeseY, 34 + Math.sin(t * 0.01) * 5, 0, Math.PI * 2); cctx.fill();
+            sCheese(cheeseX, cheeseY, 1.3 + Math.sin(t * 0.008) * 0.08);
+            cctx.font = 'bold 18px monospace'; cctx.fillStyle = '#fde68a';
+            cctx.fillText('CHEESE', cheeseX - 34, cheeseY - 40 - Math.abs(Math.sin(t * 0.01)) * 6);
+          }
+          // Ninja on the right
+          sNinja(620, sgY, Math.sin(t * 0.005) * 2, false);
+          if (sIdx >= 6) {
+            cctx.font = 'bold 22px monospace'; cctx.fillStyle = '#fbbf24';
+            cctx.fillText('...', 540, sgY - 190);
+          }
+          if (sIdx >= 7) {
+            cctx.fillStyle = '#fde68a'; cctx.font = 'bold 24px monospace';
+            cctx.fillText('DEAL!', 600, sgY - 230 - Math.abs(Math.sin(t * 0.01)) * 8);
+          }
+        } else {
+          // Lv 5 / Lv 10 intro: the Master Mage / Shadow Master in the tower chamber.
+          cctx.globalAlpha = 0.5; cctx.fillStyle = '#4c1d95';
+          cctx.beginPath(); cctx.arc(cw - 150, 96, 46, 0, Math.PI * 2); cctx.fill();
+          cctx.globalAlpha = 0.85; cctx.fillStyle = '#c4b5fd';
+          cctx.beginPath(); cctx.arc(cw - 150, 96, 34, 0, Math.PI * 2); cctx.fill();
+          cctx.globalAlpha = 1;
+          cctx.strokeStyle = 'rgba(168,85,247,0.55)'; cctx.lineWidth = 2;
+          for (var scR = 0; scR < 2; scR++) {
+            cctx.beginPath();
+            cctx.ellipse(cw / 2, sgY + 12, 150 - scR * 34, 34 - scR * 8, 0, 0, Math.PI * 2);
+            cctx.stroke();
+          }
+          for (var scI = 0; scI < 10; scI++) {
+            var scA = t * 0.0006 + scI * (Math.PI * 2 / 10);
+            cctx.globalAlpha = 0.35 + Math.sin(t * 0.002 + scI) * 0.25;
+            cctx.fillStyle = '#c084fc';
+            cctx.fillRect(cw / 2 + Math.cos(scA) * 156 - 2, sgY + 12 + Math.sin(scA) * 36, 4, 4);
+          }
+          cctx.globalAlpha = 1;
+          for (var scC = 0; scC < 6; scC++) {
+            var scX = 110 + scC * 136;
+            cctx.fillStyle = '#3f2d1a'; cctx.fillRect(scX - 3, sgY - 10, 6, 24);
+            var scFlame = 4 + Math.sin(t * 0.008 + scC) * 2;
+            cctx.fillStyle = '#c084fc';
+            cctx.beginPath(); cctx.ellipse(scX, sgY - 16, 3, scFlame, 0, 0, Math.PI * 2); cctx.fill();
+          }
+          sMage(250, sgY + 14, 8, Math.sin(t * 0.004) * 2);
           var mmX = 660, mmHover = Math.sin(t * 0.003) * 3;
           cctx.globalAlpha = 0.25; cctx.fillStyle = '#7c3aed';
           cctx.beginPath(); cctx.arc(mmX, sgY - 70 + mmHover, 64, 0, Math.PI * 2); cctx.fill();

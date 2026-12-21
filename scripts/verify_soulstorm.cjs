@@ -1336,6 +1336,17 @@ function check(name, cond, extra) {
       /The ninja takes the cheese and nods\./.test(html) &&
       /if \(campaignLevel === 5\) \{[\s\S]{0,500}?cutsceneData = SHADOW_WIN_CUTSCENE;/.test(html));
 
+    check(file + ': Shadow cutscene scenes draw haters, ninja, potion and cheese',
+      /var sIsPotion = cutsceneData === SHADOW_WIN_CUTSCENE;/.test(html) &&
+      /var sIsJoin = cutsceneData === SHADOW_NINJA_JOIN_CUTSCENE;/.test(html) &&
+      /cctx\.fillText\('BOO!', 650/.test(html) &&
+      /cctx\.fillText\('GET OUT!', 520/.test(html) &&
+      /cctx\.fillText\('MONSTER!', 130/.test(html) &&
+      /sNinja\(640, sgY, Math\.sin\(t \* 0\.01\) \* 4, true\)/.test(html) &&
+      /cctx\.fillText\('CHEESE', cheeseX - 34/.test(html) &&
+      /cctx\.fillText\('DEAL!', 600/.test(html) &&
+      /var popen = Math\.min\(1, \(Date\.now\(\) % 4000\) \/ 1400\);/.test(html));
+
     // Played as the mage, with the rite's own HP pool — held for the whole run
     // because charBaseHp() is what every round start and level-up reads.
     check(file + ': every Shadow level is played as the mage',
