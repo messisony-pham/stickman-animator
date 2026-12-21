@@ -776,15 +776,15 @@ function check(name, cond, extra) {
       /SKY LASER READY/.test(html),
       'burn=' + num(/HOLLOW_LASER_BURN = (\d+)/) + ' cool=' + num(/HOLLOW_LASER_COOLDOWN = (\d+)/));
 
-    // ---- 150 achievements + the saved record -------------------------------
-    // Counted off the source so the total can never drift from the copy that says 150.
+    // ---- 151 achievements + the saved record -------------------------------
+    // Counted off the source so the total can never drift from the copy that says 151.
     var achTiers = (html.match(/goals: \[([^\]]+)\]/g) || []).map(function (g) {
       return g.replace(/[^,]/g, '').length + 1; // commas + 1 = number of tiers
     });
     var achSum = achTiers.reduce(function (a, b) { return a + b; }, 0);
-    check(file + ': there are exactly 150 achievements',
-      achSum === 150 &&
-      achTiers.length === 16 &&
+    check(file + ': there are exactly 151 achievements',
+      achSum === 151 &&
+      achTiers.length === 17 &&
       /var ACH_TOTAL = ACHIEVEMENTS\.length;/.test(html) &&
       /var ACH_TRACKS = \[/.test(html) &&
       /ACHIEVEMENTS\.push\(\{/.test(html),
@@ -2301,7 +2301,7 @@ function check(name, cond, extra) {
       /var legacyChars = \['fighter', 'soldier', 'super', 'mage'\];/.test(html) &&
       /if \(m === 'legacy'\) bgMode = 'plain';/.test(html) &&
       /legacyBtn\.textContent = on \? '⬅️ BACK TO LATEST' : '🕰️ LEGACY';/.test(html) &&
-      /\['menuRecord', 'menuCandyWrap', 'menuRankWrap', 'menuIceChip', 'menuSuperChip', 'deathBestLine', 'buildStamp', 'wheelBtn', 'spellShopBtn', 'allyCardBtn', 'updateBtn', 'menuGuide', 'menuHub', 'menuHubLabel', 'charPrev', 'charNext'\]/.test(html) &&
+      /\['menuRecord', 'menuCandyWrap', 'menuRankWrap', 'menuIceChip', 'menuSuperChip', 'deathBestLine', 'buildStamp', 'wheelBtn', 'spellShopBtn', 'allyCardBtn', 'updateBtn', 'menuGuide', 'menuHub', 'menuHubLabel', 'charPrev', 'charNext', 'shopOpenBtn', 'waveEmoji', 'waveCount'\]/.test(html) &&
       /\['modeEasy', 'modeNormal', 'modeHard', 'modeInsane', 'modeBossRush', 'modeDeath', 'modeSandbox', 'modeChristmas'\]/.test(html) &&
       /if \(gameMode === 'legacy'\) \{\n          \/\/ Legacy mode: basic dummies only\. Tank, speed, boss and titan arrive on their own clocks\./.test(html) &&
       /if \(kamikazeTimer >= KAMIKAZE_INTERVAL && gameMode !== 'legacy'\)/.test(html) &&
@@ -2311,6 +2311,56 @@ function check(name, cond, extra) {
       /function checkBossSpawn\(\) \{\n      if \(campaignMode/.test(html) &&
       /if \(gameMode === 'legacy'\) return;\n      var spawnedList = \[\];/.test(html) &&
       /if \(gameMode === 'legacy'\) return;\n      if \(typeof allies === 'undefined'\) return;/.test(html));
+
+    check(file + ': Legacy has no shop, no wave, no wall, and the secret Legacy boss + True Fighter',
+      /function openShop\(\) \{\n      if \(gameState !== 'playing' \|\| gameMode === 'legacy'\) return;/.test(html) &&
+      /if \(e\.key === 'Tab' && gameState === 'playing'\) \{ e\.preventDefault\(\); if \(gameMode !== 'legacy'\) openShop\(\); return; \}/.test(html) &&
+      /'shopOpenBtn', 'waveEmoji', 'waveCount'\]/.test(html) &&
+      /id="waveEmoji"/.test(html) &&
+      /if \(gameMode !== 'legacy'\) \{\n        waveTimer\+\+;/.test(html) &&
+      /if \(gameMode !== 'legacy'\) \{\n        for \(var wallI = 0; wallI < 2; wallI\+\+\) \{/.test(html) &&
+      /var wallPad = gameMode === 'legacy' \? 12 : 50;/.test(html) &&
+      /var LEGACY_MAGE_ENEMIES = \['dummy', 'gunner', 'summoner', 'crossbow', 'tank', 'speed', 'kamikaze', 'necro', 'boss', 'titan'\];/.test(html) &&
+      /function legacySecretTrack\(kind\)/.test(html) &&
+      /if \(gameMode === 'legacy' && legacySecret\.key && !legacySecret\.bossBeaten\) \{/.test(html) &&
+      /type: 'secret_colossal', animTime: 0, vy: 0 \}\);/.test(html) &&
+      /hp: 5000, maxHp: 5000/.test(html) &&
+      /damagePlayer\(70, '#0891b2', false, true\);/.test(html) &&
+      /if \(mb\.type === 'secret_colossal'\) \{ legacySecretWin\(mb\); return; \}/.test(html) &&
+      /if \(legacySecret\.key \|\| legacySecret\.bossBeaten\) return;/.test(html) &&
+      /id="legacyKeyBox"/.test(html) &&
+      /id="legacyKeyBtn"/.test(html) &&
+      /id="legacySecretQuest"/.test(html) &&
+      /\{ key: 'theLegacy', icon: '🕰️', what: 'Defeat', unit: 'The Legacy',\n        goals: \[1\],\n        names: \['THE LEGACY'\] \}/.test(html) &&
+      /boughtTrueFighter = true;/.test(html) &&
+      /createTextParticle\(CW \/ 2, 152, '🏆 ACHIEVEMENT: THE LEGACY', '#fde047', 20\);/.test(html) &&
+      /createTextParticle\(CW \/ 2, 180, '👊 TRUE FIGHTER UNLOCKED!', '#38bdf8', 20\);/.test(html));
+
+    check(file + ': True Fighter has all requested abilities and is unlocked by The Legacy only',
+      /<div id="charTrueFighter"[^>]*onclick="buyChar\('true_fighter'\)"/.test(html) &&
+      /id="trueFighterLock"[\s\S]{0,320}BEAT<br>THE LEGACY/.test(html) &&
+      /if \(c === 'true_fighter'\) return boughtTrueFighter;/.test(html) &&
+      /case 'true_fighter': return 100;/.test(html) &&
+      /function performTrueMultiPunch\(\)/.test(html) &&
+      /function performTrueSlamKick\(\)/.test(html) &&
+      /TRUE_SLAMKICK_DMG = 20, TRUE_SLAMKICK_RADIUS = 130/.test(html) &&
+      /function performTrueLaserEye\(\)/.test(html) &&
+      /function performTrueRage\(\)/.test(html) &&
+      /function performTrueHeal\(\)/.test(html) &&
+      /TRUE_HEAL_AMOUNT = 30;/.test(html) &&
+      /function performTrueAdaption\(\)/.test(html) &&
+      /var pct = mb\.type === 'secret_colossal' \? 0\.35 : 0\.65;/.test(html) &&
+      /dealDamageToDummy\(d, Math\.round\(d\.maxHp \* 0\.8\), 'adapt'\)/.test(html) &&
+      /dealDamageToBoss\(Math\.round\(boss\.maxHp \* 0\.65\), 'adapt'\)/.test(html) &&
+      /mb\.maxHp \* pct \/ \(1 - \(mb\.dmgReduction \|\| 0\)\)/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'r'\) performTrueSlamKick\(\);/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'c'\) performTrueLaserEye\(\);/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'z'\) performTrueRage\(\);/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'x'\) performTrueHeal\(\);/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'f'\) performTrueMultiPunch\(\);/.test(html) &&
+      /if \(e\.key === '3'\) performTrueAdaption\(\);/.test(html) &&
+      /if \(e\.key === '1'\) performDash\(\);\n        if \(e\.key === '2'\) performSlam\(\);\n        if \(e\.key === '3'\) performTrueAdaption\(\);/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 'e'\) toggleHollowLaser\(\);/.test(html));
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
