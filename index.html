@@ -23991,7 +23991,7 @@
     // 30s and a slow decay); bar is harder (narrower green zone, faster stick).
     var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 30, LION_MINI_PCT_DECAY = 4, LION_MINI_PCT_STEP = 2;
     var LION_MINI_CIRCLE_WIN = 11, LION_MINI_CIRCLE_MISS = 14;
-    var LION_MINI_LCX = 260, LION_MINI_LCY = 112, LION_MINI_RING = 64;
+    var LION_MINI_LCX = 260, LION_MINI_LCY = 112, LION_MINI_RING = 90;
     var LION_MINI_BAR_X0 = 70, LION_MINI_BAR_X1 = 450, LION_MINI_GREEN_W = 48;
     var lionMiniActive = false, lionMiniRAF = null, lionMiniLast = 0, lionMiniEnded = false;
     var lionMiniBetween = false, lionMiniHealDone = false, lionMiniHealedThisBreak = false;
@@ -24197,7 +24197,7 @@
       // Phase overlays
       var ph = lionMiniSeq[lionMiniIdx];
       if (!lionMiniEnded && !lionMiniBetween && ph === 'circle') {
-        g.strokeStyle = '#f8fafc'; g.lineWidth = 5;
+        g.strokeStyle = '#f8fafc'; g.lineWidth = 8;
         g.beginPath(); g.arc(lcx, lcy, LION_MINI_RING, 0, Math.PI * 2); g.stroke();
         g.strokeStyle = '#fbbf24'; g.lineWidth = 5;
         g.beginPath(); g.arc(lcx, lcy, Math.max(8, lionMiniOuterR), 0, Math.PI * 2); g.stroke();
