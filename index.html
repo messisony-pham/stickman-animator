@@ -24096,6 +24096,12 @@
       lionMiniShake = 1;
       updateLionMiniHud();
       if (lionMiniPlayerHp <= 0) { lionMiniGameOver(); return; }
+      // Bar: a wrong click only costs HP. The stick keeps moving from where it is and
+      // the green zone stays in the same spot, so the bar is never reset.
+      if (lionMiniSeq[lionMiniIdx] === 'bar') {
+        lionMiniSetMsg('❌ ' + reason + ' — LION HITS YOU -' + LION_MINI_FAIL_DMG + ' HP', '#f87171', 1.8);
+        return;
+      }
       lionMiniHits = 0;
       lionMiniSetMsg('❌ ' + reason + ' — LION HITS YOU -' + LION_MINI_FAIL_DMG + ' HP', '#f87171', 1.8);
       lionMiniResetAttempt();

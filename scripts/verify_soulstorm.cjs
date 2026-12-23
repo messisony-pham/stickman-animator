@@ -2444,7 +2444,8 @@ function check(name, cond, extra) {
       /if \(lionMiniPctTime >= LION_MINI_PCT_TIME\) lionMiniFail\('TIME UP'\);/.test(html) &&
       /lionMiniLionHp = Math\.min\(LION_MINI_HP, lionMiniLionHp \+ LION_MINI_HEAL\);/.test(html) &&
       /lionMiniPlayerHp = LION_MINI_PLAYER_HP; lionMiniHealedThisBreak = true;/.test(html) &&
-      /lionMiniPlayerHp = Math\.max\(0, lionMiniPlayerHp - LION_MINI_FAIL_DMG\);/.test(html));
+      /lionMiniPlayerHp = Math\.max\(0, lionMiniPlayerHp - LION_MINI_FAIL_DMG\);/.test(html) &&
+      /if \(lionMiniSeq\[lionMiniIdx\] === 'bar'\) \{\s*lionMiniSetMsg[^\n]*\n\s*return;\s*\}/.test(html));
 
     check(file + ': beating the Lion opens the minigame and a win rolls one of five rewards',
       /if \(gameMode !== 'sandbox'\) setTimeout\(function \(\) \{ if \(gameState === 'playing' \|\| gameState === 'gameover'\) startLionMini\(\); \}, 1200\);/.test(html) &&
