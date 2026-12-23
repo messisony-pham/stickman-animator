@@ -560,6 +560,7 @@
           <span id="menuRankWrap" class="menuChip" title="Rank">🎖 <span id="menuRank" class="font-bold">WOOD</span></span>
           <span id="menuIceChip" class="menuChip" title="Ice cosmo — every Christmas enemy killed pays one">❄ <span id="menuIceCosmo" class="text-cyan-300 font-bold">0</span> ice</span>
           <span id="menuSuperChip" class="menuChip" title="Super ice cosmo — the Christmas jackpot">🧊 <span id="menuSuperCosmo" class="text-cyan-200 font-bold">0</span> super</span>
+          <span id="menuLionWrap" class="menuChip" title="Wrathful Lion tokens — spend them in the Lion Shop">🦁 <span id="menuLionTokens" class="text-amber-300 font-bold">0</span> lion tokens</span>
         </div>
       </div>
 
@@ -794,7 +795,7 @@
         <button id="customizeBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-fuchsia-400 text-fuchsia-300 font-bold transition-all hover:border-fuchsia-300 hover:text-fuchsia-100 active:scale-95">🎛️<div class="text-[10px] mt-0.5">Customize</div><div class="text-[8px] font-normal text-slate-500">skin · music · map</div></button>
         <button id="achievementsBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-yellow-400 text-yellow-300 font-bold transition-all hover:border-yellow-300 hover:text-yellow-100 active:scale-95">🏆<div class="text-[10px] mt-0.5">Badges</div><div class="text-[8px] font-normal text-slate-500">151 records</div></button>
         <button id="settingsBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-slate-500 text-slate-300 font-bold transition-all hover:border-slate-300 hover:text-white active:scale-95">⚙️<div class="text-[10px] mt-0.5">Settings</div><div class="text-[8px] font-normal text-slate-500">audio · save</div></button>
-        <button id="lionMiniBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-amber-500 text-amber-300 font-bold transition-all hover:border-amber-300 hover:text-amber-100 active:scale-95">🦁<div class="text-[10px] mt-0.5">Lion Minigame</div><div class="text-[8px] font-normal text-slate-500">timing boss</div></button>
+        <button id="lionShopBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-amber-500 text-amber-300 font-bold transition-all hover:border-amber-300 hover:text-amber-100 active:scale-95">🦁<div class="text-[10px] mt-0.5">Lion Shop</div><div class="text-[8px] font-normal text-slate-500">tokens · buffs</div></button>
       </div>
       <!-- Controls + enemy guide fold away: useful once, in the way forever. -->
       <details id="menuGuide" class="mt-3 w-full max-w-[520px] mx-auto text-left">
@@ -1474,9 +1475,37 @@
       <button id="lionMiniNextBtn" class="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-bold border border-amber-400">CONTINUE ➤</button>
     </div>
     <div id="lionMiniResult" class="hidden text-center mt-3">
-      <p id="lionMiniResultMsg" class="text-lg font-bold mb-3"></p>
+      <p id="lionMiniResultMsg" class="text-lg font-bold mb-1"></p>
+      <p id="lionMiniReward" class="text-sm font-bold text-amber-200 mb-3 max-w-[92vw] mx-auto leading-snug"></p>
       <button id="lionMiniRetryBtn" class="px-6 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 text-sm font-bold border border-amber-500 mr-2">🔄 RETRY</button>
       <button id="lionMiniMenuBtn" class="px-6 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-bold border border-slate-500">🏠 MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Wrathful Lion Shop: spend the tokens won in the Lion Minigame -->
+  <div id="lionShopScreen" class="fixed inset-0 flex items-center justify-center z-50 hidden" style="background: rgba(0,0,0,0.8);">
+    <div class="bg-slate-800 border-2 border-amber-500 rounded-2xl p-6 w-96 max-w-[95vw] shadow-2xl max-h-[92vh] overflow-y-auto">
+      <h2 class="text-amber-300 font-bold text-lg mb-1 text-center">🦁 LION SHOP</h2>
+      <p class="text-[10px] text-slate-400 text-center mb-2">Spend Wrathful Lion tokens — win them by beating the Lion Dance</p>
+      <div class="text-center mb-3">🦁 <span id="lionShopTokens" class="text-amber-300 font-bold text-lg">0</span> <span class="text-slate-500 text-xs">tokens</span></div>
+      <div class="mb-3">
+        <p class="text-xs font-bold text-amber-300 mb-1">💰 EXCHANGE</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="lionBuyPoints" class="py-2 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold transition-colors">200 Points<br><span class="text-[9px]">100🦁</span></button>
+          <button id="lionBuyBoss" class="py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold transition-colors">20 Boss Points<br><span class="text-[9px]">200🦁</span></button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <p class="text-xs font-bold text-amber-300 mb-1">⬆️ UPGRADES (permanent)</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="lionUpgHp" class="py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold transition-colors">Max HP<br>+10/lv<br><span class="text-[9px]">100🦁</span></button>
+          <button id="lionUpgDmg" class="py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold transition-colors">Damage<br>+6%/lv<br><span class="text-[9px]">150🦁</span></button>
+          <button id="lionUpgSpd" class="py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold transition-colors">Speed<br>+12%/lv<br><span class="text-[9px]">120🦁</span></button>
+        </div>
+      </div>
+      <p class="text-[9px] text-slate-500 text-center mb-1">Upgrades last until the shop resets (every 10 matches), like the battle shop upgrades.</p>
+      <p id="lionShopStatus" class="text-[10px] text-amber-300 text-center mb-2 h-4"></p>
+      <button id="lionShopClose" class="w-full py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm border border-slate-500 transition-colors">▶ CLOSE</button>
     </div>
   </div>
 
@@ -1572,6 +1601,7 @@
           <span id="kills" class="font-mono text-xs font-bold tabular-nums text-rose-400">0</span>
           <span class="hud-lbl text-slate-400 text-[9px]">PTS</span>
           <span id="gamePoints" class="font-mono text-xs font-bold tabular-nums text-amber-400"><span id="gameCoins">0</span>🪙 <span id="gameBossPoints">0🏆</span></span>
+          <button id="trialBtn" class="hidden px-1.5 py-0.5 rounded bg-orange-700 hover:bg-orange-600 transition-colors text-[10px] font-bold border border-orange-500 text-orange-100" title="Lion Trial — heal 30% HP and deal 10% HP to all enemies (T)">🦁<span id="trialCount">0</span></button>
           <button id="shopOpenBtn" class="px-1.5 py-0.5 rounded bg-amber-700 hover:bg-amber-600 transition-colors text-[10px] font-bold border border-amber-600 text-amber-200">🛒</button>
           <button id="resetBtn" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 transition-colors text-[10px] font-medium border border-slate-600">↺</button>
         </div>
@@ -2534,7 +2564,10 @@
       { id: 'ice_golem', char: 'fighter', name: 'Ice Golem', emoji: '🧊', cost: 24, desc: 'Hits slow 35% · 25% freeze 3s' },
       { id: 'snowman_skin', char: 'soldier', name: 'Snowman', emoji: '⛄', cost: 22, desc: 'Every enemy −20% SPD' },
       { id: 'xmas_helper', char: 'fighter', name: 'Santa’s Helper', emoji: '🎅', cost: 26, desc: '×1.8 SPD · heal 1% HP/s' },
-      { id: 'krampus', char: 'fighter', name: 'Krampus', emoji: '😈', superCost: 1, cost: 30, desc: '×1.4 DMG · ×1.15 SPD · slow 50% · 40% freeze 4s' }
+      { id: 'krampus', char: 'fighter', name: 'Krampus', emoji: '😈', superCost: 1, cost: 30, desc: '×1.4 DMG · ×1.15 SPD · slow 50% · 40% freeze 4s' },
+      // Wrathful Lion: the Lion Minigame reward skin. It cannot be bought: only the 10%
+      // roll unlocks it, and only seven characters may wear it.
+      { id: 'wrathful_lion', char: 'fighter', name: 'Wrathful Lion', emoji: '🦁', cost: 0, lionOnly: true, desc: '×3 ATK · ×2 SPD · ×1.5 HP · ×4 trait DMG' }
     ];
     let ownedSkins = {};
     try { ownedSkins = JSON.parse(localStorage.getItem('sm_ownedSkins') || '{}'); } catch (e) { ownedSkins = {}; }
@@ -2543,7 +2576,14 @@
     // skin abilities keep working; only the look and the saved toggle change.
     let hideSkin = localStorage.getItem('sm_hideSkin') === 'true';
     function saveSkins() { localStorage.setItem('sm_ownedSkins', JSON.stringify(ownedSkins)); localStorage.setItem('sm_selectedSkin', selectedSkin); }
+    // Wrathful Lion skin: only these seven characters can use it. On any other character
+    // the skin gives no stats and draws no costume.
+    var WRATHFUL_CHARS = ['fighter', 'super', 'hyper', 'ultra', 'taoist', 'wanderer', 'true_fighter'];
+    function wrathfulAllowed() { return WRATHFUL_CHARS.indexOf(selectedChar) >= 0; }
+    function wrathfulOn() { return selectedSkin === 'wrathful_lion' && wrathfulAllowed(); }
     function skinDmgMult() {
+      // Wrathful Lion: +200% ATK (x3).
+      if (wrathfulOn()) return 3;
       // Werewolf: the claws come out when the fight turns bad.
       if (selectedSkin === 'fighter_werewolf') {
         return (typeof playerHP === 'number' && playerHP > 0 && playerHP < PLAYER_MAX_HP_CURRENT * 0.5) ? 1.35 : 1;
@@ -2558,10 +2598,10 @@
       if (selectedSkin === 'krampus') return 1.4;
       return 1;
     }
-    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1) * (selectedSkin === 'krampus' ? 1.15 : 1) * spellRageSpeedMult(); }
+    function skinSpeedMult() { return (selectedSkin === 'phantom_reaper' ? 1.5 : 1) * (selectedSkin === 'fighter_zombie' ? 0.88 : 1) * (selectedSkin === 'storm_warden' ? 1.18 : 1) * (hollowOn() ? 3 : 1) * taoistSpdMult() * (selectedSkin === 'xmas_helper' ? 1.8 : 1) * (selectedSkin === 'krampus' ? 1.15 : 1) * (wrathfulOn() ? 2 : 1) * spellRageSpeedMult(); }
     // One HP hook for every skin on every character (was split between the fighter's
     // 100 and the soldier's 90 before skins went universal).
-    function skinHpMult() { return selectedSkin === 'fighter_zombie' ? 1.25 : selectedSkin === 'soldier_skeleton' ? 1.2 : selectedSkin === 'pharaoh' ? 1.3 : 1; }
+    function skinHpMult() { return (selectedSkin === 'fighter_zombie' ? 1.25 : selectedSkin === 'soldier_skeleton' ? 1.2 : selectedSkin === 'pharaoh' ? 1.3 : 1) * (selectedSkin === 'wrathful_lion' && wrathfulAllowed() ? 1.5 : 1); }
     // Snowman: the whole arena runs cold, and every enemy spawns 20% slower.
     function skinEnemySpd() { return selectedSkin === 'snowman_skin' ? 0.8 : 1; }
     // Ice Golem: a hit chills the target by 35%, and a quarter of hits freeze it for three
@@ -2754,7 +2794,10 @@
       { id: 'rainbow',   name: 'Rainbow',   emoji: '🌈',  rarity: 'legendary', weight: 1,      mult: 3.0,  color: '#f472b6', desc: '×3 DMG' },
       { id: 'zenith',    name: 'Zenith',    emoji: '☀️', rarity: 'mythic',    weight: 0.35,   mult: 4.0,  color: '#fde68a', desc: '×4 DMG · light pillar every 12s: SPEED buff + 10 DMG' },
       { id: 'abyss',     name: 'Abyss',     emoji: '🌑',  rarity: 'mythic',    weight: 0.35,   mult: 4.0,  color: '#a78bfa', desc: '×4 DMG · revive once as a ghost: ×3 ATK SPEED, −20% DMG' },
-      { id: 'sacred_cheese', name: 'Sacred Cheese', emoji: '🧀', rarity: 'godly', weight: 0.2, mult: 10.0, color: '#fde047', desc: 'GODLY · ×10 DMG · ×1.5 SPEED' }
+      { id: 'sacred_cheese', name: 'Sacred Cheese', emoji: '🧀', rarity: 'godly', weight: 0.2, mult: 10.0, color: '#fde047', desc: 'GODLY · ×10 DMG · ×1.5 SPEED' },
+      // Wrathful: never comes from the trait roll (weight 0). Only the 9% Lion Minigame
+      // roll unlocks it, and it deals +500% DMG (x6).
+      { id: 'wrathful', name: 'Wrathful', emoji: '🦁', rarity: 'godly', weight: 0, mult: 6.0, color: '#f97316', desc: 'LION REWARD ONLY · ×6 DMG (+500% DMG)' }
     ];
     const RARITY_META = {
       common:    { label: 'Common',    color: '#94a3b8' },
@@ -2785,6 +2828,8 @@
       if (selectedChar === 'slayer' && slayerUltActive) mult = Math.round(mult * 2 * 10) / 10; // Sacred Sword ×2 dmg
       // Abyss ghost form: three times the attack speed costs a fifth of the damage.
       if (abyssGhost) mult = Math.round(mult * 0.8 * 100) / 100;
+      // Wrathful Lion skin: +300% damage of the equipped trait (x4).
+      if (t && wrathfulOn()) mult = Math.round(mult * 4 * 100) / 100;
       return mult;
     }
     // Absolute trait: 3s of immortality every 10s (600 frames cycle, 180 frames immortal)
@@ -11028,6 +11073,41 @@
         ctx.fillRect(x - 1, btY + 7, 2, 2);
         ctx.fillRect(x - 3, btY + 10, 6, 1.5);
         ctx.restore();
+      } else if (__skin === 'wrathful_lion' && wrathfulOn()) {
+        // ---- Wrathful Lion: a burning red-gold mane, round lion ears, bright eyes and
+        //      a gold aura. Only the seven chosen characters draw it.
+        ctx.save();
+        var wlPulse = 0.72 + Math.sin(t * 0.12) * 0.12;
+        var wlAura = ctx.createRadialGradient(x, headY, 2, x, headY, 46);
+        wlAura.addColorStop(0, 'rgba(251,191,36,' + (0.34 * wlPulse) + ')');
+        wlAura.addColorStop(0.6, 'rgba(220,38,38,0.16)');
+        wlAura.addColorStop(1, 'rgba(127,29,29,0)');
+        ctx.fillStyle = wlAura;
+        ctx.beginPath(); ctx.arc(x, headY, 46, 0, Math.PI * 2); ctx.fill();
+        // Mane: twelve fire tufts around the head
+        ctx.fillStyle = '#b91c1c';
+        for (var wm = 0; wm < 12; wm++) {
+          var wma = wm * Math.PI / 6 + Math.sin(t * 0.05) * 0.08;
+          ctx.beginPath(); ctx.arc(x + Math.cos(wma) * 15, headY + Math.sin(wma) * 15, 5.4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Round lion ears
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(x - 11, headY - 15, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 11, headY - 15, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath(); ctx.arc(x - 11, headY - 15, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 11, headY - 15, 2.4, 0, Math.PI * 2); ctx.fill();
+        // Burning eyes
+        ctx.globalAlpha = wlPulse; ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(x - 4 + 3 * facing, headY - 2, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 5 + 3 * facing, headY - 2, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        // Gold collar and red chest mark
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x - 10, btY + 4); ctx.quadraticCurveTo(x, btY + 11, x + 10, btY + 4); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(x, btY + 22, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
       // Sir-Cosmic's helmet is its own pass, after the skins, so it lands on any skin.
       if (selectedChar === 'sir_cosmic') {
@@ -13012,6 +13092,8 @@
           createTextParticle(CW / 2, 120, '🦁 LION DANCE VANQUISHED', '#fde68a', 28);
           createTextParticle(CW / 2, 152, '+10000 pts · +50 🏆 boss pts · +5 🧊 super cosmo', '#fbbf24', 14);
           createTextParticle(CW / 2, 176, '+15 💠 shards · +60 ⚡ energy', '#67e8f9', 13);
+          // Beating the Lion opens the Lion Minigame: the reward roll waits at its end.
+          if (gameMode !== 'sandbox') setTimeout(function () { if (gameState === 'playing' || gameState === 'gameover') startLionMini(); }, 1200);
           canvasWrap.classList.add('shake'); setTimeout(function() { canvasWrap.classList.remove('shake'); }, 900);
           checkUltimateUnlock();
           return;
@@ -21643,7 +21725,7 @@
       cheeserCheeseBullets = cheeserCheeseBullets.filter(function(b) { return b.timer > 0; });
     }
 
-    const GAME_KEYS = new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','A','d','D','w','W','s','S','q','Q','e','E','f','F','1','2','3','Escape']);
+    const GAME_KEYS = new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','A','d','D','w','W','s','S','q','Q','e','E','f','F','1','2','3','t','T','Escape']);
     window.addEventListener('keydown', (e) => {
       // Don't capture keys when typing in input fields
       if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
@@ -21664,6 +21746,8 @@
       keys.add(e.key);
       // The Hollow's sky laser is a SKIN ability, so S works on every character.
       if (selectedSkin === 'fighter_hollow' && e.key.toLowerCase() === 's') toggleHollowLaser();
+      // Lion Trial: a consumable from the Lion Minigame, usable by any character.
+      if (e.key.toLowerCase() === 't') useLionTrial();
       if (selectedChar === 'soldier') {
         if (e.key === '1') performDash();
         if (e.key === '2') performGrenade();
@@ -23773,6 +23857,127 @@
     }
     window.startLionDanceFight = startLionDanceFight;
 
+    // ==================== WRATHFUL LION REWARDS ====================
+    // Beat the Lion Dance → play the Lion Minigame → one reward roll:
+    //   50% Lion Trial · 30% 500 tokens · 10% Wrathful Skin · 9% Wrathful trait · 1% Early Access
+    // A Lion Trial is used in a match (T or the 🦁 HUD button): heal 30% HP and deal 10%
+    // of every enemy's max HP. Tokens are spent in the Lion Shop.
+    var LION_EARLY_CODE = 'unformer rehap 6/5';
+    var LION_REWARD_TRIAL = 50, LION_REWARD_TOKENS = 80, LION_REWARD_SKIN = 90, LION_REWARD_TRAIT = 99;
+    var LION_TOKENS_AMOUNT = 500, LION_TRIAL_HEAL_PCT = 0.3, LION_TRIAL_DMG_PCT = 0.1;
+    var LION_SHOP_POINTS_COST = 100, LION_SHOP_POINTS_GAIN = 200;
+    var LION_SHOP_BOSS_COST = 200, LION_SHOP_BOSS_GAIN = 20;
+    var LION_SHOP_UPG_COSTS = { maxHp: 100, damage: 150, speed: 120 };
+    let lionTokens = loadNum('sm_lionTokens');
+    let lionTrials = loadNum('sm_lionTrials');
+    let lionEarlyAccess = '';
+    try { lionEarlyAccess = localStorage.getItem('sm_lionEarlyAccess') || ''; } catch (e) {}
+    function saveLionRewards() {
+      try {
+        localStorage.setItem('sm_lionTokens', lionTokens);
+        localStorage.setItem('sm_lionTrials', lionTrials);
+        if (lionEarlyAccess) localStorage.setItem('sm_lionEarlyAccess', lionEarlyAccess);
+      } catch (e) {}
+      updateLionShopUI(); updateTrialBtn();
+    }
+    function updateLionShopUI() {
+      ['menuLionTokens', 'lionShopTokens'].forEach(function (id) {
+        var el = document.getElementById(id); if (el) el.textContent = lionTokens;
+      });
+    }
+    function updateTrialBtn() {
+      var b = document.getElementById('trialBtn'); if (!b) return;
+      var n = document.getElementById('trialCount'); if (n) n.textContent = lionTrials;
+      b.classList.toggle('hidden', !(lionTrials > 0));
+    }
+    // The one roll. The ranges add up to 100: 50 / 30 / 10 / 9 / 1.
+    function lionGrantReward() {
+      var roll = Math.random() * 100, text;
+      if (roll < LION_REWARD_TRIAL) {
+        lionTrials += 1;
+        text = '🎁 LION TRIAL ×1 — in a match, press T or the 🦁 button: heal 30% HP and deal 10% HP to every enemy.';
+      } else if (roll < LION_REWARD_TOKENS) {
+        lionTokens += LION_TOKENS_AMOUNT;
+        text = '🦁 +' + LION_TOKENS_AMOUNT + ' WRATHFUL LION TOKENS — spend them in the Lion Shop.';
+      } else if (roll < LION_REWARD_SKIN) {
+        if (ownedSkins['wrathful_lion']) { lionTokens += LION_TOKENS_AMOUNT; text = '🦁 WRATHFUL SKIN (already owned) → +' + LION_TOKENS_AMOUNT + ' tokens.'; }
+        else { ownedSkins['wrathful_lion'] = true; saveSkins(); text = '👑 NEW WRATHFUL SKIN! Fighter, Super, Hyper, Ultra, Taoist, Wanderer and True Fighter can wear it: ×3 ATK, ×2 SPD, ×1.5 HP, ×4 trait DMG.'; }
+      } else if (roll < LION_REWARD_TRAIT) {
+        if (ownedTraits['wrathful']) { lionTokens += LION_TOKENS_AMOUNT; text = '🦁 WRATHFUL TRAIT (already owned) → +' + LION_TOKENS_AMOUNT + ' tokens.'; }
+        else {
+          ownedTraits['wrathful'] = true; saveOwnedTraits();
+          equippedTrait = 'wrathful'; localStorage.setItem('sm_equippedTrait', equippedTrait);
+          text = '🌟 NEW WRATHFUL TRAIT! ×6 DMG (+500% DMG). It is equipped now.';
+        }
+        updateTraitUI();
+      } else {
+        lionEarlyAccess = LION_EARLY_CODE;
+        text = '🔓 EARLY ACCESS! Secret code: "' + LION_EARLY_CODE + '" — the code does nothing for now.';
+      }
+      saveLionRewards();
+      return text;
+    }
+    // Lion Trial: 10% of each enemy's own max HP. The 'zenith' source skips the player's
+    // damage multipliers so the slice stays at 10%.
+    function lionTrialHitAll(pct) {
+      function sliceOf(t) { return Math.max(1, Math.round((t.maxHp || t.hp || 1) * pct)); }
+      dummies.forEach(function(t) { if (t.alive) dealDamageToDummy(t, sliceOf(t), 'zenith'); });
+      miniBosses.forEach(function(t) { if (t.alive) dealDamageToMiniBoss(t, sliceOf(t), 'zenith'); });
+      if (boss && boss.alive) dealDamageToBoss(sliceOf(boss), 'zenith');
+      if (sentinel && sentinel.alive) dealDamageToSentinel(sliceOf(sentinel), 'zenith');
+      if (commander && commander.alive) { commander.hp -= sliceOf(commander); commander.hitFlash = 10; createTextParticle(commander.x, GROUND_Y - 80, '-' + sliceOf(commander), '#fbbf24', 18); }
+      if (bossRushDeath && bossRushDeath.hp > 0) { bossRushDeath.hp -= sliceOf(bossRushDeath); bossRushDeath.hitFlash = 12; }
+      if (bossRushUltra && bossRushUltra.hp > 0) dealUltraBossDamage(sliceOf(bossRushUltra));
+      if (bossRushSentinel1 && bossRushSentinel1.alive) dealColossalSentinelDamage(bossRushSentinel1, sliceOf(bossRushSentinel1), 'zenith');
+      if (bossRushSentinel2 && bossRushSentinel2.alive) dealColossalSentinelDamage(bossRushSentinel2, sliceOf(bossRushSentinel2), 'zenith');
+      if (bossRushColossal && bossRushColossal.hp > 0) dealColossalDamage(sliceOf(bossRushColossal), 'zenith');
+    }
+    function useLionTrial() {
+      if (gameState !== 'playing' || gameMode === 'legacy') return;
+      if (lionTrials < 1) { createTextParticle(stick.x, stick.y - 70, 'NO LION TRIAL', '#f87171', 13); return; }
+      lionTrials -= 1;
+      var healed = Math.max(1, Math.round(PLAYER_MAX_HP_CURRENT * LION_TRIAL_HEAL_PCT));
+      playerHP = Math.min(PLAYER_MAX_HP_CURRENT, playerHP + healed);
+      updateHPBar();
+      lionTrialHitAll(LION_TRIAL_DMG_PCT);
+      createExplosion(stick.x, stick.y - 40, 90, '#fbbf24');
+      createParticles(stick.x, stick.y - 30, 24, '#fde68a');
+      createTextParticle(CW / 2, 110, '🦁 LION TRIAL', '#fbbf24', 24);
+      createTextParticle(stick.x, stick.y - 90, '❤️ +' + healed + ' HP · ALL ENEMIES -10% HP', '#4ade80', 14);
+      saveLionRewards();
+    }
+    // ---- Lion Shop: tokens → points, boss points and permanent buffs ----
+    function openLionShop() {
+      menuScreen.classList.add('hidden');
+      var scr = document.getElementById('lionShopScreen'); if (scr) scr.classList.remove('hidden');
+      var st = document.getElementById('lionShopStatus'); if (st) st.textContent = '';
+      renderLionShop();
+    }
+    function closeLionShop() {
+      var scr = document.getElementById('lionShopScreen'); if (scr) scr.classList.add('hidden');
+      menuScreen.classList.remove('hidden');
+      updateMenuPoints(); updateLionShopUI();
+    }
+    function renderLionShop() {
+      updateLionShopUI();
+      var hp = document.getElementById('lionUpgHp'), dmg = document.getElementById('lionUpgDmg'), spd = document.getElementById('lionUpgSpd');
+      if (hp) hp.innerHTML = 'Max HP<br>+10/lv<br><span class="text-[9px]">' + shopUpgrades.maxHp + '/' + SHOP_MAX_LEVELS.maxHp + ' · ' + LION_SHOP_UPG_COSTS.maxHp + '🦁</span>';
+      if (dmg) dmg.innerHTML = 'Damage<br>+6%/lv<br><span class="text-[9px]">' + shopUpgrades.damage + '/' + SHOP_MAX_LEVELS.damage + ' · ' + LION_SHOP_UPG_COSTS.damage + '🦁</span>';
+      if (spd) spd.innerHTML = 'Speed<br>+12%/lv<br><span class="text-[9px]">' + shopUpgrades.speed + '/' + SHOP_MAX_LEVELS.speed + ' · ' + LION_SHOP_UPG_COSTS.speed + '🦁</span>';
+    }
+    function lionShopBuy(cost, fn) {
+      var st = document.getElementById('lionShopStatus');
+      if (lionTokens < cost) { if (st) st.textContent = '❌ Need ' + cost + ' tokens (have ' + lionTokens + ')'; return; }
+      lionTokens -= cost; fn(); saveLionRewards();
+      if (st) st.textContent = '✅ Purchased!';
+      renderLionShop();
+    }
+    function lionShopUpgrade(key) {
+      var st = document.getElementById('lionShopStatus');
+      if (shopUpgrades[key] >= SHOP_MAX_LEVELS[key]) { if (st) st.textContent = key === 'maxHp' ? 'Max HP already maxed' : key === 'damage' ? 'Damage already maxed' : 'Speed already maxed'; return; }
+      lionShopBuy(LION_SHOP_UPG_COSTS[key], function () { shopUpgrades[key]++; saveUpgrades(); });
+    }
+
     // ==================== LION DANCE CLICK MINIGAME ====================
     // A boss duel built from timing minigames:
     //   circle  — click when the shrinking outer ring touches the lion ring.
@@ -23899,6 +24104,8 @@
       var btw = document.getElementById('lionMiniBetween'); if (btw) { btw.classList.add('hidden'); btw.classList.remove('flex'); }
       var msg = document.getElementById('lionMiniResultMsg');
       if (msg) { msg.textContent = '💀 YOU FELL — THE LION WINS'; msg.style.color = '#f87171'; }
+      var rw = document.getElementById('lionMiniReward'); if (rw) rw.textContent = '';
+      var retryBtn = document.getElementById('lionMiniRetryBtn'); if (retryBtn) retryBtn.classList.remove('hidden');
       var res = document.getElementById('lionMiniResult'); if (res) res.classList.remove('hidden');
       try { stopLionMusic(); } catch (e) {}
     }
@@ -23908,6 +24115,9 @@
       var btw = document.getElementById('lionMiniBetween'); if (btw) { btw.classList.add('hidden'); btw.classList.remove('flex'); }
       var msg = document.getElementById('lionMiniResultMsg');
       if (msg) { msg.textContent = '🦁 LION DANCE DEFEATED!'; msg.style.color = '#4ade80'; }
+      // One reward roll on every win. RETRY hides on a win: to roll again, beat the Lion again.
+      var rw = document.getElementById('lionMiniReward'); if (rw) rw.textContent = lionGrantReward();
+      var retryBtn = document.getElementById('lionMiniRetryBtn'); if (retryBtn) retryBtn.classList.add('hidden');
       var res = document.getElementById('lionMiniResult'); if (res) res.classList.remove('hidden');
       var pr = document.getElementById('lionMiniProgress'); if (pr) pr.textContent = '🏆 LION DEFEATED';
       try { stopLionMusic(); } catch (e) {}
@@ -24056,6 +24266,8 @@
       lionMiniMsgT = 0; lionMiniShake = 0;
       var m = document.getElementById('lionMiniMsg'); if (m) m.textContent = '';
       var res = document.getElementById('lionMiniResult'); if (res) res.classList.add('hidden');
+      var rw = document.getElementById('lionMiniReward'); if (rw) rw.textContent = '';
+      var retryBtn = document.getElementById('lionMiniRetryBtn'); if (retryBtn) retryBtn.classList.remove('hidden');
       lionMiniStartPhase();
       lionMiniActive = true; lionMiniLast = 0;
       lionMiniRAF = requestAnimationFrame(lionMiniStep);
@@ -24072,8 +24284,8 @@
       updateMenuPoints(); updateCharLockUI();
     }
     (function () {
-      var btn = document.getElementById('lionMiniBtn');
-      if (btn) btn.addEventListener('click', function () { startLionMini(); });
+      var shopBtn = document.getElementById('lionShopBtn');
+      if (shopBtn) shopBtn.addEventListener('click', function () { openLionShop(); });
       var cv = document.getElementById('lionMiniCanvas');
       if (cv) cv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); lionMiniClick(); });
       var heal = document.getElementById('lionMiniHealBtn');
@@ -24094,6 +24306,21 @@
       if (retry) retry.addEventListener('click', function () { startLionMini(); });
       var menuBtn = document.getElementById('lionMiniMenuBtn');
       if (menuBtn) menuBtn.addEventListener('click', function () { exitLionMini(); });
+      var trialBtn = document.getElementById('trialBtn');
+      if (trialBtn) trialBtn.addEventListener('click', function (e) { e.stopPropagation(); useLionTrial(); });
+      var lp = document.getElementById('lionBuyPoints');
+      if (lp) lp.addEventListener('click', function () { lionShopBuy(LION_SHOP_POINTS_COST, function () { grantPoints(LION_SHOP_POINTS_GAIN); }); });
+      var lb = document.getElementById('lionBuyBoss');
+      if (lb) lb.addEventListener('click', function () { lionShopBuy(LION_SHOP_BOSS_COST, function () { bossPoints += LION_SHOP_BOSS_GAIN; savePoints(); }); });
+      var lh = document.getElementById('lionUpgHp');
+      if (lh) lh.addEventListener('click', function () { lionShopUpgrade('maxHp'); });
+      var ld = document.getElementById('lionUpgDmg');
+      if (ld) ld.addEventListener('click', function () { lionShopUpgrade('damage'); });
+      var ls = document.getElementById('lionUpgSpd');
+      if (ls) ls.addEventListener('click', function () { lionShopUpgrade('speed'); });
+      var lc = document.getElementById('lionShopClose');
+      if (lc) lc.addEventListener('click', function () { closeLionShop(); });
+      updateLionShopUI(); updateTrialBtn();
       window.addEventListener('keydown', function (e) {
         if (!lionMiniActive || lionMiniEnded) return;
         if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
@@ -24265,10 +24492,23 @@
         btn.className = 'text-left p-2 rounded-lg border-2 transition-colors ' + (equipped ? 'border-orange-400 bg-orange-900/40' : owned ? 'border-slate-600 bg-slate-700/50 hover:border-orange-400' : 'border-slate-700 bg-slate-800 hover:border-orange-500');
         var skCost = sk.price || sk.cost * SKIN_COST_MULT;
         var skSuper = sk.superCost || 0;
-        btn.innerHTML = '<div class="text-lg">' + sk.emoji + '</div><div class="text-[11px] font-bold text-white">' + sk.name + '</div><div class="text-[9px] text-slate-400">every character</div><div class="text-[9px] text-orange-300">' + sk.desc + '</div><div class="text-[9px] mt-0.5 ' + (equipped ? 'text-emerald-400' : 'text-amber-400') + '">' + (equipped ? '✓ EQUIPPED' : owned ? 'Click to equip' : skSuper ? skSuper + ' 🧊 SUPER ICE' : skCost + ' ⚡') + '</div>';
+        var lionSkinLocked = sk.lionOnly && owned && !wrathfulAllowed();
+        var skWhoHtml = sk.lionOnly ? '<div class="text-[9px] text-slate-400">fighter · super · hyper · ultra · taoist · wanderer · true fighter</div>' : '<div class="text-[9px] text-slate-400">every character</div>';
+        btn.innerHTML = '<div class="text-lg">' + sk.emoji + '</div><div class="text-[11px] font-bold text-white">' + sk.name + '</div>' + skWhoHtml + '<div class="text-[9px] text-orange-300">' + sk.desc + '</div><div class="text-[9px] mt-0.5 ' + (equipped ? 'text-emerald-400' : 'text-amber-400') + '">' + (equipped ? '✓ EQUIPPED' : owned ? (lionSkinLocked ? 'Only its 7 chosen characters' : 'Click to equip') : sk.lionOnly ? '🦁 LION REWARD ONLY' : skSuper ? skSuper + ' 🧊 SUPER ICE' : skCost + ' ⚡') + '</div>';
         btn.addEventListener('click', function() {
+          var scMsg = document.getElementById('skinEnergy');
+          if (sk.lionOnly && !ownedSkins[sk.id]) {
+            if (scMsg) scMsg.textContent = '🦁 Beat the Lion Dance and win the Lion Minigame to unlock this skin.';
+            return;
+          }
           if (selectedSkin === sk.id) { selectedSkin = ''; saveSkins(); }
-          else if (ownedSkins[sk.id]) { selectedSkin = sk.id; saveSkins(); }
+          else if (ownedSkins[sk.id]) {
+            if (sk.lionOnly && !wrathfulAllowed()) {
+              if (scMsg) scMsg.textContent = '🦁 Wrathful Lion works only on Fighter, Super, Hyper, Ultra, Taoist, Wanderer and True Fighter.';
+              return;
+            }
+            selectedSkin = sk.id; saveSkins();
+          }
           else if (skSuper) {
             if (superIceCosmo >= skSuper) { superIceCosmo -= skSuper; ownedSkins[sk.id] = true; selectedSkin = sk.id; saveIceCosmo(); saveSkins(); updateMenuPoints(); }
             else { var sc1 = document.getElementById('skinEnergy'); if (sc1) sc1.textContent = energyText(candy) + ' · need ' + skSuper + ' 🧊 super ice (you have ' + superIceCosmo + ')'; return; }

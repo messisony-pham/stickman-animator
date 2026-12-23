@@ -688,7 +688,7 @@ function check(name, cond, extra) {
       /if \(selectedChar === 'fighter' && selectedSkin ===/.test(html) === false,
       'a leftover char+skin gate is still in the page');
     check(file + ': the skin HP bonus applies to every character',
-      /function skinHpMult\(\) \{ return selectedSkin === 'fighter_zombie' \? 1\.25 : selectedSkin === 'soldier_skeleton' \? 1\.2 : selectedSkin === 'pharaoh' \? 1\.3 : 1; \}/.test(html) &&
+      /function skinHpMult\(\) \{ return \(selectedSkin === 'fighter_zombie' \? 1\.25 : selectedSkin === 'soldier_skeleton' \? 1\.2 : selectedSkin === 'pharaoh' \? 1\.3 : 1\) \* \(selectedSkin === 'wrathful_lion' && wrathfulAllowed\(\) \? 1\.5 : 1\); \}/.test(html) &&
       // Every round start goes through the one per-character HP table, skin included.
       /PLAYER_MAX_HP_CURRENT = Math\.floor\(charBaseHp\(selectedChar, playerLevel\) \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\);/.test(html) &&
       /PLAYER_MAX_HP_CURRENT = Math\.floor\(PLAYER_MAX_HP_CURRENT \* potionHpMult\(\) \* allyHpMult\(\) \* skinHpMult\(\)\)/.test(html) &&
@@ -1956,7 +1956,7 @@ function check(name, cond, extra) {
 
     // ---- menu ----
     check(file + ': every screen sits on its own menu tile',
-      ['campaignBtn', 'questsBtn', 'ranksBtn', 'customizeBtn', 'achievementsBtn', 'settingsBtn', 'lionMiniBtn']
+      ['campaignBtn', 'questsBtn', 'ranksBtn', 'customizeBtn', 'achievementsBtn', 'settingsBtn', 'lionShopBtn']
         .every((id) => new RegExp('id="' + id + '" class="menuTile').test(html)) &&
       (html.match(/class="menuTile/g) || []).length === 7);
 
@@ -2425,7 +2425,7 @@ function check(name, cond, extra) {
       /his adaption made him into a super stickman/.test(html));
 
     check(file + ': Lion Dance click minigame has circle, bar, percent and heal rules',
-      /id="lionMiniScreen"/.test(html) && /id="lionMiniBtn"/.test(html) &&
+      /id="lionMiniScreen"/.test(html) && /id="lionShopBtn"/.test(html) &&
       /id="lionMiniCanvas"/.test(html) && /id="lionMiniHealBtn"/.test(html) &&
       /var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;/.test(html) &&
       /var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;/.test(html) &&
@@ -2440,6 +2440,56 @@ function check(name, cond, extra) {
       /lionMiniLionHp = Math\.min\(LION_MINI_HP, lionMiniLionHp \+ LION_MINI_HEAL\);/.test(html) &&
       /lionMiniPlayerHp = LION_MINI_PLAYER_HP; lionMiniHealedThisBreak = true;/.test(html) &&
       /lionMiniPlayerHp = Math\.max\(0, lionMiniPlayerHp - LION_MINI_FAIL_DMG\);/.test(html));
+
+    check(file + ': beating the Lion opens the minigame and a win rolls one of five rewards',
+      /if \(gameMode !== 'sandbox'\) setTimeout\(function \(\) \{ if \(gameState === 'playing' \|\| gameState === 'gameover'\) startLionMini\(\); \}, 1200\);/.test(html) &&
+      /var LION_REWARD_TRIAL = 50, LION_REWARD_TOKENS = 80, LION_REWARD_SKIN = 90, LION_REWARD_TRAIT = 99;/.test(html) &&
+      /if \(roll < LION_REWARD_TRIAL\)/.test(html) &&
+      /else if \(roll < LION_REWARD_TOKENS\)/.test(html) &&
+      /else if \(roll < LION_REWARD_SKIN\)/.test(html) &&
+      /else if \(roll < LION_REWARD_TRAIT\)/.test(html) &&
+      /var LION_EARLY_CODE = 'unformer rehap 6\/5';/.test(html) &&
+      /lionTrials \+= 1;/.test(html) &&
+      /var LION_TOKENS_AMOUNT = 500, LION_TRIAL_HEAL_PCT = 0\.3, LION_TRIAL_DMG_PCT = 0\.1;/.test(html) &&
+      /lionTokens \+= LION_TOKENS_AMOUNT;/.test(html) &&
+      /ownedSkins\['wrathful_lion'\] = true; saveSkins\(\);/.test(html) &&
+      /ownedTraits\['wrathful'\] = true; saveOwnedTraits\(\);/.test(html) &&
+      /lionEarlyAccess = LION_EARLY_CODE;/.test(html) &&
+      /if \(rw\) rw\.textContent = lionGrantReward\(\);/.test(html) &&
+      /if \(retryBtn\) retryBtn\.classList\.add\('hidden'\);/.test(html) &&
+      /if \(retryBtn\) retryBtn\.classList\.remove\('hidden'\);/.test(html));
+
+    check(file + ': Lion Trial heals 30% HP and deals 10% HP to all enemies in a match',
+      /id="trialBtn"/.test(html) && /id="trialCount"/.test(html) &&
+      /if \(e\.key\.toLowerCase\(\) === 't'\) useLionTrial\(\);/.test(html) &&
+      /playerHP = Math\.min\(PLAYER_MAX_HP_CURRENT, playerHP \+ healed\);/.test(html) &&
+      /function lionTrialHitAll\(pct\)/.test(html) &&
+      /dealDamageToDummy\(t, sliceOf\(t\), 'zenith'\)/.test(html) &&
+      /lionTrialHitAll\(LION_TRIAL_DMG_PCT\);/.test(html) &&
+      /if \(trialBtn\) trialBtn\.addEventListener\('click', function \(e\) \{ e\.stopPropagation\(\); useLionTrial\(\); \}\);/.test(html));
+
+    check(file + ': Wrathful Lion skin is a 7-character skin with x3 ATK, x2 SPD, x1.5 HP and x4 trait',
+      /id: 'wrathful_lion', char: 'fighter', name: 'Wrathful Lion', emoji: '🦁', cost: 0, lionOnly: true/.test(html) &&
+      /var WRATHFUL_CHARS = \['fighter', 'super', 'hyper', 'ultra', 'taoist', 'wanderer', 'true_fighter'\];/.test(html) &&
+      /function wrathfulOn\(\) \{ return selectedSkin === 'wrathful_lion' && wrathfulAllowed\(\); \}/.test(html) &&
+      /if \(wrathfulOn\(\)\) return 3;/.test(html) &&
+      /\* \(wrathfulOn\(\) \? 2 : 1\) \* spellRageSpeedMult\(\); \}/.test(html) &&
+      /\(selectedSkin === 'wrathful_lion' && wrathfulAllowed\(\) \? 1\.5 : 1\); \}/.test(html) &&
+      /if \(t && wrathfulOn\(\)\) mult = Math\.round\(mult \* 4 \* 100\) \/ 100;/.test(html) &&
+      /else if \(__skin === 'wrathful_lion' && wrathfulOn\(\)\) \{/.test(html) &&
+      /id: 'wrathful', name: 'Wrathful', emoji: '🦁', rarity: 'godly', weight: 0, mult: 6\.0/.test(html) &&
+      /if \(selectedSkin === sk\.id\) \{ selectedSkin = ''; saveSkins\(\); \}\s*else if \(ownedSkins\[sk\.id\]\) \{\s*if \(sk\.lionOnly && !wrathfulAllowed\(\)\)/.test(html));
+
+    check(file + ': Lion Shop trades tokens for 200 points, 20 boss points and buffs',
+      /id="lionShopScreen"/.test(html) && /id="lionBuyPoints"/.test(html) && /id="lionBuyBoss"/.test(html) &&
+      /id="lionUpgHp"/.test(html) && /id="lionUpgDmg"/.test(html) && /id="lionUpgSpd"/.test(html) &&
+      /id="lionShopClose"/.test(html) && /id="lionShopTokens"/.test(html) &&
+      /var LION_SHOP_POINTS_COST = 100, LION_SHOP_POINTS_GAIN = 200;/.test(html) &&
+      /var LION_SHOP_BOSS_COST = 200, LION_SHOP_BOSS_GAIN = 20;/.test(html) &&
+      /var LION_SHOP_UPG_COSTS = \{ maxHp: 100, damage: 150, speed: 120 \};/.test(html) &&
+      /grantPoints\(LION_SHOP_POINTS_GAIN\);/.test(html) &&
+      /bossPoints \+= LION_SHOP_BOSS_GAIN; savePoints\(\);/.test(html) &&
+      /shopUpgrades\[key\]\+\+; saveUpgrades\(\);/.test(html));
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
