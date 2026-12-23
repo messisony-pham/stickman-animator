@@ -2429,13 +2429,16 @@ function check(name, cond, extra) {
       /id="lionMiniCanvas"/.test(html) && /id="lionMiniHealBtn"/.test(html) &&
       /var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;/.test(html) &&
       /var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;/.test(html) &&
-      /var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 20, LION_MINI_PCT_DECAY = 3;/.test(html) &&
+      /var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 30, LION_MINI_PCT_DECAY = 4, LION_MINI_PCT_STEP = 2;/.test(html) &&
+      /var LION_MINI_CIRCLE_WIN = 11, LION_MINI_CIRCLE_MISS = 14;/.test(html) &&
       /for \(var i = 0; i < 7; i\+\+\) \{ lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); \}/.test(html) &&
       /lionMiniSeq\.push\('percent'\); lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); lionMiniSeq\.push\('percent'\);/.test(html) &&
-      /Math\.abs\(lionMiniOuterR - LION_MINI_RING\) <= 7/.test(html) &&
-      /if \(lionMiniOuterR <= LION_MINI_RING - 10\) lionMiniFail\('TOO SLOW'\);/.test(html) &&
+      /Math\.abs\(lionMiniOuterR - LION_MINI_RING\) <= LION_MINI_CIRCLE_WIN/.test(html) &&
+      /if \(lionMiniOuterR <= LION_MINI_RING - LION_MINI_CIRCLE_MISS\) lionMiniFail\('TOO SLOW'\);/.test(html) &&
+      /var LION_MINI_BAR_X0 = 70, LION_MINI_BAR_X1 = 450, LION_MINI_GREEN_W = 48;/.test(html) &&
+      /lionMiniBarSpeed = 380 \+ lionMiniHits \* 32;/.test(html) &&
       /if \(lionMiniBarStick >= lionMiniGreenX && lionMiniBarStick <= lionMiniGreenX \+ LION_MINI_GREEN_W\) lionMiniBarSuccess\(\);/.test(html) &&
-      /lionMiniPct = Math\.min\(100, lionMiniPct \+ 1\);/.test(html) &&
+      /lionMiniPct = Math\.min\(100, lionMiniPct \+ LION_MINI_PCT_STEP\);/.test(html) &&
       /if \(lionMiniPctTime >= LION_MINI_PCT_TIME\) lionMiniFail\('TIME UP'\);/.test(html) &&
       /lionMiniLionHp = Math\.min\(LION_MINI_HP, lionMiniLionHp \+ LION_MINI_HEAL\);/.test(html) &&
       /lionMiniPlayerHp = LION_MINI_PLAYER_HP; lionMiniHealedThisBreak = true;/.test(html) &&

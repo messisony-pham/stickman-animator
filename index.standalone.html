@@ -23987,15 +23987,18 @@
     // Each good click deals 1000 (percent deals 20000). Each fail costs 100 player HP.
     var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;
     var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;
-    var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 20, LION_MINI_PCT_DECAY = 3;
+    // Balance: circle and percent are easier (bigger window, slower ring, +2% a click,
+    // 30s and a slow decay); bar is harder (narrower green zone, faster stick).
+    var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 30, LION_MINI_PCT_DECAY = 4, LION_MINI_PCT_STEP = 2;
+    var LION_MINI_CIRCLE_WIN = 11, LION_MINI_CIRCLE_MISS = 14;
     var LION_MINI_LCX = 260, LION_MINI_LCY = 112, LION_MINI_RING = 64;
-    var LION_MINI_BAR_X0 = 70, LION_MINI_BAR_X1 = 450, LION_MINI_GREEN_W = 74;
+    var LION_MINI_BAR_X0 = 70, LION_MINI_BAR_X1 = 450, LION_MINI_GREEN_W = 48;
     var lionMiniActive = false, lionMiniRAF = null, lionMiniLast = 0, lionMiniEnded = false;
     var lionMiniBetween = false, lionMiniHealDone = false, lionMiniHealedThisBreak = false;
     var lionMiniSeq = [], lionMiniIdx = 0;
     var lionMiniLionHp = LION_MINI_HP, lionMiniPlayerHp = LION_MINI_PLAYER_HP, lionMiniHits = 0;
-    var lionMiniOuterR = 150, lionMiniOuterSpeed = 52;
-    var lionMiniBarStick = 70, lionMiniBarDir = 1, lionMiniGreenX = 120, lionMiniBarSpeed = 300;
+    var lionMiniOuterR = 150, lionMiniOuterSpeed = 40;
+    var lionMiniBarStick = 70, lionMiniBarDir = 1, lionMiniGreenX = 120, lionMiniBarSpeed = 380;
     var lionMiniPct = 0, lionMiniPctTime = 0, lionMiniPctDecayT = 0;
     var lionMiniMsgT = 0, lionMiniShake = 0, lionMiniT = 0;
     function lionMiniSetMsg(txt, col, secs) {
@@ -24021,12 +24024,12 @@
       var p = lionMiniSeq[lionMiniIdx];
       if (p === 'circle') {
         lionMiniOuterR = 150;
-        lionMiniOuterSpeed = 52 + lionMiniHits * 8;
+        lionMiniOuterSpeed = 40 + lionMiniHits * 6;
       } else if (p === 'bar') {
         lionMiniGreenX = LION_MINI_BAR_X0 + Math.random() * (LION_MINI_BAR_X1 - LION_MINI_BAR_X0 - LION_MINI_GREEN_W);
         lionMiniBarStick = LION_MINI_BAR_X0;
         lionMiniBarDir = 1;
-        lionMiniBarSpeed = 280 + lionMiniHits * 24;
+        lionMiniBarSpeed = 380 + lionMiniHits * 32;
       } else {
         lionMiniPct = 0; lionMiniPctTime = 0; lionMiniPctDecayT = 0;
       }
@@ -24039,7 +24042,7 @@
       lionMiniResetAttempt();
       if (p === 'circle') lionMiniSetSub('Click when the outer circle touches the big lion circle. Too early or too slow = FAIL (-100 HP). 5 hits x 1000 DMG.');
       else if (p === 'bar') lionMiniSetSub('Click when the white stick is on the green zone. Wrong click = FAIL (-100 HP). 5 hits x 1000 DMG.');
-      else lionMiniSetSub('Click the circle to add 1%. It drops 1% every 3s. You have 20 seconds. Reach 100% to deal 20000 DMG.');
+      else lionMiniSetSub('Click the circle to add 2%. It drops 1% every 4s. You have 30 seconds. Reach 100% to deal 20000 DMG.');
       updateLionMiniHud();
     }
     function lionMiniFinishMinigame() {
@@ -24126,14 +24129,14 @@
       if (!lionMiniActive || lionMiniBetween || lionMiniEnded) return;
       var p = lionMiniSeq[lionMiniIdx];
       if (p === 'circle') {
-        if (Math.abs(lionMiniOuterR - LION_MINI_RING) <= 7) lionMiniCircleSuccess();
+        if (Math.abs(lionMiniOuterR - LION_MINI_RING) <= LION_MINI_CIRCLE_WIN) lionMiniCircleSuccess();
         else lionMiniFail(lionMiniOuterR > LION_MINI_RING ? 'TOO EARLY' : 'TOO SLOW');
       } else if (p === 'bar') {
         if (lionMiniBarStick >= lionMiniGreenX && lionMiniBarStick <= lionMiniGreenX + LION_MINI_GREEN_W) lionMiniBarSuccess();
         else lionMiniFail('WRONG SPOT');
       } else if (p === 'percent') {
         if (lionMiniPct < 100) {
-          lionMiniPct = Math.min(100, lionMiniPct + 1);
+          lionMiniPct = Math.min(100, lionMiniPct + LION_MINI_PCT_STEP);
           updateLionMiniHud();
           if (lionMiniPct >= 100) lionMiniPercentSuccess();
         }
@@ -24228,7 +24231,7 @@
         var p = lionMiniSeq[lionMiniIdx];
         if (p === 'circle') {
           lionMiniOuterR -= lionMiniOuterSpeed * dt;
-          if (lionMiniOuterR <= LION_MINI_RING - 10) lionMiniFail('TOO SLOW');
+          if (lionMiniOuterR <= LION_MINI_RING - LION_MINI_CIRCLE_MISS) lionMiniFail('TOO SLOW');
         } else if (p === 'bar') {
           lionMiniBarStick += lionMiniBarDir * lionMiniBarSpeed * dt;
           if (lionMiniBarStick >= LION_MINI_BAR_X1) { lionMiniBarStick = LION_MINI_BAR_X1; lionMiniBarDir = -1; }
