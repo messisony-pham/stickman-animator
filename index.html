@@ -1467,7 +1467,7 @@
   <div id="lionMiniScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-black/95">
     <h2 class="text-2xl font-bold text-amber-300 mb-1">🦁 LION MINIGAME</h2>
     <p id="lionMiniSub" class="text-slate-400 text-xs mb-2 text-center px-3">Click when the outer circle touches the lion circle.</p>
-    <div id="lionMiniHud" class="flex gap-4 text-xs font-bold mb-2"><span class="text-amber-300">🦁 <span id="lionMiniBossHp">100000</span>/100000</span><span class="text-rose-300">❤️ <span id="lionMiniPlayerHp">1000</span>/1000</span><span id="lionMiniProgress" class="text-sky-300">⭕ CIRCLE 1/5</span></div>
+    <div id="lionMiniHud" class="flex gap-4 text-xs font-bold mb-2"><span class="text-amber-300">🦁 <span id="lionMiniBossHp">95000</span>/95000</span><span class="text-rose-300">❤️ <span id="lionMiniPlayerHp">1000</span>/1000</span><span id="lionMiniProgress" class="text-sky-300">⭕ CIRCLE 1/5</span></div>
     <canvas id="lionMiniCanvas" width="520" height="360" class="rounded-lg border-2 border-amber-700" style="max-width:96vw;height:auto;touch-action:manipulation;"></canvas>
     <div id="lionMiniMsg" class="text-sm font-bold mt-2 h-5 text-amber-200"></div>
     <div id="lionMiniBetween" class="mt-2 gap-2 hidden">
@@ -23985,7 +23985,9 @@
     //   percent — click the circle for +1%, it drops 1% every 3s, 20 seconds.
     // Sequence: 7 x (circle, bar), percent, lion heals 5000, circle, bar, percent.
     // Each good click deals 1000 (percent deals 20000). Each fail costs 100 player HP.
-    var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;
+    // 95000 HP: 10 circle/bar minigames (50000) + two percents (40000) + the 5+5 hits
+    // after the heal (10000) against the 5000 heal turns the final percent into the kill.
+    var LION_MINI_HP = 95000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;
     var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;
     // Balance: circle and percent are easier (bigger window, slower ring, +2% a click,
     // 30s and a slow decay); bar is harder (narrower green zone, faster stick).
@@ -24269,7 +24271,7 @@
       gameState = 'minigame';
       lionMiniLionHp = LION_MINI_HP; lionMiniPlayerHp = LION_MINI_PLAYER_HP;
       lionMiniSeq = [];
-      for (var i = 0; i < 7; i++) { lionMiniSeq.push('circle'); lionMiniSeq.push('bar'); }
+      for (var i = 0; i < 5; i++) { lionMiniSeq.push('circle'); lionMiniSeq.push('bar'); }
       lionMiniSeq.push('percent'); lionMiniSeq.push('circle'); lionMiniSeq.push('bar'); lionMiniSeq.push('percent');
       lionMiniIdx = 0; lionMiniHealDone = false; lionMiniEnded = false; lionMiniBetween = false;
       lionMiniMsgT = 0; lionMiniShake = 0;

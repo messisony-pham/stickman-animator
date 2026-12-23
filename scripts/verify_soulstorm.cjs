@@ -2427,13 +2427,13 @@ function check(name, cond, extra) {
     check(file + ': Lion Dance click minigame has circle, bar, percent and heal rules',
       /id="lionMiniScreen"/.test(html) && /id="lionShopBtn"/.test(html) &&
       /id="lionMiniCanvas"/.test(html) && /id="lionMiniHealBtn"/.test(html) &&
-      /var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;/.test(html) &&
+      /var LION_MINI_HP = 95000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;/.test(html) &&
       /var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;/.test(html) &&
       /var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 30, LION_MINI_PCT_DECAY = 4, LION_MINI_PCT_STEP = 2;/.test(html) &&
       /var LION_MINI_CIRCLE_WIN = 11, LION_MINI_CIRCLE_MISS = 14;/.test(html) &&
       /var LION_MINI_LCX = 260, LION_MINI_LCY = 112, LION_MINI_RING = 90;/.test(html) &&
       /g.strokeStyle = '#f8fafc'; g.lineWidth = 8;/.test(html) &&
-      /for \(var i = 0; i < 7; i\+\+\) \{ lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); \}/.test(html) &&
+      /for \(var i = 0; i < 5; i\+\+\) \{ lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); \}/.test(html) &&
       /lionMiniSeq\.push\('percent'\); lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); lionMiniSeq\.push\('percent'\);/.test(html) &&
       /Math\.abs\(lionMiniOuterR - LION_MINI_RING\) <= LION_MINI_CIRCLE_WIN/.test(html) &&
       /if \(lionMiniOuterR <= LION_MINI_RING - LION_MINI_CIRCLE_MISS\) lionMiniFail\('TOO SLOW'\);/.test(html) &&
