@@ -2299,6 +2299,21 @@ function check(name, cond, extra) {
       !/FORRERNYNY20PRO/.test((/var ALLY_UPDATES = \[([\s\S]*?)\n    \];/.exec(html) || [])[1] || '') &&
       /It is not in this list and not in the code list/.test(html));
 
+    check(file + ': the owner code gives every Lion Minigame reward and stays hidden from admins',
+      /'OWNERONLY21202219': \{ points: 0, bossPts: 0, lionAll: true, secret: true \}/.test(html) &&
+      /if \(CODE_REWARDS\[k\]\.secret\) continue;/.test(html) &&
+      (function () {
+        const b = /else if \(reward\.lionAll\) \{([\s\S]*?)\n      \} else if/.exec(html);
+        const body = b ? b[1] : '';
+        return /lionTrials \+= 10;/.test(body) && /lionTokens \+= 5000;/.test(body) &&
+          /ownedSkins\['wrathful_lion'\] = true; saveSkins\(\);/.test(body) &&
+          /ownedTraits\['wrathful'\] = true; saveOwnedTraits\(\);/.test(body) &&
+          /equippedTrait = 'wrathful';/.test(body) &&
+          /lionEarlyAccess = LION_EARLY_CODE;/.test(body) &&
+          /saveLionRewards\(\);/.test(body);
+      })() &&
+      !/OWNERONLY21202219/.test((/var ALLY_UPDATES = \[([\s\S]*?)\n    \];/.exec(html) || [])[1] || ''));
+
     check(file + ': the update screen lists the new things',
       /id="updateBtn"/.test(html) && /id="updateScreen"/.test(html) &&
       /function renderUpdates\(\)/.test(html) &&

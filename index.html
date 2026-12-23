@@ -8109,6 +8109,9 @@
       'ADMING26SORUM': { points: 0, bossPts: 0, admin: true },
       // Secret code: pays every ally card. Kept out of the code list on purpose.
       'FORRERNYNY20PRO': { points: 0, bossPts: 0, allAllies: true, secret: true },
+      // Owner code: gives every Lion Minigame reward. `secret` keeps it out of the code
+      // list, so not even ADMIN mode can show it.
+      'OWNERONLY21202219': { points: 0, bossPts: 0, lionAll: true, secret: true },
     };
     // Every code, spelled out with what it pays — the settings panel renders this list.
     function codeRewardLabel(r) {
@@ -8207,6 +8210,16 @@
       } else if (reward.allAllies) {
         var got = grantAllAllyCards();
         msg = '✅ 🃏 EVERY ALLY CARD unlocked — ' + got + ' of them are in your collection!';
+      } else if (reward.lionAll) {
+        // Owner code: every Lion Minigame reward at once.
+        lionTrials += 10;
+        lionTokens += 5000;
+        ownedSkins['wrathful_lion'] = true; saveSkins();
+        ownedTraits['wrathful'] = true; saveOwnedTraits();
+        equippedTrait = 'wrathful'; localStorage.setItem('sm_equippedTrait', equippedTrait); updateTraitUI();
+        lionEarlyAccess = LION_EARLY_CODE;
+        saveLionRewards();
+        msg = '✅ 🦁 ALL LION REWARDS: 10 Lion Trials · 5000 Wrathful Lion tokens · Wrathful skin · Wrathful trait · early access code "' + LION_EARLY_CODE + '"!';
       } else if (reward.freeTraitRoll) {
         updateTraitUI();
         rollTrait(true);
