@@ -11087,39 +11087,109 @@
         ctx.fillRect(x - 3, btY + 10, 6, 1.5);
         ctx.restore();
       } else if (__skin === 'wrathful_lion' && wrathfulOn()) {
-        // ---- Wrathful Lion: a burning red-gold mane, round lion ears, bright eyes and
-        //      a gold aura. Only the seven chosen characters draw it.
+        // ---- Wrathful Lion: the stick wears a full suit of plate armour, and a burning
+        //      sun hangs behind it. Only the seven chosen characters draw it.
         ctx.save();
-        var wlPulse = 0.72 + Math.sin(t * 0.12) * 0.12;
-        var wlAura = ctx.createRadialGradient(x, headY, 2, x, headY, 46);
-        wlAura.addColorStop(0, 'rgba(251,191,36,' + (0.34 * wlPulse) + ')');
-        wlAura.addColorStop(0.6, 'rgba(220,38,38,0.16)');
-        wlAura.addColorStop(1, 'rgba(127,29,29,0)');
-        ctx.fillStyle = wlAura;
-        ctx.beginPath(); ctx.arc(x, headY, 46, 0, Math.PI * 2); ctx.fill();
-        // Mane: twelve fire tufts around the head
-        ctx.fillStyle = '#b91c1c';
-        for (var wm = 0; wm < 12; wm++) {
-          var wma = wm * Math.PI / 6 + Math.sin(t * 0.05) * 0.08;
-          ctx.beginPath(); ctx.arc(x + Math.cos(wma) * 15, headY + Math.sin(wma) * 15, 5.4, 0, Math.PI * 2); ctx.fill();
+        var wlPulse = 0.85 + Math.sin(t * 0.1) * 0.15;
+        // --- SUN BEHIND THE FIGURE ---
+        var wlSunX = x, wlSunY = headY;
+        var wlGlow = ctx.createRadialGradient(wlSunX, wlSunY, 12, wlSunX, wlSunY, 66);
+        wlGlow.addColorStop(0, 'rgba(254,240,138,0.6)');
+        wlGlow.addColorStop(0.45, 'rgba(251,191,36,0.3)');
+        wlGlow.addColorStop(1, 'rgba(251,146,60,0)');
+        ctx.fillStyle = wlGlow;
+        ctx.beginPath(); ctx.arc(wlSunX, wlSunY, 66, 0, Math.PI * 2); ctx.fill();
+        // Rays: 14 slow-turning flame spikes
+        ctx.save();
+        ctx.translate(wlSunX, wlSunY);
+        ctx.rotate(t * 0.0007);
+        ctx.fillStyle = 'rgba(251,191,36,' + (0.75 + 0.2 * wlPulse) + ')';
+        for (var wsr = 0; wsr < 14; wsr++) {
+          ctx.rotate(Math.PI * 2 / 14);
+          var wsl = 48 + Math.sin(t * 0.22 + wsr * 1.9) * 5;
+          ctx.beginPath();
+          ctx.moveTo(22, -5); ctx.lineTo(wsl, 0); ctx.lineTo(22, 5); ctx.closePath(); ctx.fill();
         }
-        // Round lion ears
-        ctx.fillStyle = '#f59e0b';
-        ctx.beginPath(); ctx.arc(x - 11, headY - 15, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x + 11, headY - 15, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#7f1d1d';
-        ctx.beginPath(); ctx.arc(x - 11, headY - 15, 2.4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x + 11, headY - 15, 2.4, 0, Math.PI * 2); ctx.fill();
-        // Burning eyes
-        ctx.globalAlpha = wlPulse; ctx.fillStyle = '#fde047';
-        ctx.beginPath(); ctx.arc(x - 4 + 3 * facing, headY - 2, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x + 5 + 3 * facing, headY - 2, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-        // Gold collar and red chest mark
-        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x - 10, btY + 4); ctx.quadraticCurveTo(x, btY + 11, x + 10, btY + 4); ctx.stroke();
+        ctx.restore();
+        // Sun disc
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(wlSunX, wlSunY, 25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath(); ctx.arc(wlSunX, wlSunY, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(249,115,22,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(wlSunX, wlSunY, 25, 0, Math.PI * 2); ctx.stroke();
+        // --- ARMOUR (drawn over the sun and the stick) ---
+        var wlSteel = ctx.createLinearGradient(x - 16, headY, x + 16, bbY);
+        wlSteel.addColorStop(0, '#f1f5f9'); wlSteel.addColorStop(0.45, '#cbd5e1');
+        wlSteel.addColorStop(0.75, '#94a3b8'); wlSteel.addColorStop(1, '#475569');
+        var wlGold = '#fbbf24', wlGoldDark = '#b45309';
+        // Helmet: a steel dome with a gold rim, a dark T-visor and a red crest.
+        ctx.fillStyle = wlSteel;
+        ctx.beginPath(); ctx.arc(x, headY, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = wlGold; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(x, headY, 13.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = wlGoldDark; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, headY, 10.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        // Visor slit, facing the way the stick faces
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(x - 9, headY - 2); ctx.lineTo(x + 9, headY - 2);
+        ctx.lineTo(x + 9, headY + 2); ctx.lineTo(x - 9, headY + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(x + facing * 4, headY, 1.8, 0, Math.PI * 2); ctx.fill();
+        // Red crest on the helmet
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(x - 2, headY - 13); ctx.quadraticCurveTo(x - 6 - facing * 4, headY - 24, x - 12 - facing * 6, headY - 20);
+        ctx.quadraticCurveTo(x - 7, headY - 17, x + 2, headY - 13); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#ef4444';
-        ctx.beginPath(); ctx.arc(x, btY + 22, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, headY - 16, 3.4, 0, Math.PI * 2); ctx.fill();
+        // Gorget (neck guard)
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(x - 9, headY + 12); ctx.lineTo(x + 9, headY + 12);
+        ctx.lineTo(x + 12, btY + 5); ctx.lineTo(x - 12, btY + 5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = wlGold; ctx.lineWidth = 1.4; ctx.stroke();
+        // Cuirass (chest plate): broad shoulders, narrow waist
+        ctx.fillStyle = wlSteel;
+        ctx.beginPath();
+        ctx.moveTo(x - 14, btY + 2);
+        ctx.quadraticCurveTo(x - 17, btY + 16, x - 11, bbY - 3);
+        ctx.lineTo(x + 11, bbY - 3);
+        ctx.quadraticCurveTo(x + 17, btY + 16, x + 14, btY + 2);
+        ctx.quadraticCurveTo(x, btY - 2, x - 14, btY + 2);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = wlGold; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.strokeStyle = 'rgba(71,85,105,0.8)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x, btY + 4); ctx.lineTo(x, bbY - 4); ctx.stroke();
+        // Sun-lion emblem on the chest
+        var wlGemY = btY + 17;
+        ctx.fillStyle = wlGoldDark;
+        ctx.beginPath(); ctx.arc(x, wlGemY, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.globalAlpha = wlPulse;
+        ctx.beginPath(); ctx.arc(x, wlGemY, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(x, wlGemY, 1.6, 0, Math.PI * 2); ctx.fill();
+        // Pauldrons (layered shoulder plates)
+        for (var wps = 0; wps < 2; wps++) {
+          var wpx = x + (wps ? 15 : -15);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath(); ctx.ellipse(wpx, btY + 5, 9, 7, wps ? 0.35 : -0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = wlGold; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.strokeStyle = 'rgba(71,85,105,0.75)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.ellipse(wpx, btY + 8, 7, 4.5, wps ? 0.35 : -0.35, 0.15, Math.PI - 0.15); ctx.stroke();
+        }
+        // Belt and faulds (hip plates)
+        ctx.fillStyle = wlGoldDark; ctx.fillRect(x - 12, bbY - 5, 24, 4);
+        ctx.fillStyle = wlGold; ctx.fillRect(x - 3, bbY - 5.5, 6, 5);
+        ctx.fillStyle = wlSteel;
+        ctx.beginPath();
+        ctx.moveTo(x - 11, bbY - 1); ctx.lineTo(x + 11, bbY - 1);
+        ctx.lineTo(x + 14, bbY + 11); ctx.lineTo(x - 14, bbY + 11); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = wlGold; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.strokeStyle = 'rgba(71,85,105,0.8)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, bbY - 1); ctx.lineTo(x, bbY + 11); ctx.stroke();
         ctx.restore();
       }
       // Sir-Cosmic's helmet is its own pass, after the skins, so it lands on any skin.

@@ -2498,6 +2498,12 @@ function check(name, cond, extra) {
       /\(selectedSkin === 'wrathful_lion' && wrathfulAllowed\(\) \? 1\.5 : 1\); \}/.test(html) &&
       /if \(t && wrathfulOn\(\)\) mult = Math\.round\(mult \* 4 \* 100\) \/ 100;/.test(html) &&
       /else if \(__skin === 'wrathful_lion' && wrathfulOn\(\)\) \{/.test(html) &&
+      /\/\/ --- SUN BEHIND THE FIGURE ---/.test(html) &&
+      /\/\/ --- ARMOUR \(drawn over the sun and the stick\) ---/.test(html) &&
+      /\/\/ Helmet: a steel dome with a gold rim, a dark T-visor and a red crest\./.test(html) &&
+      /\/\/ Cuirass \(chest plate\): broad shoulders, narrow waist/.test(html) &&
+      /\/\/ Pauldrons \(layered shoulder plates\)/.test(html) &&
+      /\/Mane: twelve fire tufts/.test(html) === false &&
       /id: 'wrathful', name: 'Wrathful', emoji: '🦁', rarity: 'godly', weight: 0, mult: 6\.0/.test(html) &&
       /if \(selectedSkin === sk\.id\) \{ selectedSkin = ''; saveSkins\(\); \}\s*else if \(ownedSkins\[sk\.id\]\) \{\s*if \(sk\.lionOnly && !wrathfulAllowed\(\)\)/.test(html));
 
