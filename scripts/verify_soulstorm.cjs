@@ -1956,9 +1956,9 @@ function check(name, cond, extra) {
 
     // ---- menu ----
     check(file + ': every screen sits on its own menu tile',
-      ['campaignBtn', 'questsBtn', 'ranksBtn', 'customizeBtn', 'achievementsBtn', 'settingsBtn']
+      ['campaignBtn', 'questsBtn', 'ranksBtn', 'customizeBtn', 'achievementsBtn', 'settingsBtn', 'lionMiniBtn']
         .every((id) => new RegExp('id="' + id + '" class="menuTile').test(html)) &&
-      (html.match(/class="menuTile/g) || []).length === 6);
+      (html.match(/class="menuTile/g) || []).length === 7);
 
     check(file + ': the menu scrolls on short screens instead of clipping',
       /id="menuScreen" class="fixed inset-0 bg-slate-900 overflow-y-auto z-50"/.test(html) &&
@@ -2423,6 +2423,23 @@ function check(name, cond, extra) {
       /He was born with a curse or a blessing/.test(html) &&
       /Wishing to be a hero, he joined the army/.test(html) &&
       /his adaption made him into a super stickman/.test(html));
+
+    check(file + ': Lion Dance click minigame has circle, bar, percent and heal rules',
+      /id="lionMiniScreen"/.test(html) && /id="lionMiniBtn"/.test(html) &&
+      /id="lionMiniCanvas"/.test(html) && /id="lionMiniHealBtn"/.test(html) &&
+      /var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;/.test(html) &&
+      /var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;/.test(html) &&
+      /var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 20, LION_MINI_PCT_DECAY = 3;/.test(html) &&
+      /for \(var i = 0; i < 7; i\+\+\) \{ lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); \}/.test(html) &&
+      /lionMiniSeq\.push\('percent'\); lionMiniSeq\.push\('circle'\); lionMiniSeq\.push\('bar'\); lionMiniSeq\.push\('percent'\);/.test(html) &&
+      /Math\.abs\(lionMiniOuterR - LION_MINI_RING\) <= 7/.test(html) &&
+      /if \(lionMiniOuterR <= LION_MINI_RING - 10\) lionMiniFail\('TOO SLOW'\);/.test(html) &&
+      /if \(lionMiniBarStick >= lionMiniGreenX && lionMiniBarStick <= lionMiniGreenX \+ LION_MINI_GREEN_W\) lionMiniBarSuccess\(\);/.test(html) &&
+      /lionMiniPct = Math\.min\(100, lionMiniPct \+ 1\);/.test(html) &&
+      /if \(lionMiniPctTime >= LION_MINI_PCT_TIME\) lionMiniFail\('TIME UP'\);/.test(html) &&
+      /lionMiniLionHp = Math\.min\(LION_MINI_HP, lionMiniLionHp \+ LION_MINI_HEAL\);/.test(html) &&
+      /lionMiniPlayerHp = LION_MINI_PLAYER_HP; lionMiniHealedThisBreak = true;/.test(html) &&
+      /lionMiniPlayerHp = Math\.max\(0, lionMiniPlayerHp - LION_MINI_FAIL_DMG\);/.test(html));
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

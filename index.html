@@ -794,6 +794,7 @@
         <button id="customizeBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-fuchsia-400 text-fuchsia-300 font-bold transition-all hover:border-fuchsia-300 hover:text-fuchsia-100 active:scale-95">🎛️<div class="text-[10px] mt-0.5">Customize</div><div class="text-[8px] font-normal text-slate-500">skin · music · map</div></button>
         <button id="achievementsBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-yellow-400 text-yellow-300 font-bold transition-all hover:border-yellow-300 hover:text-yellow-100 active:scale-95">🏆<div class="text-[10px] mt-0.5">Badges</div><div class="text-[8px] font-normal text-slate-500">151 records</div></button>
         <button id="settingsBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-slate-500 text-slate-300 font-bold transition-all hover:border-slate-300 hover:text-white active:scale-95">⚙️<div class="text-[10px] mt-0.5">Settings</div><div class="text-[8px] font-normal text-slate-500">audio · save</div></button>
+        <button id="lionMiniBtn" class="menuTile py-2 rounded-xl bg-slate-800 border-2 border-amber-500 text-amber-300 font-bold transition-all hover:border-amber-300 hover:text-amber-100 active:scale-95">🦁<div class="text-[10px] mt-0.5">Lion Minigame</div><div class="text-[8px] font-normal text-slate-500">timing boss</div></button>
       </div>
       <!-- Controls + enemy guide fold away: useful once, in the way forever. -->
       <details id="menuGuide" class="mt-3 w-full max-w-[520px] mx-auto text-left">
@@ -1458,6 +1459,24 @@
       <p id="rhythmResultMsg" class="text-lg font-bold mb-3"></p>
       <button id="rhythmRetryBtn" class="px-6 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-sm font-bold border border-purple-500 mr-2">🔄 RETRY</button>
       <button id="rhythmMenuBtn" class="px-6 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-bold border border-slate-500">🏠 MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Lion Dance click minigame boss -->
+  <div id="lionMiniScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-black/95">
+    <h2 class="text-2xl font-bold text-amber-300 mb-1">🦁 LION MINIGAME</h2>
+    <p id="lionMiniSub" class="text-slate-400 text-xs mb-2 text-center px-3">Click when the outer circle touches the lion circle.</p>
+    <div id="lionMiniHud" class="flex gap-4 text-xs font-bold mb-2"><span class="text-amber-300">🦁 <span id="lionMiniBossHp">100000</span>/100000</span><span class="text-rose-300">❤️ <span id="lionMiniPlayerHp">1000</span>/1000</span><span id="lionMiniProgress" class="text-sky-300">⭕ CIRCLE 1/5</span></div>
+    <canvas id="lionMiniCanvas" width="520" height="360" class="rounded-lg border-2 border-amber-700" style="max-width:96vw;height:auto;touch-action:manipulation;"></canvas>
+    <div id="lionMiniMsg" class="text-sm font-bold mt-2 h-5 text-amber-200"></div>
+    <div id="lionMiniBetween" class="mt-2 gap-2 hidden">
+      <button id="lionMiniHealBtn" class="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-sm font-bold border border-emerald-400">❤️ HEAL</button>
+      <button id="lionMiniNextBtn" class="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-bold border border-amber-400">CONTINUE ➤</button>
+    </div>
+    <div id="lionMiniResult" class="hidden text-center mt-3">
+      <p id="lionMiniResultMsg" class="text-lg font-bold mb-3"></p>
+      <button id="lionMiniRetryBtn" class="px-6 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 text-sm font-bold border border-amber-500 mr-2">🔄 RETRY</button>
+      <button id="lionMiniMenuBtn" class="px-6 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-bold border border-slate-500">🏠 MAIN MENU</button>
     </div>
   </div>
 
@@ -4858,7 +4877,7 @@
       var mc = document.getElementById('mobileControls');
       if (!mc) return;
       var miniOpen = false;
-      ['rhythmScreen'].forEach(function (id) {
+      ['rhythmScreen', 'lionMiniScreen'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) miniOpen = true;
       });
@@ -4877,7 +4896,7 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
     try {
       var mobWatch = new MutationObserver(function () { syncMobileControls(); });
-      ['gameUI', 'rhythmScreen', 'pauseScreen', 'gameoverScreen'].forEach(function (id) {
+      ['gameUI', 'rhythmScreen', 'lionMiniScreen', 'pauseScreen', 'gameoverScreen'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) mobWatch.observe(el, { attributes: true, attributeFilter: ['class'] });
       });
@@ -23753,6 +23772,338 @@
       resumeGameLoop();
     }
     window.startLionDanceFight = startLionDanceFight;
+
+    // ==================== LION DANCE CLICK MINIGAME ====================
+    // A boss duel built from timing minigames:
+    //   circle  — click when the shrinking outer ring touches the lion ring.
+    //   bar     — click when the white stick crosses the green zone.
+    //   percent — click the circle for +1%, it drops 1% every 3s, 20 seconds.
+    // Sequence: 7 x (circle, bar), percent, lion heals 5000, circle, bar, percent.
+    // Each good click deals 1000 (percent deals 20000). Each fail costs 100 player HP.
+    var LION_MINI_HP = 100000, LION_MINI_PLAYER_HP = 1000, LION_MINI_FAIL_DMG = 100;
+    var LION_MINI_HIT_DMG = 1000, LION_MINI_PERCENT_DMG = 20000, LION_MINI_HEAL = 5000;
+    var LION_MINI_HITS_NEED = 5, LION_MINI_PCT_TIME = 20, LION_MINI_PCT_DECAY = 3;
+    var LION_MINI_LCX = 260, LION_MINI_LCY = 112, LION_MINI_RING = 64;
+    var LION_MINI_BAR_X0 = 70, LION_MINI_BAR_X1 = 450, LION_MINI_GREEN_W = 74;
+    var lionMiniActive = false, lionMiniRAF = null, lionMiniLast = 0, lionMiniEnded = false;
+    var lionMiniBetween = false, lionMiniHealDone = false, lionMiniHealedThisBreak = false;
+    var lionMiniSeq = [], lionMiniIdx = 0;
+    var lionMiniLionHp = LION_MINI_HP, lionMiniPlayerHp = LION_MINI_PLAYER_HP, lionMiniHits = 0;
+    var lionMiniOuterR = 150, lionMiniOuterSpeed = 52;
+    var lionMiniBarStick = 70, lionMiniBarDir = 1, lionMiniGreenX = 120, lionMiniBarSpeed = 300;
+    var lionMiniPct = 0, lionMiniPctTime = 0, lionMiniPctDecayT = 0;
+    var lionMiniMsgT = 0, lionMiniShake = 0, lionMiniT = 0;
+    function lionMiniSetMsg(txt, col, secs) {
+      var m = document.getElementById('lionMiniMsg');
+      if (m) { m.textContent = txt; m.style.color = col || '#fde68a'; }
+      lionMiniMsgT = secs || 1.8;
+    }
+    function lionMiniSetSub(txt) {
+      var s = document.getElementById('lionMiniSub'); if (s) s.textContent = txt;
+    }
+    function updateLionMiniHud() {
+      var bh = document.getElementById('lionMiniBossHp'); if (bh) bh.textContent = lionMiniLionHp;
+      var ph = document.getElementById('lionMiniPlayerHp'); if (ph) ph.textContent = lionMiniPlayerHp;
+      var pr = document.getElementById('lionMiniProgress');
+      if (pr && lionMiniSeq.length) {
+        var p = lionMiniSeq[lionMiniIdx];
+        var label = p === 'circle' ? '⭕ CIRCLE' : p === 'bar' ? '📊 BAR' : '💯 PERCENT';
+        var prog = p === 'percent' ? Math.floor(lionMiniPct) + '%' : Math.min(LION_MINI_HITS_NEED, lionMiniHits + 1) + '/' + LION_MINI_HITS_NEED;
+        pr.textContent = label + ' ' + prog + ' · MINIGAME ' + Math.min(lionMiniSeq.length, lionMiniIdx + 1) + '/' + lionMiniSeq.length;
+      }
+    }
+    function lionMiniResetAttempt() {
+      var p = lionMiniSeq[lionMiniIdx];
+      if (p === 'circle') {
+        lionMiniOuterR = 150;
+        lionMiniOuterSpeed = 52 + lionMiniHits * 8;
+      } else if (p === 'bar') {
+        lionMiniGreenX = LION_MINI_BAR_X0 + Math.random() * (LION_MINI_BAR_X1 - LION_MINI_BAR_X0 - LION_MINI_GREEN_W);
+        lionMiniBarStick = LION_MINI_BAR_X0;
+        lionMiniBarDir = 1;
+        lionMiniBarSpeed = 280 + lionMiniHits * 24;
+      } else {
+        lionMiniPct = 0; lionMiniPctTime = 0; lionMiniPctDecayT = 0;
+      }
+    }
+    function lionMiniStartPhase() {
+      var p = lionMiniSeq[lionMiniIdx];
+      lionMiniHits = 0; lionMiniBetween = false; lionMiniHealedThisBreak = false;
+      var btw = document.getElementById('lionMiniBetween'); if (btw) { btw.classList.add('hidden'); btw.classList.remove('flex'); }
+      var res = document.getElementById('lionMiniResult'); if (res) res.classList.add('hidden');
+      lionMiniResetAttempt();
+      if (p === 'circle') lionMiniSetSub('Click when the outer circle touches the big lion circle. Too early or too slow = FAIL (-100 HP). 5 hits x 1000 DMG.');
+      else if (p === 'bar') lionMiniSetSub('Click when the white stick is on the green zone. Wrong click = FAIL (-100 HP). 5 hits x 1000 DMG.');
+      else lionMiniSetSub('Click the circle to add 1%. It drops 1% every 3s. You have 20 seconds. Reach 100% to deal 20000 DMG.');
+      updateLionMiniHud();
+    }
+    function lionMiniFinishMinigame() {
+      var p = lionMiniSeq[lionMiniIdx];
+      if (p === 'percent') {
+        lionMiniLionHp = Math.max(0, lionMiniLionHp - LION_MINI_PERCENT_DMG);
+        var extra = '';
+        if (!lionMiniHealDone && lionMiniLionHp > 0) {
+          lionMiniHealDone = true;
+          lionMiniLionHp = Math.min(LION_MINI_HP, lionMiniLionHp + LION_MINI_HEAL);
+          extra = ' · LION HEALS ' + LION_MINI_HEAL + ' HP';
+        }
+        if (lionMiniLionHp <= 0) { lionMiniWin(); return; }
+        lionMiniSetMsg('💥 -' + LION_MINI_PERCENT_DMG + extra, '#fbbf24', 4);
+      } else {
+        lionMiniSetMsg('✅ MINIGAME CLEAR', '#4ade80', 4);
+      }
+      lionMiniBetween = true;
+      lionMiniHealedThisBreak = false;
+      var healBtn = document.getElementById('lionMiniHealBtn');
+      if (healBtn) { healBtn.disabled = false; healBtn.style.opacity = '1'; }
+      var nextBtn = document.getElementById('lionMiniNextBtn');
+      if (nextBtn) nextBtn.textContent = (lionMiniIdx === lionMiniSeq.length - 1) ? 'FINISH ➤' : 'CONTINUE ➤';
+      var btw = document.getElementById('lionMiniBetween'); if (btw) { btw.classList.remove('hidden'); btw.classList.add('flex'); }
+      updateLionMiniHud();
+    }
+    function lionMiniCircleSuccess() {
+      lionMiniLionHp = Math.max(0, lionMiniLionHp - LION_MINI_HIT_DMG);
+      lionMiniHits++;
+      lionMiniSetMsg('⭕ +' + LION_MINI_HIT_DMG, '#4ade80', 1.1);
+      if (lionMiniLionHp <= 0) { lionMiniWin(); return; }
+      if (lionMiniHits >= LION_MINI_HITS_NEED) { lionMiniFinishMinigame(); return; }
+      lionMiniResetAttempt();
+      updateLionMiniHud();
+    }
+    function lionMiniBarSuccess() {
+      lionMiniLionHp = Math.max(0, lionMiniLionHp - LION_MINI_HIT_DMG);
+      lionMiniHits++;
+      lionMiniSetMsg('📊 +' + LION_MINI_HIT_DMG, '#4ade80', 1.1);
+      if (lionMiniLionHp <= 0) { lionMiniWin(); return; }
+      if (lionMiniHits >= LION_MINI_HITS_NEED) { lionMiniFinishMinigame(); return; }
+      lionMiniResetAttempt();
+      updateLionMiniHud();
+    }
+    function lionMiniPercentSuccess() {
+      lionMiniPct = 100;
+      lionMiniFinishMinigame();
+    }
+    function lionMiniFail(reason) {
+      lionMiniPlayerHp = Math.max(0, lionMiniPlayerHp - LION_MINI_FAIL_DMG);
+      lionMiniShake = 1;
+      updateLionMiniHud();
+      if (lionMiniPlayerHp <= 0) { lionMiniGameOver(); return; }
+      lionMiniHits = 0;
+      lionMiniSetMsg('❌ ' + reason + ' — LION HITS YOU -' + LION_MINI_FAIL_DMG + ' HP', '#f87171', 1.8);
+      lionMiniResetAttempt();
+      updateLionMiniHud();
+    }
+    function lionMiniGameOver() {
+      lionMiniEnded = true; lionMiniBetween = false;
+      if (lionMiniRAF) { cancelAnimationFrame(lionMiniRAF); lionMiniRAF = null; }
+      var btw = document.getElementById('lionMiniBetween'); if (btw) { btw.classList.add('hidden'); btw.classList.remove('flex'); }
+      var msg = document.getElementById('lionMiniResultMsg');
+      if (msg) { msg.textContent = '💀 YOU FELL — THE LION WINS'; msg.style.color = '#f87171'; }
+      var res = document.getElementById('lionMiniResult'); if (res) res.classList.remove('hidden');
+      try { stopLionMusic(); } catch (e) {}
+    }
+    function lionMiniWin() {
+      lionMiniEnded = true; lionMiniBetween = false;
+      if (lionMiniRAF) { cancelAnimationFrame(lionMiniRAF); lionMiniRAF = null; }
+      var btw = document.getElementById('lionMiniBetween'); if (btw) { btw.classList.add('hidden'); btw.classList.remove('flex'); }
+      var msg = document.getElementById('lionMiniResultMsg');
+      if (msg) { msg.textContent = '🦁 LION DANCE DEFEATED!'; msg.style.color = '#4ade80'; }
+      var res = document.getElementById('lionMiniResult'); if (res) res.classList.remove('hidden');
+      var pr = document.getElementById('lionMiniProgress'); if (pr) pr.textContent = '🏆 LION DEFEATED';
+      try { stopLionMusic(); } catch (e) {}
+    }
+    function lionMiniClick() {
+      if (!lionMiniActive || lionMiniBetween || lionMiniEnded) return;
+      var p = lionMiniSeq[lionMiniIdx];
+      if (p === 'circle') {
+        if (Math.abs(lionMiniOuterR - LION_MINI_RING) <= 7) lionMiniCircleSuccess();
+        else lionMiniFail(lionMiniOuterR > LION_MINI_RING ? 'TOO EARLY' : 'TOO SLOW');
+      } else if (p === 'bar') {
+        if (lionMiniBarStick >= lionMiniGreenX && lionMiniBarStick <= lionMiniGreenX + LION_MINI_GREEN_W) lionMiniBarSuccess();
+        else lionMiniFail('WRONG SPOT');
+      } else if (p === 'percent') {
+        if (lionMiniPct < 100) {
+          lionMiniPct = Math.min(100, lionMiniPct + 1);
+          updateLionMiniHud();
+          if (lionMiniPct >= 100) lionMiniPercentSuccess();
+        }
+      }
+    }
+    function lionMiniDraw() {
+      var cv = document.getElementById('lionMiniCanvas'); if (!cv) return;
+      var g = cv.getContext('2d'); var W = cv.width, H = cv.height;
+      var t = lionMiniT;
+      g.clearRect(0, 0, W, H);
+      var bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#1c0a0a'); bg.addColorStop(0.7, '#3b0d0d'); bg.addColorStop(1, '#111827');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 7; i++) {
+        var lx = 40 + i * 74, ly = 18 + Math.sin(t * 0.003 + i) * 4;
+        g.fillStyle = '#ef4444'; g.beginPath(); g.ellipse(lx, ly, 10, 13, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fbbf24'; g.fillRect(lx - 1, ly + 13, 2, 8);
+      }
+      // Lion head in the middle
+      var lcx = LION_MINI_LCX, lcy = LION_MINI_LCY, lr = 62;
+      var shx = 0, shy = 0;
+      if (lionMiniShake > 0) { shx = Math.sin(t * 0.09) * 6 * lionMiniShake; shy = Math.cos(t * 0.11) * 4 * lionMiniShake; }
+      g.fillStyle = 'rgba(251,191,36,0.18)'; g.beginPath(); g.arc(lcx, lcy, lr + 18, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#dc2626';
+      for (var m = 0; m < 12; m++) {
+        var ma = m * Math.PI / 6 + t * 0.0006;
+        g.beginPath(); g.arc(lcx + shx + Math.cos(ma) * (lr - 4), lcy + shy + Math.sin(ma) * (lr - 4), 13, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(lcx + shx, lcy + shy, lr, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fde68a'; g.beginPath(); g.arc(lcx + shx, lcy + shy, 44, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#111827';
+      g.beginPath(); g.arc(lcx + shx - 17, lcy + shy - 10, 7, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(lcx + shx + 17, lcy + shy - 10, 7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(lcx + shx - 15, lcy + shy - 12, 2.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(lcx + shx + 19, lcy + shy - 12, 2.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#b45309';
+      g.beginPath(); g.moveTo(lcx + shx - 7, lcy + shy + 6); g.lineTo(lcx + shx + 7, lcy + shy + 6); g.lineTo(lcx + shx, lcy + shy + 14); g.closePath(); g.fill();
+      g.strokeStyle = '#7f1d1d'; g.lineWidth = 3;
+      g.beginPath(); g.arc(lcx + shx - 10, lcy + shy + 18, 10, 0, Math.PI); g.arc(lcx + shx + 10, lcy + shy + 18, 10, 0, Math.PI); g.stroke();
+      // Platform and the player standing on it
+      g.fillStyle = '#78350f'; g.fillRect(160, 302, 200, 16);
+      g.fillStyle = '#fbbf24'; g.fillRect(160, 302, 200, 4);
+      var px = 260, py = 300, bob = Math.sin(t * 0.004) * 1.5;
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(px, py - 68 + bob, 10, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(px, py - 58 + bob); g.lineTo(px, py - 26 + bob); g.stroke();
+      g.beginPath(); g.moveTo(px, py - 26 + bob); g.lineTo(px - 12, py); g.stroke();
+      g.beginPath(); g.moveTo(px, py - 26 + bob); g.lineTo(px + 12, py); g.stroke();
+      g.beginPath(); g.moveTo(px, py - 48 + bob); g.lineTo(px - 16, py - 30 + bob); g.stroke();
+      g.beginPath(); g.moveTo(px, py - 48 + bob); g.lineTo(px + 16, py - 30 + bob); g.stroke();
+      // Lion HP bar on the canvas
+      var bw = 220, bx = (W - bw) / 2, by = 8;
+      g.fillStyle = 'rgba(15,23,42,0.8)'; g.fillRect(bx - 4, by - 4, bw + 8, 20);
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 2; g.strokeRect(bx - 4, by - 4, bw + 8, 20);
+      g.fillStyle = '#dc2626'; g.fillRect(bx, by, bw, 12);
+      g.fillStyle = '#fbbf24'; g.fillRect(bx, by, bw * (lionMiniLionHp / LION_MINI_HP), 12);
+      // Phase overlays
+      var ph = lionMiniSeq[lionMiniIdx];
+      if (!lionMiniEnded && !lionMiniBetween && ph === 'circle') {
+        g.strokeStyle = '#f8fafc'; g.lineWidth = 5;
+        g.beginPath(); g.arc(lcx, lcy, LION_MINI_RING, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = '#fbbf24'; g.lineWidth = 5;
+        g.beginPath(); g.arc(lcx, lcy, Math.max(8, lionMiniOuterR), 0, Math.PI * 2); g.stroke();
+      }
+      if (!lionMiniEnded && !lionMiniBetween && ph === 'bar') {
+        var bx0 = LION_MINI_BAR_X0, bx1 = LION_MINI_BAR_X1, byy = 212, bh = 36;
+        g.fillStyle = 'rgba(15,23,42,0.9)'; g.fillRect(bx0 - 6, byy - 6, bx1 - bx0 + 12, bh + 12);
+        g.strokeStyle = '#f59e0b'; g.lineWidth = 2; g.strokeRect(bx0 - 6, byy - 6, bx1 - bx0 + 12, bh + 12);
+        g.fillStyle = '#22c55e'; g.fillRect(lionMiniGreenX, byy, LION_MINI_GREEN_W, bh);
+        g.fillStyle = '#fff';
+        g.fillRect(lionMiniBarStick - 3, byy - 12, 6, bh + 24);
+        g.beginPath(); g.arc(lionMiniBarStick, byy + bh / 2, 8, 0, Math.PI * 2); g.fill();
+      }
+      if (!lionMiniEnded && !lionMiniBetween && ph === 'percent') {
+        var pcx = 260, pcy = 190, prad = 66;
+        g.fillStyle = 'rgba(2,6,23,0.88)'; g.beginPath(); g.arc(pcx, pcy, prad, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#a855f7'; g.lineWidth = 5; g.beginPath(); g.arc(pcx, pcy, prad, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#e9d5ff'; g.font = 'bold 30px monospace'; g.textAlign = 'center';
+        g.fillText(Math.floor(lionMiniPct) + '%', pcx, pcy + 10);
+        g.font = 'bold 15px monospace'; g.fillStyle = '#fde68a';
+        g.fillText('CLICK!  ' + Math.max(0, LION_MINI_PCT_TIME - lionMiniPctTime).toFixed(1) + 's', pcx, pcy + prad + 26);
+        g.textAlign = 'start';
+      }
+      if (lionMiniShake > 0) lionMiniShake = Math.max(0, lionMiniShake - 0.06);
+    }
+    function lionMiniStep(ts) {
+      if (!lionMiniActive) { lionMiniRAF = null; return; }
+      var dt = lionMiniLast ? Math.min(0.05, (ts - lionMiniLast) / 1000) : 0;
+      lionMiniLast = ts; lionMiniT += dt * 1000;
+      if (!lionMiniBetween && !lionMiniEnded) {
+        var p = lionMiniSeq[lionMiniIdx];
+        if (p === 'circle') {
+          lionMiniOuterR -= lionMiniOuterSpeed * dt;
+          if (lionMiniOuterR <= LION_MINI_RING - 10) lionMiniFail('TOO SLOW');
+        } else if (p === 'bar') {
+          lionMiniBarStick += lionMiniBarDir * lionMiniBarSpeed * dt;
+          if (lionMiniBarStick >= LION_MINI_BAR_X1) { lionMiniBarStick = LION_MINI_BAR_X1; lionMiniBarDir = -1; }
+          if (lionMiniBarStick <= LION_MINI_BAR_X0) { lionMiniBarStick = LION_MINI_BAR_X0; lionMiniBarDir = 1; }
+        } else if (p === 'percent') {
+          lionMiniPctTime += dt; lionMiniPctDecayT += dt;
+          if (lionMiniPctDecayT >= LION_MINI_PCT_DECAY) {
+            lionMiniPctDecayT -= LION_MINI_PCT_DECAY;
+            if (lionMiniPct > 0) lionMiniPct = Math.max(0, lionMiniPct - 1);
+          }
+          if (lionMiniPctTime >= LION_MINI_PCT_TIME) lionMiniFail('TIME UP');
+        }
+      }
+      if (lionMiniMsgT > 0) {
+        lionMiniMsgT -= dt;
+        if (lionMiniMsgT <= 0 && !lionMiniBetween && !lionMiniEnded) { var m = document.getElementById('lionMiniMsg'); if (m) m.textContent = ''; }
+      }
+      if (lionMiniRAF !== null || lionMiniActive) { lionMiniDraw(); updateLionMiniHud(); }
+      if (lionMiniActive && !lionMiniEnded) lionMiniRAF = requestAnimationFrame(lionMiniStep);
+      else { lionMiniActive = false; lionMiniRAF = null; }
+    }
+    function startLionMini() {
+      if (lionMiniRAF) { cancelAnimationFrame(lionMiniRAF); lionMiniRAF = null; }
+      var scr = document.getElementById('lionMiniScreen'); if (!scr) return;
+      try { stopMenuMusic(); } catch (e) {}
+      menuScreen.classList.add('hidden');
+      document.getElementById('campaignScreen').classList.add('hidden');
+      scr.classList.remove('hidden'); scr.classList.add('flex');
+      gameState = 'minigame';
+      lionMiniLionHp = LION_MINI_HP; lionMiniPlayerHp = LION_MINI_PLAYER_HP;
+      lionMiniSeq = [];
+      for (var i = 0; i < 7; i++) { lionMiniSeq.push('circle'); lionMiniSeq.push('bar'); }
+      lionMiniSeq.push('percent'); lionMiniSeq.push('circle'); lionMiniSeq.push('bar'); lionMiniSeq.push('percent');
+      lionMiniIdx = 0; lionMiniHealDone = false; lionMiniEnded = false; lionMiniBetween = false;
+      lionMiniMsgT = 0; lionMiniShake = 0;
+      var m = document.getElementById('lionMiniMsg'); if (m) m.textContent = '';
+      var res = document.getElementById('lionMiniResult'); if (res) res.classList.add('hidden');
+      lionMiniStartPhase();
+      lionMiniActive = true; lionMiniLast = 0;
+      lionMiniRAF = requestAnimationFrame(lionMiniStep);
+      try { startLionMusic(); } catch (e) {}
+    }
+    function exitLionMini() {
+      lionMiniActive = false; lionMiniEnded = false; lionMiniBetween = false;
+      if (lionMiniRAF) { cancelAnimationFrame(lionMiniRAF); lionMiniRAF = null; }
+      var scr = document.getElementById('lionMiniScreen'); if (scr) { scr.classList.add('hidden'); scr.classList.remove('flex'); }
+      try { stopLionMusic(); } catch (e) {}
+      gameUI.classList.add('hidden'); gameUI.classList.remove('flex');
+      menuScreen.classList.remove('hidden'); gameState = 'menu'; animFrameId = null;
+      try { startMenuMusic(); } catch (e) {}
+      updateMenuPoints(); updateCharLockUI();
+    }
+    (function () {
+      var btn = document.getElementById('lionMiniBtn');
+      if (btn) btn.addEventListener('click', function () { startLionMini(); });
+      var cv = document.getElementById('lionMiniCanvas');
+      if (cv) cv.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); lionMiniClick(); });
+      var heal = document.getElementById('lionMiniHealBtn');
+      if (heal) heal.addEventListener('click', function () {
+        if (!lionMiniBetween || lionMiniHealedThisBreak) return;
+        lionMiniPlayerHp = LION_MINI_PLAYER_HP; lionMiniHealedThisBreak = true;
+        heal.disabled = true; heal.style.opacity = '0.4';
+        lionMiniSetMsg('❤️ HEALED TO ' + LION_MINI_PLAYER_HP + ' HP', '#4ade80', 2);
+        updateLionMiniHud();
+      });
+      var next = document.getElementById('lionMiniNextBtn');
+      if (next) next.addEventListener('click', function () {
+        if (!lionMiniBetween) return;
+        lionMiniIdx++;
+        lionMiniStartPhase();
+      });
+      var retry = document.getElementById('lionMiniRetryBtn');
+      if (retry) retry.addEventListener('click', function () { startLionMini(); });
+      var menuBtn = document.getElementById('lionMiniMenuBtn');
+      if (menuBtn) menuBtn.addEventListener('click', function () { exitLionMini(); });
+      window.addEventListener('keydown', function (e) {
+        if (!lionMiniActive || lionMiniEnded) return;
+        if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault(); e.stopPropagation();
+          if (e.repeat) return;
+          lionMiniClick();
+        }
+      }, true);
+    })();
+    window.startLionMini = startLionMini;
 
 
     // ==================== START ====================
